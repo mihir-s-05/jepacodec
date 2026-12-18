@@ -1,0 +1,257 @@
+"""Pluggable peripheral encoder: frames -> per-region (and 2x2 sub-patch) latents.
+
+Backbones
+---------
+``"stub"``
+    CPU-friendly, deterministic, *content-preserving* encoder that needs no
+    downloads. A 16x16-stride conv whose fixed init is "4x4 block-average
+    pooling followed by a semi-orthogonal projection" (an isometry of the
+    4x4x3 = 48-D local colour/layout descriptor into ``embed_dim``), followed
+    by two pre-norm Transformer layers with zero-initialised residual branches.
+    Untrained it is therefore an exact, purely local, distance-preserving map of
+    patch content (same content -> same latent, regardless of position), so the
+    synthetic Day-1 diagnostics behave meaningfully. It remains fully trainable.
+``"dinov3_vits16"``
+    Lazy HF ``AutoModel.from_pretrained("facebook/dinov3-vits16-pretrain-lvd1689m")``.
+    A 256x256 input yields 16x16 = 256 patch tokens, reshaped into the 8x8 grid
+    of macro-regions x 2x2 sub-patches.
+``"vjepa21_vitb16"``
+    Lazy HF/torch loader for a V-JEPA 2.x ViT-B/16 video encoder (tubelet = 2).
+    Temporal tokens (T/2) are linearly interpolated back to T frames.
+
+Region / sub-patch layout: region ``r = gy * grid_w + gx``; sub-patches are
+ordered (top-left, top-right, bottom-left, bottom-right).
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+
+import torch
+import torch.nn.functional as F
+from torch import Tensor, nn
+
+from ..config import GridConfig, PeripheralConfig
+
+DINOV3_VITS16_ID = "facebook/dinov3-vits16-pretrain-lvd1689m"
+# NOTE: override via PeripheralConfig.model_id if the hub name of the V-JEPA 2.1
+# ViT-B/16 checkpoint differs in your environment (e.g. a local path).
+VJEPA21_VITB16_ID = "apiantonio/vjepa2.1-vit-base-384"
+
+_IMAGENET_MEAN = (0.485, 0.456, 0.406)
+_IMAGENET_STD = (0.229, 0.224, 0.225)
+
+
+@dataclass
+class PeripheralOutput:
+    region_latents: Tensor  # [B, T, R, D]
+    subpatch_latents: Tensor  # [B, T, R, 4, D]
+
+
+def subpatch_grid_to_regions(feat: Tensor, grid_h: int, grid_w: int) -> Tensor:
+    """[N, D, 2*gh, 2*gw] -> [N, R, 4, D] with sub-patch order (TL, TR, BL, BR)."""
+    n, d, hh, ww = feat.shape
+    if hh != 2 * grid_h or ww != 2 * grid_w:
+        feat = F.interpolate(feat, size=(2 * grid_h, 2 * grid_w), mode="bilinear", align_corners=False)
+    feat = feat.view(n, d, grid_h, 2, grid_w, 2).permute(0, 2, 4, 3, 5, 1)  # N, gh, gw, 2, 2, D
+    return feat.reshape(n, grid_h * grid_w, 4, d)
+
+
+def tokens_to_subpatch_grid(tokens: Tensor, hp: int, wp: int) -> Tensor:
+    """[N, hp*wp, D] patch tokens (row-major) -> [N, D, hp, wp]."""
+    n, _, d = tokens.shape
+    return tokens.transpose(1, 2).reshape(n, d, hp, wp)
+
+
+def _zero_init_residual(layer: nn.TransformerEncoderLayer) -> None:
+    nn.init.zeros_(layer.self_attn.out_proj.weight)
+    nn.init.zeros_(layer.self_attn.out_proj.bias)
+    nn.init.zeros_(layer.linear2.weight)
+    nn.init.zeros_(layer.linear2.bias)
+
+
+class _StubBackbone(nn.Module):
+    """Deterministic content-preserving strided-conv + 2-layer ViT stub."""
+
+    def __init__(self, embed_dim: int, patch_size: int, num_layers: int = 2, num_heads: int = 4, seed: int = 0):
+        super().__init__()
+        self.patch_size = patch_size
+        pool = 4 if patch_size % 4 == 0 else 1
+        cells = (patch_size // pool) ** 2
+        in_feat = 3 * cells
+        self.patch_embed = nn.Conv2d(3, embed_dim, kernel_size=patch_size, stride=patch_size)
+        gen = torch.Generator().manual_seed(seed)
+        # Semi-orthogonal projection of the pooled descriptor (isometric when embed_dim >= in_feat).
+        a = torch.randn(max(embed_dim, in_feat), min(embed_dim, in_feat), generator=gen)
+        q, _ = torch.linalg.qr(a)
+        proj = q if embed_dim >= in_feat else q.t()  # [embed_dim, in_feat]
+        proj = proj[:embed_dim, :in_feat] * math.sqrt(embed_dim / in_feat)
+        # Conv weight == block-average pooling (pool x pool) followed by proj.
+        w = proj.view(embed_dim, 3, patch_size // pool, 1, patch_size // pool, 1)
+        w = w.expand(embed_dim, 3, patch_size // pool, pool, patch_size // pool, pool)
+        w = w.reshape(embed_dim, 3, patch_size, patch_size) / float(pool * pool)
+        with torch.no_grad():
+            self.patch_embed.weight.copy_(w)
+            self.patch_embed.bias.zero_()
+        heads = num_heads if embed_dim % num_heads == 0 else 1
+        self.blocks = nn.ModuleList(
+            [
+                nn.TransformerEncoderLayer(
+                    embed_dim, heads, dim_feedforward=2 * embed_dim, dropout=0.0,
+                    activation="gelu", batch_first=True, norm_first=True,
+                )
+                for _ in range(num_layers)
+            ]
+        )
+        for blk in self.blocks:
+            _zero_init_residual(blk)
+
+    def forward(self, x: Tensor) -> Tensor:
+        """x: [N, 3, H, W] in [0,1] -> [N, D, H/p, W/p]."""
+        feat = self.patch_embed(x * 2.0 - 1.0)  # centred so latents are signed
+        n, d, hp, wp = feat.shape
+        tok = feat.flatten(2).transpose(1, 2)
+        for blk in self.blocks:
+            tok = blk(tok)
+        return tok.transpose(1, 2).reshape(n, d, hp, wp)
+
+
+class PeripheralEncoder(nn.Module):
+    """Frames [B, T, 3, H, W] in [0,1] -> PeripheralOutput."""
+
+    def __init__(self, cfg: PeripheralConfig | None = None, grid: GridConfig | None = None, freeze_backbone: bool = True):
+        super().__init__()
+        self.cfg = cfg or PeripheralConfig()
+        self.grid = grid or GridConfig()
+        self.backbone_name = self.cfg.backbone
+        self.embed_dim = self.cfg.embed_dim
+        self.freeze_backbone = freeze_backbone
+        gh, gw = self.grid.grid_h, self.grid.grid_w
+        self.periph_patch_size = 16 if self.backbone_name in ("dinov3_vits16", "vjepa21_vitb16") else self.grid.patch_size
+        self.input_hw = (2 * gh * self.periph_patch_size, 2 * gw * self.periph_patch_size)
+        self.out_proj: nn.Module = nn.Identity()
+        self.hf_model: nn.Module | None = None  # lazily populated on first forward / load_backbone()
+
+        if self.backbone_name == "stub":
+            self.stub = _StubBackbone(self.embed_dim, self.grid.patch_size)
+        elif self.backbone_name in ("dinov3_vits16", "vjepa21_vitb16"):
+            self.register_buffer("img_mean", torch.tensor(_IMAGENET_MEAN).view(1, 3, 1, 1), persistent=False)
+            self.register_buffer("img_std", torch.tensor(_IMAGENET_STD).view(1, 3, 1, 1), persistent=False)
+        else:
+            raise ValueError(f"unknown peripheral backbone {self.backbone_name!r}")
+
+    # ---------------------------------------------------------------- loaders
+    def load_backbone(self) -> nn.Module | None:
+        """Eagerly load HF weights (no-op for the stub). Call before building an optimizer."""
+        return None if self.backbone_name == "stub" else self._load_hf()
+
+    def _load_hf(self) -> nn.Module:
+        if self.hf_model is not None:
+            return self.hf_model
+        try:
+            from transformers import AutoModel  # noqa: PLC0415
+        except ImportError as e:  # pragma: no cover - optional dependency
+            raise ImportError("HF peripheral backbones need `pip install jepacodec[hf]`") from e
+        default = DINOV3_VITS16_ID if self.backbone_name == "dinov3_vits16" else VJEPA21_VITB16_ID
+        model_id = self.cfg.model_id or default
+        model = AutoModel.from_pretrained(model_id, trust_remote_code=self.backbone_name != "dinov3_vits16")
+        model.eval()
+        if self.freeze_backbone:
+            model.requires_grad_(False)
+        hidden = getattr(model.config, "hidden_size", None) or getattr(model.config, "embed_dim", None)
+        if hidden is None:
+            raise RuntimeError(f"cannot infer hidden size of {model_id}")
+        if hidden != self.embed_dim:
+            self.out_proj = nn.Linear(hidden, self.embed_dim)
+        dev = self._device()
+        model.to(dev)
+        self.out_proj.to(dev)
+        self.hf_model = model
+        return model
+
+    def _device(self) -> torch.device:
+        for t in list(self.parameters()) + list(self.buffers()):
+            return t.device
+        return torch.device("cpu")
+
+    def _normalize(self, x: Tensor) -> Tensor:
+        return (x - self.img_mean.to(x)) / self.img_std.to(x)
+
+    # ------------------------------------------------------------ backbones
+    def _encode_stub(self, x: Tensor) -> Tensor:
+        return self.stub(x)
+
+    def _encode_dinov3(self, x: Tensor) -> Tensor:
+        model = self._load_hf()
+        dev = x.device
+        if next(model.parameters()).device != dev:
+            model.to(dev)
+            self.out_proj.to(dev)
+        p = int(getattr(model.config, "patch_size", self.periph_patch_size))
+        hp, wp = x.shape[-2] // p, x.shape[-1] // p
+        ctx = torch.no_grad() if self.freeze_backbone else torch.enable_grad()
+        with ctx:
+            out = model(pixel_values=self._normalize(x))
+            tokens = out.last_hidden_state[:, -hp * wp :]  # drop CLS + register tokens
+        tokens = self.out_proj(tokens)
+        return tokens_to_subpatch_grid(tokens, hp, wp)
+
+    def _encode_vjepa(self, frames: Tensor) -> Tensor:
+        """frames [B, T, 3, H, W] -> [B*T, D, hp, wp]."""
+        model = self._load_hf()
+        dev = frames.device
+        if next(model.parameters()).device != dev:
+            model.to(dev)
+            self.out_proj.to(dev)
+        b, t = frames.shape[:2]
+        p = int(getattr(model.config, "patch_size", self.periph_patch_size))
+        hp, wp = frames.shape[-2] // p, frames.shape[-1] // p
+        x = self._normalize(frames.flatten(0, 1)).view_as(frames)
+        if t % 2 == 1:  # tubelet = 2 -> pad with the last frame
+            x = torch.cat([x, x[:, -1:]], dim=1)
+        tt = x.shape[1] // 2
+        ctx = torch.no_grad() if self.freeze_backbone else torch.enable_grad()
+        with ctx:
+            try:
+                out = model(pixel_values_videos=x, skip_predictor=True)
+            except TypeError:
+                out = model(pixel_values_videos=x)
+            tokens = out.last_hidden_state[:, -tt * hp * wp :]
+        d = tokens.shape[-1]
+        tokens = tokens.reshape(b, tt, hp * wp, d)
+        # interpolate tubelet tokens (T/2) back to T frames, aligned at tubelet centres
+        tok = tokens.permute(0, 2, 3, 1).reshape(b, hp * wp * d, tt)
+        tok = F.interpolate(tok, size=x.shape[1], mode="linear", align_corners=False)[..., :t]
+        tokens = tok.reshape(b, hp * wp, d, t).permute(0, 3, 1, 2)  # B, T, P, d
+        tokens = self.out_proj(tokens).flatten(0, 1)
+        return tokens_to_subpatch_grid(tokens, hp, wp)
+
+    # --------------------------------------------------------------- forward
+    def forward(self, frames: Tensor) -> PeripheralOutput:
+        if frames.dim() != 5 or frames.shape[2] != 3:
+            raise ValueError(f"frames must be [B, T, 3, H, W], got {tuple(frames.shape)}")
+        b, t = frames.shape[:2]
+        if tuple(frames.shape[-2:]) != self.input_hw:
+            flat = F.interpolate(frames.flatten(0, 1), size=self.input_hw, mode="bilinear",
+                                 align_corners=False, antialias=True)
+            frames = flat.view(b, t, 3, *self.input_hw)
+        if self.backbone_name == "stub":
+            feat = self._encode_stub(frames.flatten(0, 1))
+        elif self.backbone_name == "dinov3_vits16":
+            feat = self._encode_dinov3(frames.flatten(0, 1))
+        else:
+            feat = self._encode_vjepa(frames)
+        sub = subpatch_grid_to_regions(feat, self.grid.grid_h, self.grid.grid_w)  # [BT, R, 4, D]
+        sub = sub.view(b, t, *sub.shape[1:])
+        return PeripheralOutput(region_latents=sub.mean(dim=3), subpatch_latents=sub)
+
+
+__all__ = [
+    "PeripheralOutput",
+    "PeripheralEncoder",
+    "DINOV3_VITS16_ID",
+    "VJEPA21_VITB16_ID",
+    "subpatch_grid_to_regions",
+    "tokens_to_subpatch_grid",
+]

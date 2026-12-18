@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jepacodec"
+version = "0.0.1"
+description = "Phase 0: JEPA-guided foveated video codec (peripheral sensors, JEPA predictor, surprise memory, foveal router)"
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "Apache-2.0" }
+dependencies = [
+    "torch>=2.5",
+    "numpy>=1.26",
+    "pytest>=8.0",
+]
+
+[project.optional-dependencies]
+hf = [
+    "transformers>=4.56",
+    "timm>=1.0",
+    "einops>=0.8",
+    "accelerate>=1.0",
+]
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra"
