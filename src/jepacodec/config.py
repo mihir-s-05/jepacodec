@@ -17,10 +17,11 @@ ROUTER_ARMS: tuple[str, ...] = (
     "B",
     "D",
     "E-lite",
+    "E-scene",
     "E",
 )
-PERIPHERAL_BACKBONES: tuple[str, ...] = ("stub", "dinov3_vits16", "vjepa21_vitb16")
-MEMORY_KINDS: tuple[str, ...] = ("none", "cosine", "titans")
+PERIPHERAL_BACKBONES: tuple[str, ...] = ("stub", "dinov2_vits14", "dinov3_vits16", "vjepa21_vitb16")
+MEMORY_KINDS: tuple[str, ...] = ("none", "cosine", "titans", "scene")
 FOVEAL_BACKBONES: tuple[str, ...] = ("stub", "onevision_large", "qwen3_vl_4b")
 
 
@@ -58,10 +59,16 @@ class RouterConfig:
     max_staleness: int = 32
     norm_eps: float = 1e-6
     ema_decay: float = 0.95
+    # Fraction in [0, 1) of the per-chunk Top-K budget reserved for deterministic,
+    # spatially + temporally spread coverage (A-strided-hi-fps priority). 0.0 = off
+    # (legacy behaviour); 0.25 enables the coverage reserve.
+    coverage_reserve: float = 0.0
 
     def __post_init__(self) -> None:
         if self.arm not in ROUTER_ARMS:
             raise ValueError(f"RouterConfig.arm={self.arm!r} not in {ROUTER_ARMS}")
+        if not 0.0 <= float(self.coverage_reserve) < 1.0:
+            raise ValueError(f"RouterConfig.coverage_reserve={self.coverage_reserve!r} not in [0, 1)")
 
 
 @dataclass
@@ -72,6 +79,10 @@ class PeripheralConfig:
     predictor_layers: int = 4
     predictor_heads: int = 6
     mem_dim: int = 256
+    # Untrained predictor == exact persistence; skip the delta transformer at inference.
+    persistence_only: bool = True
+    # Seed of the deterministic (shared across arms) backbone -> embed_dim projection.
+    proj_seed: int = 0
 
     def __post_init__(self) -> None:
         if self.backbone not in PERIPHERAL_BACKBONES:
@@ -91,6 +102,10 @@ class MemoryConfig:
     titans_momentum: float = 0.5
     titans_forget: float = 0.005
     use_ring_context: bool = True
+    # Arm E-scene: scene-conditioned nonparametric memory.
+    scene_bank_size: int = 128
+    scene_match_threshold: float = 0.85
+    scene_search_radius: int = 1
 
     def __post_init__(self) -> None:
         if self.kind not in MEMORY_KINDS:

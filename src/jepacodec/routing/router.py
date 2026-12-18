@@ -47,10 +47,12 @@ __all__ = [
     "TriSignalRouter",
     "SUPPORTED_ARMS",
     "DETERMINISTIC_ARMS",
+    "MEMORY_ARMS",
 ]
 
 DETERMINISTIC_ARMS = ("A-dense", "A-strided-hi-res", "A-strided-hi-fps")
-SUPPORTED_ARMS = ("B", "D", "E-lite", "E") + DETERMINISTIC_ARMS
+SUPPORTED_ARMS = ("B", "D", "E-lite", "E-scene", "E") + DETERMINISTIC_ARMS
+MEMORY_ARMS = ("E", "E-lite", "E-scene")
 
 
 @dataclass
@@ -67,6 +69,8 @@ class RoutingOutput:
         p_cut: ``[B, T]`` soft hard-cut probability per frame.
         staleness: ``[B, T, R]`` staleness (frames since last foveal visit) used for scoring.
         selected_mask: ``[B, T, R]`` bool mask of the selected regions.
+        counts_per_frame: ``[B, T]`` int64 number of selected regions per frame.
+        attn_sq_sum: ``[B]`` float32 exact ``sum_t n_t^2`` (per-frame attention cost).
     """
 
     scores: Tensor
@@ -77,6 +81,8 @@ class RoutingOutput:
     p_cut: Tensor
     staleness: Tensor
     selected_mask: Tensor
+    counts_per_frame: Tensor | None = None
+    attn_sq_sum: Tensor | None = None
 
     @property
     def k(self) -> int:
@@ -245,6 +251,9 @@ class TriSignalRouter(nn.Module):
         self.max_staleness = float(_cfg(cfg, "max_staleness", 32))
         self.norm_eps = float(_cfg(cfg, "norm_eps", 1e-6))
         self.ema_decay = float(_cfg(cfg, "ema_decay", 0.95))
+        self.coverage_reserve = float(_cfg(cfg, "coverage_reserve", 0.0))
+        if not 0.0 <= self.coverage_reserve < 1.0:
+            raise ValueError(f"coverage_reserve must be in [0, 1), got {self.coverage_reserve}")
 
         self.grid_h = int(grid_h)
         self.grid_w = int(grid_w)
@@ -326,7 +335,7 @@ class TriSignalRouter(nn.Module):
         m_t = jepa_n.median(dim=-1).values  # [B, T] spatial median per frame
         p_cut = torch.sigmoid(self.cut_sharpness * (m_t - self.cut_threshold))
 
-        use_memory = self.arm in ("E", "E-lite") and mem_surprise is not None
+        use_memory = self.arm in MEMORY_ARMS and mem_surprise is not None
         if use_memory:
             mem_n = norm(mem_surprise, self.CH_MEM)
             mem_excess = F.relu(mem_n - self.mem_threshold)
@@ -383,14 +392,37 @@ class TriSignalRouter(nn.Module):
             is_key[frames] = 1.0
             prio = is_key * (2.0 * T * R) - (t * R + r)
         elif self.arm == "A-strided-hi-fps":
-            # Every frame, a spatially strided subset of regions rotating over time.
-            step = _coprime_step(R)
-            offset = max(1, R // max(1, T))
-            rank = torch.remainder(r * step + t * offset, R)  # permutation of [0, R) per frame
-            prio = -(rank * T + t)  # equal per-frame quotas, deterministic tie-break
+            prio = self.coverage_priority(T, device)
         else:  # pragma: no cover
             raise ValueError(self.arm)
         return prio.unsqueeze(0).expand(B, T, R).contiguous()
+
+    def coverage_priority(self, T: int, device: torch.device) -> Tensor:
+        """``[T, R]`` A-strided-hi-fps priority: every frame, a spatially strided subset of
+        regions rotating over time (equal per-frame quotas, deterministic tie-break)."""
+        R = self.num_regions
+        t = torch.arange(T, device=device, dtype=torch.float32).view(T, 1)
+        r = torch.arange(R, device=device, dtype=torch.float32).view(1, R)
+        step = _coprime_step(R)
+        offset = max(1, R // max(1, T))
+        rank = torch.remainder(r * step + t * offset, R)  # permutation of [0, R) per frame
+        return -(rank * T + t)
+
+    def _select_topk(self, flat: Tensor, k: int, T: int) -> Tensor:
+        """Unsorted ``[B, k]`` selected flat indices, honouring the coverage reserve."""
+        B, N = flat.shape
+        scores = flat.detach()
+        use_reserve = self.coverage_reserve > 0.0 and self.arm not in DETERMINISTIC_ARMS and k < N
+        k_cov = max(0, min(k - 1, int(round(k * self.coverage_reserve)))) if use_reserve else 0
+        if k_cov == 0:
+            return scores.topk(k, dim=-1).indices
+        cov_idx = self.coverage_priority(T, flat.device).flatten().topk(k_cov).indices  # [k_cov]
+        cov_idx = cov_idx.unsqueeze(0).expand(B, k_cov)
+        # Masked (reserved) slots must rank strictly below every remaining entry.
+        masked = torch.nan_to_num(scores.float(), nan=-3.0e38, posinf=3.0e38, neginf=-3.0e38)
+        masked = masked.scatter(1, cov_idx, float("-inf"))
+        adaptive_idx = masked.topk(k - k_cov, dim=-1).indices
+        return torch.cat([cov_idx, adaptive_idx], dim=-1)
 
     # ---------------------------------------------------------------- forward
     def forward(
@@ -438,13 +470,15 @@ class TriSignalRouter(nn.Module):
 
         flat = scores.flatten(1)
         weights = torch.softmax(flat, dim=-1).view(B, T, R)
-        topk_idx = flat.detach().topk(k, dim=-1).indices
+        topk_idx = self._select_topk(flat, k, T)
         topk_idx, _ = topk_idx.sort(dim=-1)  # group by frame for packed per-frame attention
         topk_t = torch.div(topk_idx, R, rounding_mode="floor")
         topk_r = topk_idx % R
         selected = torch.zeros(B, T * R, dtype=torch.bool, device=device)
         selected.scatter_(1, topk_idx, True)
         selected = selected.view(B, T, R)
+        counts_per_frame = selected.sum(dim=-1)  # [B, T] int64
+        attn_sq_sum = counts_per_frame.float().pow(2).sum(dim=-1)  # [B]
 
         if update_state:
             self._update_staleness(selected)
@@ -458,6 +492,8 @@ class TriSignalRouter(nn.Module):
             p_cut=p_cut,
             staleness=staleness,
             selected_mask=selected,
+            counts_per_frame=counts_per_frame,
+            attn_sq_sum=attn_sq_sum,
         )
 
 

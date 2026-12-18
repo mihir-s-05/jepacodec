@@ -641,8 +641,16 @@ def generate_recurring_cuts_clip(
     fps: float = 4.0,
     num_rooms: int = 2,
     name: str | None = None,
+    cut_phase_offset: int = 0,
 ) -> DiagnosticClip:
-    """Slice 3: A -> B -> cut back to A -> cut back to B (+ small change in the last act)."""
+    """Slice 3: A -> B -> cut back to A -> cut back to B (+ small change in the last act).
+
+    ``cut_phase_offset`` (taken modulo the act length) shifts every room cut by that many
+    frames: act ``a >= 1`` starts at ``a * act + offset`` instead of ``a * act``, so the first
+    act is longer. With the default ``0`` cuts coincide with chunk boundaries (legacy layout,
+    bit-identical output); a non-zero offset moves them inside chunks so fixed-phase strided
+    baselines cannot exploit the alignment.
+    """
     _check_args(num_frames, image_size, grid_h, grid_w)
     if num_rooms < 2:
         raise ValueError("num_rooms must be >= 2")
@@ -652,7 +660,11 @@ def generate_recurring_cuts_clip(
     R = grid_h * grid_w
     cs = H // grid_h
     act = _act_length(T, chunk_frames)
-    n_acts = math.ceil(T / act)
+    offset = int(cut_phase_offset) % act
+    # Act a covers [starts[a], starts[a + 1]); with offset == 0 this is [a * act, (a + 1) * act).
+    starts = [0] + [a * act + offset for a in range(1, math.ceil(T / act) + 1) if a * act + offset < T]
+    n_acts = len(starts)
+    bounds = [(starts[a], starts[a + 1] if a + 1 < n_acts else T) for a in range(n_acts)]
 
     rooms = [_render_room(g, h, H, W) for h in _distinct_hues(g, num_rooms)]
     schedule = [a % num_rooms for a in range(n_acts)]
@@ -664,7 +676,7 @@ def generate_recurring_cuts_clip(
     events: list[dict[str, Any]] = []
     seen: set[int] = set()
     for a in range(n_acts):
-        t0, t1 = a * act, min(T, (a + 1) * act)
+        t0, t1 = bounds[a]
         room = schedule[a]
         frames[t0:t1] = rooms[room].image
         if room in seen:
@@ -675,7 +687,7 @@ def generate_recurring_cuts_clip(
             seen.add(room)
 
     # Small localized change in the change act (persists until the end of that act).
-    a0, a1 = change_act * act, min(T, (change_act + 1) * act)
+    a0, a1 = bounds[change_act]
     t_c = min(a1 - 1, a0 + _randint(g, 2, max(3, act - 1)))
     r_c = _randint(g, 0, R)
     obj = _make_small_object(g, cs, 0.45, checker=False)
@@ -695,6 +707,8 @@ def generate_recurring_cuts_clip(
             "change_region": r_c,
             "change_t": t_c,
             "familiar_cut_frames": familiar.nonzero().flatten().tolist(),
+            "cut_phase_offset": offset,
+            "cut_frames": [b[0] for b in bounds[1:]],
         }
     )
     return DiagnosticClip(
@@ -804,6 +818,80 @@ def generate_relocated_object_clip(
 
 
 # ---------------------------------------------------------------------------
+# Decomposed S3 (recurring cuts) diagnostics
+# ---------------------------------------------------------------------------
+
+
+def _ratio(num: float, den: float) -> float:
+    return float(num) / float(den) if den > 0 else float("nan")
+
+
+def compute_s3_decomposed_metrics(clip: DiagnosticClip, selected_mask: Tensor) -> dict[str, float]:
+    """Split the recurring-cuts (S3) score into five separately interpretable diagnostics.
+
+    A single "GT recall" on S3 mixes behaviours that pull in opposite directions (cover novel
+    rooms vs. skip familiar ones), so we report them apart:
+
+    * ``cold_start_coverage``: fraction of regions selected on frame 0.
+    * ``novel_cut_coverage``: fraction of regions selected on the first frame of every later
+      novel room (``t > 0`` with all ``R`` cells ground truth).
+    * ``familiar_return_coverage``: fraction of non-GT cells selected on ``familiar_cut_mask``
+      frames (lower is better: re-foveating a known room is wasted compute).
+    * ``local_change_recall_exact`` / ``local_change_recall_tol2``: recall of
+      ``"local_change"`` events at the onset frame ``t_c`` / anywhere in ``[t_c, t_c + 2]``.
+    * ``redundant_budget_share``: familiar-return non-GT selections over every selection in
+      the clip (the share of the foveal budget actually wasted on familiar cuts).
+
+    Undefined quantities (e.g. no later novel room) are ``nan``.
+
+    Args:
+        clip: a diagnostic clip (any slice; S3 is the intended one).
+        selected_mask: ``[T, R]`` (or ``[1, T, R]``) bool mask of the routed cells.
+    """
+    sel = selected_mask.detach().to("cpu")
+    if sel.dim() == 3:
+        if sel.shape[0] != 1:
+            raise ValueError(f"batched selected_mask must have B=1, got {tuple(sel.shape)}")
+        sel = sel[0]
+    sel = sel.bool()
+    gt = clip.gt_mask.to("cpu").bool()
+    fam = clip.familiar_cut_mask.to("cpu").bool()
+    if sel.shape != gt.shape:
+        raise ValueError(f"selected_mask {tuple(sel.shape)} != gt_mask {tuple(gt.shape)}")
+    T, R = gt.shape
+
+    cold = float(sel[0].float().mean())
+
+    novel_t = [t for t in range(1, T) if bool(gt[t].all())]
+    novel = _ratio(sum(int(sel[t].sum()) for t in novel_t), len(novel_t) * R)
+
+    fam_cells = fam.view(T, 1) & ~gt
+    fam_sel = int((sel & fam_cells).sum())
+    familiar = _ratio(fam_sel, int(fam_cells.sum()))
+
+    exact = tol = 0
+    n_events = 0
+    for ev in clip.metadata.get("events", []):
+        if ev.get("type") != "local_change":
+            continue
+        cells = ev.get("cells") or [(ev["t0"], ev["region"])]
+        for t_c, r_c in cells:
+            n_events += 1
+            exact += int(bool(sel[t_c, r_c]))
+            tol += int(bool(sel[t_c : min(T, t_c + 3), r_c].any()))
+
+    total = int(sel.sum())
+    return {
+        "cold_start_coverage": cold,
+        "novel_cut_coverage": novel,
+        "familiar_return_coverage": familiar,
+        "local_change_recall_exact": _ratio(exact, n_events),
+        "local_change_recall_tol2": _ratio(tol, n_events),
+        "redundant_budget_share": _ratio(fam_sel, total) if total > 0 else 0.0,
+    }
+
+
+# ---------------------------------------------------------------------------
 # Suite
 # ---------------------------------------------------------------------------
 
@@ -886,4 +974,5 @@ __all__ = [
     "generate_relocated_object_clip",
     "generate_slice",
     "generate_diagnostic_suite",
+    "compute_s3_decomposed_metrics",
 ]

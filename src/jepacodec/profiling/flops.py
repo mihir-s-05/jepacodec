@@ -29,7 +29,10 @@ import math
 import statistics
 import time
 from dataclasses import asdict, dataclass, field
-from typing import Any, Callable
+from typing import TYPE_CHECKING, Any, Callable, Sequence
+
+if TYPE_CHECKING:  # pragma: no cover
+    from torch import Tensor
 
 GIGA = 1e9
 OVERHEAD_GATE = 0.20  # peripheral stack must cost < 20% of the A-strided vision tower
@@ -147,6 +150,59 @@ def compute_sobel_flops(height: int, width: int, align_downsample: int = 64, ref
     return per_px * n + fft_corr(align_downsample) + fft_corr(refine_crop)
 
 
+def compute_actual_sparse_attn_flops(
+    counts_per_frame: "Sequence[int] | Tensor",
+    patches_per_region: int,
+    embed_dim: int,
+    depth: int,
+) -> dict[str, float]:
+    """Exact attention FLOPs of a per-frame block-diagonal sparse ViT for a *realised* routing.
+
+    The analytical budget table assumes the ``K`` selected regions are spread evenly over the
+    ``T`` frames of a chunk (``K / T`` per frame). A real router is free to spend its budget
+    unevenly (e.g. everything on a hard cut), and per-frame attention cost is quadratic in the
+    per-frame token count, so the realised cost is ``sum_t (n_t * P)^2``, not ``T * (K P / T)^2``.
+
+    Args:
+        counts_per_frame: ``n_t``, number of selected regions in each frame (``[T]``; a
+            ``[B, T]`` tensor is summed over the batch element-wise per row).
+        patches_per_region: ``P``, ViT tokens per region (e.g. 16 for 64 px regions, p=16).
+        embed_dim, depth: width / number of layers of the foveal ViT.
+
+    Returns:
+        ``actual_gflops`` (per-frame block-diagonal, ``depth * 4 D * sum_t (n_t P)^2``),
+        ``balanced_gflops`` (same ``sum n_t`` spread evenly: lower bound),
+        ``crossframe_gflops`` (one joint block over all ``sum n_t * P`` tokens),
+        ``imbalance_factor = actual / balanced`` (>= 1) and
+        ``actual_vs_crossframe_ratio = actual / crossframe`` (in ``[1/T, 1]``).
+    """
+    if hasattr(counts_per_frame, "detach"):  # torch.Tensor without importing torch here
+        t = counts_per_frame.detach().cpu()
+        rows = [t.tolist()] if t.dim() <= 1 else t.reshape(-1, t.shape[-1]).tolist()
+    else:
+        rows = [list(counts_per_frame)]
+    if patches_per_region <= 0 or embed_dim <= 0 or depth < 0:
+        raise ValueError("patches_per_region and embed_dim must be > 0, depth >= 0")
+    P, scale = float(patches_per_region), depth * 4.0 * float(embed_dim)
+    actual = balanced = crossframe = 0.0
+    for row in rows:
+        counts = [float(c) for c in row]
+        if any(c < 0 for c in counts):
+            raise ValueError("counts_per_frame must be non-negative")
+        T = max(1, len(counts))
+        n = sum(counts)
+        actual += scale * sum((c * P) ** 2 for c in counts)
+        balanced += scale * T * (n * P / T) ** 2
+        crossframe += scale * (n * P) ** 2
+    return {
+        "actual_gflops": actual / GIGA,
+        "balanced_gflops": balanced / GIGA,
+        "crossframe_gflops": crossframe / GIGA,
+        "imbalance_factor": actual / balanced if balanced > 0 else 1.0,
+        "actual_vs_crossframe_ratio": actual / crossframe if crossframe > 0 else 0.0,
+    }
+
+
 def compute_predictor_flops(
     num_frames: int, num_regions: int, embed_dim: int, num_layers: int, mlp_ratio: float = 4.0
 ) -> float:
@@ -183,6 +239,15 @@ def compute_memory_flops(
             + 2.0 * R * R * m  # intra-frame de-duplication
             + readout
             + 8.0 * R * m  # EMA refresh / insertion
+        )
+    if kind == "scene":
+        scene_slots = min(float(bank_size), 128.0)
+        return (
+            2.0 * R * Din * m  # projection
+            + 2.0 * scene_slots * m  # Stage 1: scene-key cosine retrieval
+            + 2.0 * R * 9.0 * m  # Stage 2: 3x3 motion-compensated local similarity
+            + readout
+            + 8.0 * R * m  # EMA refresh
         )
     if kind == "titans":
         mlp_fwd = 2.0 * R * (m * h + h * m)
@@ -267,6 +332,11 @@ ONEVISION_LARGE = ViTSpec("OneVision-Encoder-L/16 @512", 1024, 24, 512, 16)
 QWEN3VL_VIT = ViTSpec("Qwen3-VL ViT/16 @512", 1024, 24, 512, 16, patch_embed_tubelet=2)
 VITL14_448 = ViTSpec("ViT-L/14 @448", 1024, 24, 448, 14)
 VITS14_224 = ViTSpec("ViT-S/14 @224", 384, 12, 224, 14)
+DINOV2_VITS14 = ViTSpec("DINOv2 ViT-S/14 @224", 384, 12, 224, 14, extra_tokens=1)
+
+# Exact 25% keep: K = 128 of T*R = 8*64 regions -> 512 LLM tokens/chunk, i.e. exactly 2 full
+# 512 px frames (A-strided-hi-res) or 8 full 256 px frames (spatial downsample) per chunk.
+K_25PCT = 128
 
 PRESETS: dict[str, Phase0Preset] = {
     "onevision_dinov3": Phase0Preset("onevision_dinov3", DINOV3_VITS16, ONEVISION_LARGE, LLM_7B),
@@ -278,6 +348,15 @@ PRESETS: dict[str, Phase0Preset] = {
         "qwen3vl_vjepa21_256", VJEPA21_VITB16_256, QWEN3VL_VIT, LLM_QWEN3_4B, peripheral_is_video=True
     ),
     "reference_vitl14_448": Phase0Preset("reference_vitl14_448", VITS14_224, VITL14_448, LLM_7B),
+    "onevision_dinov2": Phase0Preset("onevision_dinov2", DINOV2_VITS14, VITL14_448, LLM_7B),
+    "qwen3vl_dinov2_224": Phase0Preset("qwen3vl_dinov2_224", DINOV2_VITS14, QWEN3VL_VIT, LLM_QWEN3_4B),
+    "qwen3vl_dinov2_25pct": Phase0Preset(
+        "qwen3vl_dinov2_25pct", DINOV2_VITS14, QWEN3VL_VIT, LLM_QWEN3_4B, k=K_25PCT
+    ),
+    "qwen3vl_vjepa21_192_25pct": Phase0Preset(
+        "qwen3vl_vjepa21_192_25pct", VJEPA21_VITB16_192, QWEN3VL_VIT, LLM_QWEN3_4B,
+        peripheral_is_video=True, k=K_25PCT,
+    ),
 }
 
 
@@ -701,6 +780,8 @@ __all__ = [
     "SPARSE_ARMS",
     "REFERENCE_VALUES",
     "PRESETS",
+    "DINOV2_VITS14",
+    "K_25PCT",
     "ViTFlops",
     "ViTSpec",
     "LLMSpec",
@@ -712,6 +793,7 @@ __all__ = [
     "compute_vit_flops",
     "compute_llm_prefill_flops",
     "compute_sobel_flops",
+    "compute_actual_sparse_attn_flops",
     "compute_predictor_flops",
     "compute_memory_flops",
     "reference_flops",

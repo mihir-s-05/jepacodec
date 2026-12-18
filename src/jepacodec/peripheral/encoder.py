@@ -11,6 +11,10 @@ Backbones
     Untrained it is therefore an exact, purely local, distance-preserving map of
     patch content (same content -> same latent, regardless of position), so the
     synthetic Day-1 diagnostics behave meaningfully. It remains fully trainable.
+``"dinov2_vits14"``
+    Lazy HF ``AutoModel.from_pretrained("facebook/dinov2-small")`` (patch 14).
+    ``grid.peripheral_size`` is snapped to a multiple of 14, e.g. 224 -> 16x16
+    patch tokens = exactly 2x2 sub-patches per macro-region of an 8x8 grid.
 ``"dinov3_vits16"``
     Lazy HF ``AutoModel.from_pretrained("facebook/dinov3-vits16-pretrain-lvd1689m")``.
     A 256x256 input yields 16x16 = 256 patch tokens, reshaped into the 8x8 grid
@@ -18,6 +22,14 @@ Backbones
 ``"vjepa21_vitb16"``
     Lazy HF/torch loader for a V-JEPA 2.x ViT-B/16 video encoder (tubelet = 2).
     Temporal tokens (T/2) are linearly interpolated back to T frames.
+
+For every HF backbone the input resolution honours ``grid.peripheral_size``
+(snapped to the nearest positive multiple of the backbone patch size); when the
+resulting patch grid is not ``2*gh x 2*gw`` it is bilinearly resampled to it in
+:func:`subpatch_grid_to_regions` (``native_patch_grid`` records the real one).
+When the backbone width differs from ``embed_dim`` a bias-free, semi-orthogonal
+``out_proj`` seeded by ``PeripheralConfig.proj_seed`` is used, so every arm gets
+the identical projection independent of module construction order / global RNG.
 
 Region / sub-patch layout: region ``r = gy * grid_w + gx``; sub-patches are
 ordered (top-left, top-right, bottom-left, bottom-right).
@@ -34,6 +46,7 @@ from torch import Tensor, nn
 
 from ..config import GridConfig, PeripheralConfig
 
+DINOV2_VITS14_ID = "facebook/dinov2-small"
 DINOV3_VITS16_ID = "facebook/dinov3-vits16-pretrain-lvd1689m"
 # NOTE: override via PeripheralConfig.model_id if the hub name of the V-JEPA 2.1
 # ViT-B/16 checkpoint differs in your environment (e.g. a local path).
@@ -41,6 +54,34 @@ VJEPA21_VITB16_ID = "apiantonio/vjepa2.1-vit-base-384"
 
 _IMAGENET_MEAN = (0.485, 0.456, 0.406)
 _IMAGENET_STD = (0.229, 0.224, 0.225)
+
+HF_BACKBONES: tuple[str, ...] = ("dinov2_vits14", "dinov3_vits16", "vjepa21_vitb16")
+_HF_PATCH_SIZE = {"dinov2_vits14": 14, "dinov3_vits16": 16, "vjepa21_vitb16": 16}
+_HF_DEFAULT_ID = {
+    "dinov2_vits14": DINOV2_VITS14_ID,
+    "dinov3_vits16": DINOV3_VITS16_ID,
+    "vjepa21_vitb16": VJEPA21_VITB16_ID,
+}
+
+
+def snap_to_multiple(size: float, multiple: int) -> int:
+    """Nearest positive multiple of ``multiple`` to ``size`` (at least ``multiple``)."""
+    return max(int(multiple), int(round(float(size) / multiple)) * int(multiple))
+
+
+def seeded_semi_orthogonal_linear(in_features: int, out_features: int, seed: int) -> nn.Linear:
+    """Bias-free ``nn.Linear`` with semi-orthogonal weights from a local seeded generator.
+
+    Independent of the global RNG state, so identical across arms / construction orders.
+    """
+    lin = nn.Linear(in_features, out_features, bias=False)
+    gen = torch.Generator().manual_seed(int(seed))
+    a = torch.randn(max(out_features, in_features), min(out_features, in_features), generator=gen)
+    q, _ = torch.linalg.qr(a)
+    w = q if out_features >= in_features else q.t()  # [out, in]
+    with torch.no_grad():
+        lin.weight.copy_(w[:out_features, :in_features])
+    return lin
 
 
 @dataclass
@@ -128,14 +169,26 @@ class PeripheralEncoder(nn.Module):
         self.embed_dim = self.cfg.embed_dim
         self.freeze_backbone = freeze_backbone
         gh, gw = self.grid.grid_h, self.grid.grid_w
-        self.periph_patch_size = 16 if self.backbone_name in ("dinov3_vits16", "vjepa21_vitb16") else self.grid.patch_size
-        self.input_hw = (2 * gh * self.periph_patch_size, 2 * gw * self.periph_patch_size)
+        self.periph_patch_size = _HF_PATCH_SIZE.get(self.backbone_name, self.grid.patch_size)
+        if self.backbone_name in HF_BACKBONES:
+            # Honour grid.peripheral_size (long side), snapped to the backbone patch size.
+            p = self.periph_patch_size
+            side = float(self.grid.peripheral_size)
+            longest = max(gh, gw)
+            self.input_hw = (snap_to_multiple(side * gh / longest, p), snap_to_multiple(side * gw / longest, p))
+        else:
+            # Stub: exact 2x2 sub-patches per macro-region (legacy geometry).
+            self.input_hw = (2 * gh * self.grid.patch_size, 2 * gw * self.grid.patch_size)
+        self.native_patch_grid: tuple[int, int] = (
+            self.input_hw[0] // self.periph_patch_size,
+            self.input_hw[1] // self.periph_patch_size,
+        )
         self.out_proj: nn.Module = nn.Identity()
         self.hf_model: nn.Module | None = None  # lazily populated on first forward / load_backbone()
 
         if self.backbone_name == "stub":
             self.stub = _StubBackbone(self.embed_dim, self.grid.patch_size)
-        elif self.backbone_name in ("dinov3_vits16", "vjepa21_vitb16"):
+        elif self.backbone_name in HF_BACKBONES:
             self.register_buffer("img_mean", torch.tensor(_IMAGENET_MEAN).view(1, 3, 1, 1), persistent=False)
             self.register_buffer("img_std", torch.tensor(_IMAGENET_STD).view(1, 3, 1, 1), persistent=False)
         else:
@@ -153,9 +206,8 @@ class PeripheralEncoder(nn.Module):
             from transformers import AutoModel  # noqa: PLC0415
         except ImportError as e:  # pragma: no cover - optional dependency
             raise ImportError("HF peripheral backbones need `pip install jepacodec[hf]`") from e
-        default = DINOV3_VITS16_ID if self.backbone_name == "dinov3_vits16" else VJEPA21_VITB16_ID
-        model_id = self.cfg.model_id or default
-        model = AutoModel.from_pretrained(model_id, trust_remote_code=self.backbone_name != "dinov3_vits16")
+        model_id = self.cfg.model_id or _HF_DEFAULT_ID[self.backbone_name]
+        model = AutoModel.from_pretrained(model_id, trust_remote_code=self.backbone_name == "vjepa21_vitb16")
         model.eval()
         if self.freeze_backbone:
             model.requires_grad_(False)
@@ -163,7 +215,11 @@ class PeripheralEncoder(nn.Module):
         if hidden is None:
             raise RuntimeError(f"cannot infer hidden size of {model_id}")
         if hidden != self.embed_dim:
-            self.out_proj = nn.Linear(hidden, self.embed_dim)
+            self.out_proj = seeded_semi_orthogonal_linear(
+                int(hidden), self.embed_dim, int(getattr(self.cfg, "proj_seed", 0))
+            )
+        else:
+            self.out_proj = nn.Identity()
         dev = self._device()
         model.to(dev)
         self.out_proj.to(dev)
@@ -182,7 +238,8 @@ class PeripheralEncoder(nn.Module):
     def _encode_stub(self, x: Tensor) -> Tensor:
         return self.stub(x)
 
-    def _encode_dinov3(self, x: Tensor) -> Tensor:
+    def _encode_image(self, x: Tensor) -> Tensor:
+        """Image backbones (DINOv2 / DINOv3): [N, 3, H, W] -> [N, D, hp, wp]."""
         model = self._load_hf()
         dev = x.device
         if next(model.parameters()).device != dev:
@@ -194,8 +251,11 @@ class PeripheralEncoder(nn.Module):
         with ctx:
             out = model(pixel_values=self._normalize(x))
             tokens = out.last_hidden_state[:, -hp * wp :]  # drop CLS + register tokens
+        self.native_patch_grid = (hp, wp)
         tokens = self.out_proj(tokens)
         return tokens_to_subpatch_grid(tokens, hp, wp)
+
+    _encode_dinov3 = _encode_image  # backward-compatible alias
 
     def _encode_vjepa(self, frames: Tensor) -> Tensor:
         """frames [B, T, 3, H, W] -> [B*T, D, hp, wp]."""
@@ -207,6 +267,7 @@ class PeripheralEncoder(nn.Module):
         b, t = frames.shape[:2]
         p = int(getattr(model.config, "patch_size", self.periph_patch_size))
         hp, wp = frames.shape[-2] // p, frames.shape[-1] // p
+        self.native_patch_grid = (hp, wp)
         x = self._normalize(frames.flatten(0, 1)).view_as(frames)
         if t % 2 == 1:  # tubelet = 2 -> pad with the last frame
             x = torch.cat([x, x[:, -1:]], dim=1)
@@ -238,8 +299,8 @@ class PeripheralEncoder(nn.Module):
             frames = flat.view(b, t, 3, *self.input_hw)
         if self.backbone_name == "stub":
             feat = self._encode_stub(frames.flatten(0, 1))
-        elif self.backbone_name == "dinov3_vits16":
-            feat = self._encode_dinov3(frames.flatten(0, 1))
+        elif self.backbone_name in ("dinov2_vits14", "dinov3_vits16"):
+            feat = self._encode_image(frames.flatten(0, 1))
         else:
             feat = self._encode_vjepa(frames)
         sub = subpatch_grid_to_regions(feat, self.grid.grid_h, self.grid.grid_w)  # [BT, R, 4, D]
@@ -250,7 +311,11 @@ class PeripheralEncoder(nn.Module):
 __all__ = [
     "PeripheralOutput",
     "PeripheralEncoder",
+    "HF_BACKBONES",
+    "DINOV2_VITS14_ID",
     "DINOV3_VITS16_ID",
+    "snap_to_multiple",
+    "seeded_semi_orthogonal_linear",
     "VJEPA21_VITB16_ID",
     "subpatch_grid_to_regions",
     "tokens_to_subpatch_grid",

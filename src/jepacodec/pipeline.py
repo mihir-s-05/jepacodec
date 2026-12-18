@@ -14,6 +14,7 @@ arm                    Sobel sensor    peripheral + predictor  memory
 ``B``                  yes             no                      no
 ``D``                  yes             yes                     no
 ``E-lite``             yes             yes                     cosine bank
+``E-scene``            yes             yes                     scene memory
 ``E``                  yes             yes                     Titans MAC
 =====================  ==============  ======================  ============
 
@@ -33,6 +34,7 @@ from torch import Tensor
 from .config import Phase0Config
 from .foveal.sparse_vit import FovealOutput, SparseFovealViT
 from .memory.cosine_bank import CosineNoveltyBank
+from .memory.scene_memory import SceneConditionedMemory
 from .peripheral.encoder import PeripheralEncoder
 from .peripheral.predictor import JEPATemporalPredictor
 from .routing.router import DETERMINISTIC_ARMS, RoutingOutput, TriSignalRouter
@@ -40,7 +42,7 @@ from .sensors.sobel import MotionCompensatedSobelSensor
 
 __all__ = ["PipelineChunkOutput", "Phase0Pipeline", "resolve_memory_kind"]
 
-_MEMORY_ARMS = ("E", "E-lite")
+_MEMORY_ARMS = ("E", "E-lite", "E-scene")
 
 
 @dataclass
@@ -68,12 +70,12 @@ class PipelineChunkOutput:
 
 
 def resolve_memory_kind(cfg: Phase0Config) -> str:
-    """Memory implied by the config: ``"none" | "cosine" | "titans"``.
+    """Memory implied by the config: ``"none" | "cosine" | "titans" | "scene"``.
 
-    The router arm is authoritative: only ``E`` / ``E-lite`` use memory.  ``E-lite`` is the
-    cosine novelty bank by definition; ``E`` uses Titans MAC unless ``memory.kind`` is
-    explicitly ``"cosine"``.  ``memory.kind == "none"`` disables memory for any arm
-    (ablation).
+    The router arm is authoritative: only ``E`` / ``E-lite`` / ``E-scene`` use memory.
+    ``E-lite`` is the cosine novelty bank and ``E-scene`` the scene-conditioned memory by
+    definition; ``E`` uses Titans MAC unless ``memory.kind`` is explicitly ``"cosine"``.
+    ``memory.kind == "none"`` disables memory for any arm (ablation).
     """
     arm = cfg.router.arm
     kind = cfg.memory.kind
@@ -81,6 +83,8 @@ def resolve_memory_kind(cfg: Phase0Config) -> str:
         return "none"
     if arm == "E-lite":
         return "cosine"
+    if arm == "E-scene":
+        return "scene"
     return "cosine" if kind == "cosine" else "titans"
 
 
@@ -158,7 +162,7 @@ class Phase0Pipeline(nn.Module):
 
         deterministic = self.arm in DETERMINISTIC_ARMS
         self.uses_sobel = (not deterministic) or self.compute_unused_signals
-        self.uses_peripheral = self.arm in ("D", "E-lite", "E") or self.compute_unused_signals
+        self.uses_peripheral = self.arm in ("D", "E-lite", "E-scene", "E") or self.compute_unused_signals
         self.uses_memory = self.memory_kind != "none"
 
         self.sobel: MotionCompensatedSobelSensor | None = (
@@ -173,6 +177,10 @@ class Phase0Pipeline(nn.Module):
         self.memory: nn.Module | None
         if self.memory_kind == "cosine":
             self.memory = CosineNoveltyBank(self.cfg.memory, in_dim=self.cfg.peripheral.embed_dim)
+        elif self.memory_kind == "scene":
+            self.memory = SceneConditionedMemory.from_config(
+                self.cfg.memory, embed_dim=self.cfg.peripheral.embed_dim, grid=g
+            )
         elif self.memory_kind == "titans":
             self.memory = _build_titans(self.cfg)
         else:

@@ -58,6 +58,7 @@ from jepacodec.profiling import PRESETS, compute_phase0_budget_table, format_bud
 from jepacodec.routing.router import RoutingOutput  # noqa: E402
 
 PILOT_ARMS: tuple[str, ...] = ("A-strided-hi-res", "A-strided-hi-fps", "B", "D", "E-lite", "E")
+ALLOWED_ARMS: tuple[str, ...] = PILOT_ARMS + ("E-scene",)
 STRIDED_ARMS = ("A-strided-hi-res", "A-strided-hi-fps")
 
 
@@ -270,9 +271,17 @@ def build_grid(args: argparse.Namespace) -> GridConfig:
         # Work at the clip resolution: 2x2 patches per macro-region (peripheral and fovea).
         p = args.image_size // 16
         return GridConfig(native_size=args.image_size, peripheral_size=args.image_size, patch_size=p, **common)
+    periph_size = getattr(args, "peripheral_size", None)
+    if periph_size is None:
+        if args.peripheral == "vjepa21_vitb16":
+            periph_size = 192
+        elif args.peripheral == "dinov2_vits14":
+            periph_size = 224
+        else:
+            periph_size = 256
     if args.foveal == "onevision_large":
-        return GridConfig(native_size=448, peripheral_size=256, patch_size=14, **common)
-    return GridConfig(**common)  # Qwen3-VL / patch16 HF backbones: 512 px native / 256 px peripheral, 16 px patches
+        return GridConfig(native_size=448, peripheral_size=periph_size, patch_size=14, **common)
+    return GridConfig(peripheral_size=periph_size, **common)  # Qwen3-VL / patch16 HF backbones: 512 px native
 
 
 def build_cfg(args: argparse.Namespace, arm: str) -> Phase0Config:
@@ -284,7 +293,7 @@ def build_cfg(args: argparse.Namespace, arm: str) -> Phase0Config:
     )
     return Phase0Config(
         grid=build_grid(args),
-        router=RouterConfig(arm=arm),
+        router=RouterConfig(arm=arm, coverage_reserve=getattr(args, "coverage_reserve", 0.0)),
         peripheral=PeripheralConfig(backbone=args.peripheral),
         memory=MemoryConfig(kind="titans"),
         foveal=foveal,
@@ -411,6 +420,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--foveal-depth", type=int, default=4)
     ap.add_argument("--foveal-heads", type=int, default=3)
     ap.add_argument("--arms", default=",".join(PILOT_ARMS), help="comma-separated subset of arms")
+    ap.add_argument("--peripheral-size", type=int, default=None, help="override peripheral input resolution")
+    ap.add_argument("--coverage-reserve", type=float, default=0.0, help="router coverage reserve in [0, 1)")
     ap.add_argument("--no-warmup", dest="warmup", action="store_false")
     ap.add_argument("--strict", action="store_true", help="exit with status 1 on a NO-GO verdict")
     return ap.parse_args(argv)
@@ -423,9 +434,9 @@ def main(argv: list[str] | None = None) -> int:
         args.device = "cpu"
     device = torch.device(args.device)
     arms = [a.strip() for a in args.arms.split(",") if a.strip()]
-    unknown = [a for a in arms if a not in PILOT_ARMS]
+    unknown = [a for a in arms if a not in ALLOWED_ARMS]
     if unknown:
-        raise SystemExit(f"unknown arms {unknown}; choose from {PILOT_ARMS}")
+        raise SystemExit(f"unknown arms {unknown}; choose from {ALLOWED_ARMS}")
     chunk_seconds = args.chunk_frames / args.fps
 
     # 1. analytical budget

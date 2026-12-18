@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from .flops import (
+    DINOV2_VITS14,
     GIGA,
+    K_25PCT,
     OVERHEAD_GATE,
     PARITY_ARMS,
     PRESETS,
@@ -16,6 +18,7 @@ from .flops import (
     Phase0Preset,
     ViTFlops,
     ViTSpec,
+    compute_actual_sparse_attn_flops,
     compute_llm_prefill_flops,
     compute_memory_flops,
     compute_phase0_budget_table,
@@ -35,6 +38,8 @@ __all__ = [
     "SPARSE_ARMS",
     "REFERENCE_VALUES",
     "PRESETS",
+    "DINOV2_VITS14",
+    "K_25PCT",
     "ViTFlops",
     "ViTSpec",
     "LLMSpec",
@@ -46,6 +51,7 @@ __all__ = [
     "compute_vit_flops",
     "compute_llm_prefill_flops",
     "compute_sobel_flops",
+    "compute_actual_sparse_attn_flops",
     "compute_predictor_flops",
     "compute_memory_flops",
     "reference_flops",

@@ -15,6 +15,12 @@ Cross-chunk context: pass ``prev_z`` as ``[B, R, D]`` (last frame of the
 previous chunk) or ``[B, Tp, R, D]`` (several history frames). Without any
 history, frame 0 has no prediction target context; we set ``z_pred[:, 0] =
 z[:, 0]`` (error 0) and leave first-frame novelty to the memory module.
+
+``persistence_only`` (default ``PeripheralConfig.persistence_only = True``): the
+untrained predictor *is* exact persistence, so :meth:`forward` skips ``delta_net``
+entirely (zero transformer matmuls) and returns ``z_pred[t] = z[t-1]``.
+:meth:`loss` always runs the full ``delta_net`` path so a predictor can still be
+trained; set ``persistence_only=False`` to use the trained delta at inference.
 """
 
 from __future__ import annotations
@@ -79,10 +85,14 @@ class JEPATemporalPredictor(nn.Module):
         max_len: int = 128,
         error_metric: str = "cosine",
         persistence_blend: bool = True,
+        persistence_only: bool | None = None,
     ):
         super().__init__()
         self.cfg = cfg or PeripheralConfig()
         self.grid = grid or GridConfig()
+        if persistence_only is None:
+            persistence_only = getattr(self.cfg, "persistence_only", True)
+        self.persistence_only = bool(persistence_only)
         d = self.cfg.embed_dim
         heads = self.cfg.predictor_heads if d % self.cfg.predictor_heads == 0 else 1
         self.dim = d
@@ -113,6 +123,27 @@ class JEPATemporalPredictor(nn.Module):
 
     def forward(self, z: Tensor, prev_z: Tensor | None = None) -> PredictorOutput:
         """z: [B, T, R, D]; prev_z: optional [B, R, D] or [B, Tp, R, D] history."""
+        if self.persistence_only:
+            return self._forward_persistence(z, prev_z)
+        return self._forward_net(z, prev_z)
+
+    def _forward_persistence(self, z: Tensor, prev_z: Tensor | None = None) -> PredictorOutput:
+        """Exact persistence baseline ``z_pred[t] = z[t-1]`` without touching ``delta_net``."""
+        z_pred = torch.empty_like(z)
+        if prev_z is not None:
+            last = prev_z if prev_z.dim() == 3 else prev_z[:, -1]
+            z_pred[:, 0] = last.to(z)
+        else:
+            z_pred[:, 0] = z[:, 0]
+        if z.shape[1] > 1:
+            z_pred[:, 1:] = z[:, :-1]
+        error = prediction_error(z_pred, z, self.error_metric)
+        if prev_z is None:
+            error = torch.cat([torch.zeros_like(error[:, :1]), error[:, 1:]], dim=1)
+        return PredictorOutput(z_pred=z_pred, error=error)
+
+    def _forward_net(self, z: Tensor, prev_z: Tensor | None = None) -> PredictorOutput:
+        """Full causal transformer path: ``z_pred = z[t-1] + delta_net(z[:t])``."""
         b, t, r, d = z.shape
         if prev_z is not None:
             hist = prev_z.unsqueeze(1) if prev_z.dim() == 3 else prev_z
@@ -139,7 +170,7 @@ class JEPATemporalPredictor(nn.Module):
 
     def loss(self, z: Tensor, prev_z: Tensor | None = None, target: Tensor | None = None) -> Tensor:
         """JEPA training loss (smooth L1 vs. stop-grad target latents, frames with context only)."""
-        out = self.forward(z, prev_z)
+        out = self._forward_net(z, prev_z)  # always train the delta net
         tgt = (z if target is None else target).detach()
         start = 0 if prev_z is not None else 1
         if out.z_pred.shape[1] <= start:

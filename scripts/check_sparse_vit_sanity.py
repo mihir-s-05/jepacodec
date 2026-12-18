@@ -1,15 +1,18 @@
 #!/usr/bin/env python
 """Day-1 sparse foveal ViT sanity check.
 
-Encodes a synthetic clip densely and with only a random subset of ``(t, r)`` regions kept
-(keep ratios 1.0 / 0.5 / 0.25 / 0.21), then reports the cosine similarity between the
-sparse and dense tokens of the kept regions (``evaluate_sparse_retention``). High retention
-at 21-25% keep means the backbone tolerates sparse context, so routed foveation does not
-corrupt the features it keeps.
+Encodes a synthetic clip with the backbone's native dense forward and with only a random
+subset of ``(t, r)`` regions kept (keep ratios 1.0 / 0.998 / 0.5 / 0.25 / 0.21), then compares
+the kept regions' tokens (``evaluate_sparse_retention``): plain and centered cosine (per-frame
+mean direction removed), relative L2 error, norm ratio and patch top-1 retrieval. High
+retention at 21-25% keep means the backbone tolerates sparse context, so routed foveation does
+not corrupt the features it keeps.
 
 Verdict: PASS if the merged-region cosine at the lowest keep ratio is >= ``--pass-threshold``
 (0.90), WARN if >= ``--warn-threshold`` (0.80), FAIL otherwise. Keep 1.0 must reproduce the
-dense pass (cosine ~1); anything else points at a packing / position bug.
+native dense pass (cosine ~1); anything else points at a packing / ordering bug. Keep 0.998
+(one dropped region once there are >= 250 regions) must stay close to keep 1.0: a cliff there
+means the full-keep and sparse code paths disagree (e.g. a skipped full-keep gather).
 
 Example::
 
@@ -33,7 +36,8 @@ from jepacodec.benchmarks import SLICE_IDS, generate_slice  # noqa: E402
 from jepacodec.config import FOVEAL_BACKBONES, FovealConfig, GridConfig  # noqa: E402
 from jepacodec.foveal.sparse_vit import SparseFovealViT, evaluate_sparse_retention  # noqa: E402
 
-KEEP_RATIOS = (1.0, 0.5, 0.25, 0.21)
+KEEP_RATIOS = (1.0, 0.998, 0.5, 0.25, 0.21)
+NEAR_FULL_MIN_COS = 0.95
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -56,6 +60,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--embed-dim", type=int, default=192, help="stub width")
     ap.add_argument("--depth", type=int, default=4, help="stub depth")
     ap.add_argument("--num-heads", type=int, default=3, help="stub heads")
+    ap.add_argument("--native-video-mode", action="store_true",
+                    help="Qwen3-VL native video mode: frames (2g, 2g+1) form one temporal patch")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--pass-threshold", type=float, default=0.90)
     ap.add_argument("--warn-threshold", type=float, default=0.80)
@@ -63,11 +69,20 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return ap.parse_args(argv)
 
 
+def _fmt_ratio(ratio: float) -> str:
+    return f"{ratio:.2f}" if round(ratio, 2) == ratio else f"{ratio:.3f}"
+
+
 def verdict(results: dict[float, dict[str, float]], pass_thr: float, warn_thr: float) -> tuple[str, list[str]]:
     notes: list[str] = []
     full = results.get(1.0)
     if full is not None and full["region_cos"] < 0.999:
         notes.append(f"keep=1.0 region cosine {full['region_cos']:.4f} < 0.999: sparse path does not reproduce dense")
+        return "FAIL", notes
+    near = results.get(0.998)
+    if near is not None and near["region_cos"] < NEAR_FULL_MIN_COS:
+        notes.append(f"keep=0.998 region cosine {near['region_cos']:.4f} < {NEAR_FULL_MIN_COS}: discontinuity between "
+                     "the full-keep and sparse paths (ordering / gather bug)")
         return "FAIL", notes
     lowest = min(results)
     cos = results[lowest]["region_cos"]
@@ -109,7 +124,8 @@ def main(argv: list[str] | None = None) -> int:
                             use_per_frame_varlen=args.per_frame_varlen)
     else:
         fcfg = FovealConfig(backbone=args.backbone, model_id=args.model_id, use_per_frame_varlen=args.per_frame_varlen)
-    vit = SparseFovealViT(fcfg, grid, attn_impl=args.attn_impl).to(device).eval()
+    vit = SparseFovealViT(fcfg, grid, attn_impl=args.attn_impl,
+                          native_video_mode=args.native_video_mode).to(device).eval()
 
     clip = generate_slice(args.slice, seed=args.seed + 7, num_clips=1, num_frames=max(8, args.num_frames),
                           image_size=max(128, args.image_size), grid_h=args.grid, grid_w=args.grid)[0]
@@ -121,18 +137,27 @@ def main(argv: list[str] | None = None) -> int:
         results = evaluate_sparse_retention(vit, frames, keep_ratios=KEEP_RATIOS, seed=args.seed)
     elapsed = time.perf_counter() - t0
 
-    T, R = args.num_frames, args.grid * args.grid
+    T, R = vit.num_time_slots(args.num_frames), args.grid * args.grid
     layout = "per-frame varlen" if args.per_frame_varlen else "cross-frame joint"
     print("Sparse foveal ViT retention check")
     print(f"backbone={args.backbone} | {args.image_size}px, {args.patch_size}px patches, {args.grid}x{args.grid} regions "
           f"({vit.patches_per_region} patches -> {vit.tokens_per_region} tokens/region) | T={T} ({T * R} regions) | "
-          f"{layout} attention ({args.attn_impl}) | device={device}{' bf16' if use_amp else ''} | {elapsed:.2f}s")
+          f"{layout} attention ({args.attn_impl}){' | native video' if vit.native_video_mode else ''} | device={device}{' bf16' if use_amp else ''} | {elapsed:.2f}s")
     print()
-    print("| keep ratio | K regions | region cos (mean) | region cos (min) | patch cos (mean) |")
-    print("|---:|---:|---:|---:|---:|")
+    print("| keep ratio | K regions | region cos (mean) | region cos (min) | patch cos (mean) | region cos centered "
+          "| patch cos centered | region rel-L2 | patch rel-L2 | region norm ratio | patch top-1 retrieval |")
+    print("|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
     for ratio in KEEP_RATIOS:
         r = results[float(ratio)]
-        print(f"| {ratio:.2f} | {int(r['k'])} | {r['region_cos']:.4f} | {r['region_cos_min']:.4f} | {r['patch_cos']:.4f} |")
+        print(f"| {_fmt_ratio(ratio)} | {int(r['k'])} | {r['region_cos']:.4f} | {r['region_cos_min']:.4f} | "
+              f"{r['patch_cos']:.4f} | {r['region_cos_centered']:.4f} | {r['patch_cos_centered']:.4f} | "
+              f"{r['region_rel_l2']:.4f} | {r['patch_rel_l2']:.4f} | {r['region_norm_ratio']:.4f} | "
+              f"{r['patch_top1_retrieval']:.4f} |")
+    if any("deepstack_cos" in results[float(x)] for x in KEEP_RATIOS):
+        print()
+        print("DeepStack cosine: " + ", ".join(
+            f"keep={_fmt_ratio(x)}: {results[float(x)]['deepstack_cos']:.4f}"
+            for x in KEEP_RATIOS if "deepstack_cos" in results[float(x)]))
     status, notes = verdict(results, args.pass_threshold, args.warn_threshold)
     print()
     for n in notes:
