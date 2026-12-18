@@ -1,0 +1,155 @@
+=== 1. FULL P1 EVAL: MME-VideoOCR (600 Q, 5 tasks, 14 arms, 16f@512px) ===
+Loading weights:   0%|          | 0/713 [00:00<?, ?it/s]Loading weights: 100%|██████████| 713/713 [00:00<00:00, 9902.18it/s]
+backend=qwen3vl device=cuda examples=600 source=/home/ubuntu/data/mme_videoocr/manifest_eval.jsonl frames=16@512px
+Loading weights:   0%|          | 0/223 [00:00<?, ?it/s]Loading weights: 100%|██████████| 223/223 [00:00<00:00, 10106.43it/s]
+Loading weights:   0%|          | 0/416 [00:00<?, ?it/s]Loading weights: 100%|██████████| 416/416 [00:00<00:00, 10183.50it/s]
+### P1: Dense-Gather vs Sparse-Encode
+
+| Arm | N | Acc | Margin | LLM tok | Actual attn GFLOPs | Imbalance | ms |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| text_only | 600 | 0.318 | -1.021 | 0 | 0.00 | 1.00 | 26.2 |
+| dense_full | 600 | 0.563 | +1.640 | 4096 | 1649.27 | 1.00 | 239.2 |
+| temporal_stride | 600 | 0.488 | +0.714 | 1024 | 412.32 | 4.00 | 75.1 |
+| spatial_downsample | 600 | 0.455 | +0.229 | 1024 | 103.08 | 1.00 | 83.0 |
+| dense_gather_uniform | 600 | 0.518 | +0.866 | 1024 | 103.08 | 1.00 | 279.7 |
+| dense_gather_sobel_b | 600 | 0.527 | +1.078 | 1024 | 135.70 | 1.32 | 279.4 |
+| dense_gather_sobel_outlier_cov | 600 | 0.517 | +1.051 | 1024 | 118.16 | 1.15 | 279.4 |
+| dense_gather_dinov2_sobel | 600 | 0.537 | +1.170 | 1024 | 153.14 | 1.49 | 279.3 |
+| dense_gather_vjepa_sobel | 600 | 0.510 | +1.035 | 1024 | 188.40 | 1.83 | 279.3 |
+| sparse_encode_uniform | 600 | 0.465 | +0.063 | 1024 | 103.08 | 1.00 | 232.8 |
+| sparse_encode_sobel_b | 600 | 0.533 | +0.989 | 1024 | 135.70 | 1.32 | 232.9 |
+| sparse_encode_sobel_outlier_cov | 600 | 0.530 | +0.871 | 1024 | 118.16 | 1.15 | 233.6 |
+| sparse_encode_dinov2_sobel | 600 | 0.522 | +0.791 | 1024 | 153.14 | 1.49 | 233.4 |
+| sparse_encode_vjepa_sobel | 600 | 0.517 | +0.788 | 1024 | 188.40 | 1.83 | 233.5 |
+
+### Paired bootstrap (resampled by video_id)
+
+| A | B | Question | Acc A | Acc B | Diff | 95% CI | Videos | Q |
+|---|---|---|---:|---:|---:|---|---:|---:|
+| dense_full | temporal_stride | vs matched temporal stride | 0.563 | 0.488 | +0.075 | [+0.038, +0.108] | 424 | 600 |
+| spatial_downsample | temporal_stride | vs matched temporal stride | 0.455 | 0.488 | -0.033 | [-0.072, +0.008] | 424 | 600 |
+| dense_gather_uniform | temporal_stride | vs matched temporal stride | 0.518 | 0.488 | +0.030 | [-0.007, +0.067] | 424 | 600 |
+| dense_gather_sobel_b | temporal_stride | vs matched temporal stride | 0.527 | 0.488 | +0.038 | [+0.000, +0.077] | 424 | 600 |
+| dense_gather_sobel_outlier_cov | temporal_stride | vs matched temporal stride | 0.517 | 0.488 | +0.028 | [-0.010, +0.068] | 424 | 600 |
+| dense_gather_dinov2_sobel | temporal_stride | vs matched temporal stride | 0.537 | 0.488 | +0.048 | [+0.010, +0.088] | 424 | 600 |
+| dense_gather_vjepa_sobel | temporal_stride | vs matched temporal stride | 0.510 | 0.488 | +0.022 | [-0.013, +0.056] | 424 | 600 |
+| sparse_encode_uniform | temporal_stride | vs matched temporal stride | 0.465 | 0.488 | -0.023 | [-0.064, +0.019] | 424 | 600 |
+| sparse_encode_sobel_b | temporal_stride | vs matched temporal stride | 0.533 | 0.488 | +0.045 | [+0.010, +0.084] | 424 | 600 |
+| sparse_encode_sobel_outlier_cov | temporal_stride | vs matched temporal stride | 0.530 | 0.488 | +0.042 | [+0.002, +0.082] | 424 | 600 |
+| sparse_encode_dinov2_sobel | temporal_stride | vs matched temporal stride | 0.522 | 0.488 | +0.033 | [-0.007, +0.075] | 424 | 600 |
+| sparse_encode_vjepa_sobel | temporal_stride | vs matched temporal stride | 0.517 | 0.488 | +0.028 | [-0.007, +0.065] | 424 | 600 |
+| sparse_encode_uniform | dense_gather_uniform | sparse-encoding loss | 0.465 | 0.518 | -0.053 | [-0.090, -0.017] | 424 | 600 |
+| sparse_encode_sobel_b | dense_gather_sobel_b | sparse-encoding loss | 0.533 | 0.527 | +0.007 | [-0.022, +0.034] | 424 | 600 |
+| dense_gather_sobel_b | dense_gather_uniform | selection quality | 0.527 | 0.518 | +0.008 | [-0.029, +0.045] | 424 | 600 |
+| sparse_encode_sobel_outlier_cov | dense_gather_sobel_outlier_cov | sparse-encoding loss | 0.530 | 0.517 | +0.013 | [-0.017, +0.043] | 424 | 600 |
+| dense_gather_sobel_outlier_cov | dense_gather_uniform | selection quality | 0.517 | 0.518 | -0.002 | [-0.038, +0.036] | 424 | 600 |
+| sparse_encode_dinov2_sobel | dense_gather_dinov2_sobel | sparse-encoding loss | 0.522 | 0.537 | -0.015 | [-0.046, +0.015] | 424 | 600 |
+| dense_gather_dinov2_sobel | dense_gather_uniform | selection quality | 0.537 | 0.518 | +0.018 | [-0.018, +0.054] | 424 | 600 |
+| sparse_encode_vjepa_sobel | dense_gather_vjepa_sobel | sparse-encoding loss | 0.517 | 0.510 | +0.007 | [-0.020, +0.035] | 424 | 600 |
+| dense_gather_vjepa_sobel | dense_gather_uniform | selection quality | 0.510 | 0.518 | -0.008 | [-0.042, +0.027] | 424 | 600 |
+
+Budget: K=128 regions/chunk of 8x64 (keep=0.25); attention FLOPs are exact per-frame sum_t (n_t*P)^2 on the qwen3vl_dinov2_25pct foveal ViT (P=16, D=1024, depth=24).
+wrote /home/ubuntu/results/p1_mme_eval/records.jsonl (8400 records) and /home/ubuntu/results/p1_mme_eval/p1_summary.json
+done in 1219.49s
+VERDICT: OK
+
+=== 2. FULL P1 EVAL: MVBench (600 Q, 3 tasks, 14 arms, 16f@512px) ===
+Loading weights:   0%|          | 0/713 [00:00<?, ?it/s]Loading weights: 100%|██████████| 713/713 [00:00<00:00, 9705.48it/s]
+backend=qwen3vl device=cuda examples=600 source=/home/ubuntu/data/mvbench/manifest_eval.jsonl frames=16@512px
+Loading weights:   0%|          | 0/223 [00:00<?, ?it/s]Loading weights: 100%|██████████| 223/223 [00:00<00:00, 10199.78it/s]
+Loading weights:   0%|          | 0/416 [00:00<?, ?it/s]Loading weights: 100%|██████████| 416/416 [00:00<00:00, 10316.57it/s]
+### P1: Dense-Gather vs Sparse-Encode
+
+| Arm | N | Acc | Margin | LLM tok | Actual attn GFLOPs | Imbalance | ms |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| text_only | 600 | 0.572 | +0.309 | 0 | 0.00 | 1.00 | 26.6 |
+| dense_full | 600 | 0.695 | +2.502 | 4096 | 1649.27 | 1.00 | 239.1 |
+| temporal_stride | 600 | 0.690 | +2.343 | 1024 | 412.32 | 4.00 | 74.8 |
+| spatial_downsample | 600 | 0.688 | +2.466 | 1024 | 103.08 | 1.00 | 83.3 |
+| dense_gather_uniform | 600 | 0.682 | +2.463 | 1024 | 103.08 | 1.00 | 265.0 |
+| dense_gather_sobel_b | 600 | 0.697 | +2.476 | 1024 | 136.66 | 1.33 | 264.3 |
+| dense_gather_sobel_outlier_cov | 600 | 0.707 | +2.404 | 1024 | 119.75 | 1.16 | 264.3 |
+| dense_gather_dinov2_sobel | 600 | 0.695 | +2.482 | 1024 | 151.11 | 1.47 | 264.3 |
+| dense_gather_vjepa_sobel | 600 | 0.700 | +2.433 | 1024 | 177.54 | 1.72 | 264.3 |
+| sparse_encode_uniform | 600 | 0.685 | +1.846 | 1024 | 103.08 | 1.00 | 217.8 |
+| sparse_encode_sobel_b | 600 | 0.692 | +2.275 | 1024 | 136.66 | 1.33 | 218.5 |
+| sparse_encode_sobel_outlier_cov | 600 | 0.705 | +2.175 | 1024 | 119.75 | 1.16 | 219.1 |
+| sparse_encode_dinov2_sobel | 600 | 0.695 | +2.159 | 1024 | 151.11 | 1.47 | 219.0 |
+| sparse_encode_vjepa_sobel | 600 | 0.675 | +2.124 | 1024 | 177.54 | 1.72 | 218.9 |
+
+### Paired bootstrap (resampled by video_id)
+
+| A | B | Question | Acc A | Acc B | Diff | 95% CI | Videos | Q |
+|---|---|---|---:|---:|---:|---|---:|---:|
+| dense_full | temporal_stride | vs matched temporal stride | 0.695 | 0.690 | +0.005 | [-0.018, +0.028] | 600 | 600 |
+| spatial_downsample | temporal_stride | vs matched temporal stride | 0.688 | 0.690 | -0.002 | [-0.025, +0.022] | 600 | 600 |
+| dense_gather_uniform | temporal_stride | vs matched temporal stride | 0.682 | 0.690 | -0.008 | [-0.028, +0.012] | 600 | 600 |
+| dense_gather_sobel_b | temporal_stride | vs matched temporal stride | 0.697 | 0.690 | +0.007 | [-0.018, +0.032] | 600 | 600 |
+| dense_gather_sobel_outlier_cov | temporal_stride | vs matched temporal stride | 0.707 | 0.690 | +0.017 | [-0.008, +0.042] | 600 | 600 |
+| dense_gather_dinov2_sobel | temporal_stride | vs matched temporal stride | 0.695 | 0.690 | +0.005 | [-0.018, +0.028] | 600 | 600 |
+| dense_gather_vjepa_sobel | temporal_stride | vs matched temporal stride | 0.700 | 0.690 | +0.010 | [-0.013, +0.032] | 600 | 600 |
+| sparse_encode_uniform | temporal_stride | vs matched temporal stride | 0.685 | 0.690 | -0.005 | [-0.038, +0.027] | 600 | 600 |
+| sparse_encode_sobel_b | temporal_stride | vs matched temporal stride | 0.692 | 0.690 | +0.002 | [-0.025, +0.030] | 600 | 600 |
+| sparse_encode_sobel_outlier_cov | temporal_stride | vs matched temporal stride | 0.705 | 0.690 | +0.015 | [-0.013, +0.045] | 600 | 600 |
+| sparse_encode_dinov2_sobel | temporal_stride | vs matched temporal stride | 0.695 | 0.690 | +0.005 | [-0.023, +0.033] | 600 | 600 |
+| sparse_encode_vjepa_sobel | temporal_stride | vs matched temporal stride | 0.675 | 0.690 | -0.015 | [-0.040, +0.012] | 600 | 600 |
+| sparse_encode_uniform | dense_gather_uniform | sparse-encoding loss | 0.685 | 0.682 | +0.003 | [-0.028, +0.033] | 600 | 600 |
+| sparse_encode_sobel_b | dense_gather_sobel_b | sparse-encoding loss | 0.692 | 0.697 | -0.005 | [-0.028, +0.020] | 600 | 600 |
+| dense_gather_sobel_b | dense_gather_uniform | selection quality | 0.697 | 0.682 | +0.015 | [-0.007, +0.037] | 600 | 600 |
+| sparse_encode_sobel_outlier_cov | dense_gather_sobel_outlier_cov | sparse-encoding loss | 0.705 | 0.707 | -0.002 | [-0.028, +0.027] | 600 | 600 |
+| dense_gather_sobel_outlier_cov | dense_gather_uniform | selection quality | 0.707 | 0.682 | +0.025 | [+0.005, +0.045] | 600 | 600 |
+| sparse_encode_dinov2_sobel | dense_gather_dinov2_sobel | sparse-encoding loss | 0.695 | 0.695 | +0.000 | [-0.027, +0.027] | 600 | 600 |
+| dense_gather_dinov2_sobel | dense_gather_uniform | selection quality | 0.695 | 0.682 | +0.013 | [-0.008, +0.037] | 600 | 600 |
+| sparse_encode_vjepa_sobel | dense_gather_vjepa_sobel | sparse-encoding loss | 0.675 | 0.700 | -0.025 | [-0.050, +0.000] | 600 | 600 |
+| dense_gather_vjepa_sobel | dense_gather_uniform | selection quality | 0.700 | 0.682 | +0.018 | [-0.002, +0.038] | 600 | 600 |
+
+Budget: K=128 regions/chunk of 8x64 (keep=0.25); attention FLOPs are exact per-frame sum_t (n_t*P)^2 on the qwen3vl_dinov2_25pct foveal ViT (P=16, D=1024, depth=24).
+wrote /home/ubuntu/results/p1_mvbench_eval/records.jsonl (8400 records) and /home/ubuntu/results/p1_mvbench_eval/p1_summary.json
+done in 826.43s
+VERDICT: OK
+
+=== 3. COMBINED 1200-Q SUMMARY (MME-VideoOCR + MVBench) ===
+### P1: Dense-Gather vs Sparse-Encode
+
+| Arm | N | Acc | Margin | LLM tok | Actual attn GFLOPs | Imbalance | ms |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| text_only | 1200 | 0.445 | -0.356 | 0 | 0.00 | 1.00 | 26.4 |
+| dense_full | 1200 | 0.629 | +2.071 | 4096 | 1649.27 | 1.00 | 239.1 |
+| temporal_stride | 1200 | 0.589 | +1.528 | 1024 | 412.32 | 4.00 | 75.0 |
+| spatial_downsample | 1200 | 0.572 | +1.348 | 1024 | 103.08 | 1.00 | 83.1 |
+| dense_gather_uniform | 1200 | 0.600 | +1.664 | 1024 | 103.08 | 1.00 | 272.3 |
+| dense_gather_sobel_b | 1200 | 0.612 | +1.777 | 1024 | 136.18 | 1.32 | 271.8 |
+| dense_gather_sobel_outlier_cov | 1200 | 0.612 | +1.728 | 1024 | 118.95 | 1.15 | 271.9 |
+| dense_gather_dinov2_sobel | 1200 | 0.616 | +1.826 | 1024 | 152.12 | 1.48 | 271.8 |
+| dense_gather_vjepa_sobel | 1200 | 0.605 | +1.734 | 1024 | 182.97 | 1.78 | 271.8 |
+| sparse_encode_uniform | 1200 | 0.575 | +0.955 | 1024 | 103.08 | 1.00 | 225.3 |
+| sparse_encode_sobel_b | 1200 | 0.613 | +1.632 | 1024 | 136.18 | 1.32 | 225.7 |
+| sparse_encode_sobel_outlier_cov | 1200 | 0.618 | +1.523 | 1024 | 118.95 | 1.15 | 226.3 |
+| sparse_encode_dinov2_sobel | 1200 | 0.608 | +1.475 | 1024 | 152.12 | 1.48 | 226.2 |
+| sparse_encode_vjepa_sobel | 1200 | 0.596 | +1.456 | 1024 | 182.97 | 1.78 | 226.2 |
+
+### Paired bootstrap (resampled by video_id)
+
+| A | B | Question | Acc A | Acc B | Diff | 95% CI | Videos | Q |
+|---|---|---|---:|---:|---:|---|---:|---:|
+| dense_full | temporal_stride | vs matched temporal stride | 0.629 | 0.589 | +0.040 | [+0.019, +0.062] | 1024 | 1200 |
+| spatial_downsample | temporal_stride | vs matched temporal stride | 0.572 | 0.589 | -0.017 | [-0.040, +0.005] | 1024 | 1200 |
+| dense_gather_uniform | temporal_stride | vs matched temporal stride | 0.600 | 0.589 | +0.011 | [-0.010, +0.032] | 1024 | 1200 |
+| dense_gather_sobel_b | temporal_stride | vs matched temporal stride | 0.612 | 0.589 | +0.023 | [-0.002, +0.046] | 1024 | 1200 |
+| dense_gather_sobel_outlier_cov | temporal_stride | vs matched temporal stride | 0.612 | 0.589 | +0.023 | [-0.001, +0.046] | 1024 | 1200 |
+| dense_gather_dinov2_sobel | temporal_stride | vs matched temporal stride | 0.616 | 0.589 | +0.027 | [+0.003, +0.050] | 1024 | 1200 |
+| dense_gather_vjepa_sobel | temporal_stride | vs matched temporal stride | 0.605 | 0.589 | +0.016 | [-0.005, +0.037] | 1024 | 1200 |
+| sparse_encode_uniform | temporal_stride | vs matched temporal stride | 0.575 | 0.589 | -0.014 | [-0.041, +0.013] | 1024 | 1200 |
+| sparse_encode_sobel_b | temporal_stride | vs matched temporal stride | 0.613 | 0.589 | +0.023 | [-0.001, +0.046] | 1024 | 1200 |
+| sparse_encode_sobel_outlier_cov | temporal_stride | vs matched temporal stride | 0.618 | 0.589 | +0.028 | [+0.004, +0.054] | 1024 | 1200 |
+| sparse_encode_dinov2_sobel | temporal_stride | vs matched temporal stride | 0.608 | 0.589 | +0.019 | [-0.007, +0.044] | 1024 | 1200 |
+| sparse_encode_vjepa_sobel | temporal_stride | vs matched temporal stride | 0.596 | 0.589 | +0.007 | [-0.016, +0.028] | 1024 | 1200 |
+| sparse_encode_uniform | dense_gather_uniform | sparse-encoding loss | 0.575 | 0.600 | -0.025 | [-0.049, -0.001] | 1024 | 1200 |
+| sparse_encode_sobel_b | dense_gather_sobel_b | sparse-encoding loss | 0.613 | 0.612 | +0.001 | [-0.018, +0.020] | 1024 | 1200 |
+| dense_gather_sobel_b | dense_gather_uniform | selection quality | 0.612 | 0.600 | +0.012 | [-0.010, +0.034] | 1024 | 1200 |
+| sparse_encode_sobel_outlier_cov | dense_gather_sobel_outlier_cov | sparse-encoding loss | 0.618 | 0.612 | +0.006 | [-0.014, +0.025] | 1024 | 1200 |
+| dense_gather_sobel_outlier_cov | dense_gather_uniform | selection quality | 0.612 | 0.600 | +0.012 | [-0.010, +0.035] | 1024 | 1200 |
+| sparse_encode_dinov2_sobel | dense_gather_dinov2_sobel | sparse-encoding loss | 0.608 | 0.616 | -0.008 | [-0.029, +0.012] | 1024 | 1200 |
+| dense_gather_dinov2_sobel | dense_gather_uniform | selection quality | 0.616 | 0.600 | +0.016 | [-0.005, +0.037] | 1024 | 1200 |
+| sparse_encode_vjepa_sobel | dense_gather_vjepa_sobel | sparse-encoding loss | 0.596 | 0.605 | -0.009 | [-0.028, +0.009] | 1024 | 1200 |
+| dense_gather_vjepa_sobel | dense_gather_uniform | selection quality | 0.605 | 0.600 | +0.005 | [-0.014, +0.026] | 1024 | 1200 |

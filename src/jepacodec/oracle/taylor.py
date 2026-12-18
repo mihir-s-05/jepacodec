@@ -29,8 +29,9 @@ from __future__ import annotations
 
 import inspect
 import math
+import re
 from dataclasses import dataclass
-from typing import Any, Callable, Sequence
+from typing import Any, Callable, Mapping, Sequence
 
 import torch
 import torch.nn as nn
@@ -48,6 +49,11 @@ __all__ = [
     "mrope_position_ids_from_coords",
     "sort_visual_tokens_raster",
     "Qwen3VLTaylorOracle",
+    "SCORING_PROTOCOLS",
+    "DEFAULT_SCORING_PROTOCOL",
+    "scoring_prefix_and_candidates",
+    "verify_continuation_tokenization",
+    "extract_choice_letter",
 ]
 
 
@@ -598,6 +604,105 @@ def sort_visual_tokens_raster(
     return perm, token_coords[perm]
 
 
+# --------------------------------------------------------------------------------------
+# MCQ scoring protocols (continuation tokenisation)
+# --------------------------------------------------------------------------------------
+
+#: ``"answer_colon_space"`` (default): prefix ``"Answer:"``, candidates ``" A"``, ``" B"``, ... -
+#: the natural BPE split of ``"Answer: A"`` (``[..., ":", " A"]``).
+#: ``"no_prefix"``: empty assistant prefix, candidates ``"A"``, ``"B"``, ...
+#: ``"legacy_split_space"``: prefix ``"Answer: "``, candidates ``"A"``, ... - the historical protocol:
+#: on Qwen tokenizers the trailing space becomes its own token (``220``) and the bare letter is an
+#: unnatural continuation, so almost no probability mass lands on the letters.  Reproducibility only.
+SCORING_PROTOCOLS: tuple[str, ...] = ("answer_colon_space", "no_prefix", "legacy_split_space")
+DEFAULT_SCORING_PROTOCOL = "answer_colon_space"
+
+
+def scoring_prefix_and_candidates(letters: Sequence[str], scoring_protocol: str) -> tuple[str, list[str]]:
+    """``(assistant prefix, candidate continuation strings)`` of an MCQ ``scoring_protocol``."""
+    letters = [str(l) for l in letters]
+    if scoring_protocol == "answer_colon_space":
+        return "Answer:", [f" {l}" for l in letters]
+    if scoring_protocol == "no_prefix":
+        return "", list(letters)
+    if scoring_protocol == "legacy_split_space":
+        return "Answer: ", list(letters)
+    raise ValueError(f"unknown scoring_protocol {scoring_protocol!r}; expected one of {SCORING_PROTOCOLS}")
+
+
+def _token_ids(tokenizer: Any, text: str) -> list[int]:
+    """``tokenizer(text, add_special_tokens=False).input_ids`` as a flat ``list[int]``."""
+    out = tokenizer(text, add_special_tokens=False)
+    ids = getattr(out, "input_ids", None)
+    if ids is None:
+        ids = out["input_ids"]
+    if isinstance(ids, Tensor):
+        ids = ids.reshape(-1).tolist()
+    return [int(i) for i in ids]
+
+
+def verify_continuation_tokenization(
+    tokenizer: Any, full_prefix_text: str, candidate_strings: Sequence[str]
+) -> dict[str, Any]:
+    """Check that scoring ``prefix_ids + cand_ids`` equals tokenising ``prefix + candidate`` jointly.
+
+    Conditional log-likelihood scoring feeds ``tokenizer(prefix)`` and reads the probability of
+    ``tokenizer(candidate)``; that is only the probability of the *text* ``prefix + candidate`` if
+    no BPE merge crosses the boundary.
+
+    Returns:
+        ``{"valid": bool, "mismatches": [{"candidate", "diverge_at", "split_ids", "joint_ids"}, ...],
+        "prefix_ids": list[int], "candidate_ids": list[list[int]]}`` where ``split_ids`` /
+        ``joint_ids`` are the two tokenisations from the first differing token on.
+    """
+    prefix_ids = _token_ids(tokenizer, full_prefix_text)
+    cand_all: list[list[int]] = []
+    mismatches: list[dict[str, Any]] = []
+    for c in candidate_strings:
+        cand = _token_ids(tokenizer, c)
+        joint = _token_ids(tokenizer, full_prefix_text + c)
+        cand_all.append(cand)
+        split = prefix_ids + cand
+        if split != joint:
+            k = 0
+            while k < min(len(split), len(joint)) and split[k] == joint[k]:
+                k += 1
+            mismatches.append({
+                "candidate": c,
+                "diverge_at": k,
+                "prefix_len": len(prefix_ids),
+                "split_ids": split[k:],
+                "joint_ids": joint[k:],
+            })
+    return {"valid": not mismatches, "mismatches": mismatches, "prefix_ids": prefix_ids, "candidate_ids": cand_all}
+
+
+_ANSWER_LETTER_RE = re.compile(r"(?i:answer)\s*(?:is)?\s*[:\uff1a]?\s*\(?\s*([A-Z])\b")
+_LEADING_LETTER_RE = re.compile(r"^\W*\(?([A-Z])(?:[).:,\]\s]|$)")
+_STANDALONE_LETTER_RE = re.compile(r"\b([A-Z])\b")
+
+
+def extract_choice_letter(text: str, letters: Sequence[str]) -> str | None:
+    """First valid choice letter of a generated answer: ``"Answer: X"``, a leading standalone
+    letter (``"B"``, ``"(C) ..."``, ``"D."``) or else the first standalone valid letter; ``None``."""
+    valid = set(letters)
+    s = str(text).strip()
+    for rx in (_ANSWER_LETTER_RE, _LEADING_LETTER_RE):
+        m = rx.search(s)
+        if m and m.group(1) in valid:
+            return m.group(1)
+    for m in _STANDALONE_LETTER_RE.finditer(s):
+        if m.group(1) in valid:
+            return m.group(1)
+    return None
+
+
+def _fp32_linear(h: Tensor, head: nn.Module) -> Tensor:
+    """LM-head projection in float32: ``F.linear(h.float(), W.float(), b.float())``."""
+    bias = getattr(head, "bias", None)
+    return F.linear(h.float(), head.weight.float(), bias.float() if bias is not None else None)
+
+
 def _flatten_visual(x: Tensor) -> Tensor:
     """``[1, ..., D]`` / ``[..., D]`` visual tokens -> ``[N, D]`` (batch size 1 only)."""
     if x.dim() >= 4 and x.shape[0] != 1:
@@ -638,7 +743,8 @@ class Qwen3VLTaylorOracle:  # pragma: no cover - needs transformers + a model do
 
     DEFAULT_MODEL_ID = "Qwen/Qwen3-VL-4B-Instruct"
     IMAGE_PAD = "<|image_pad|>"
-    ANSWER_PREFIX = "Answer: "
+    VIDEO_PAD = "<|video_pad|>"
+    ANSWER_PREFIX = "Answer: "  # legacy_split_space prefix (kept for reproducibility; see SCORING_PROTOCOLS)
     MCQ_INSTRUCTION = "Answer with the option's letter from the given choices directly."
 
     def __init__(
@@ -773,10 +879,20 @@ class Qwen3VLTaylorOracle:  # pragma: no cover - needs transformers + a model do
         )
         return out.hidden_states[-1]
 
-    def _logits_at(self, hidden: Tensor, positions: Tensor) -> Tensor:
-        """Next-token logits at ``positions`` only (avoids full-vocab logits for every token)."""
-        head = self.model.get_output_embeddings() if hasattr(self.model, "get_output_embeddings") else self.model.lm_head
-        return head(hidden[:, positions]).float()
+    def _lm_head(self) -> nn.Module:
+        head = self.model.get_output_embeddings() if hasattr(self.model, "get_output_embeddings") else None
+        return head if head is not None else self.model.lm_head
+
+    def _logits_at(self, hidden: Tensor, positions: Tensor, *, fp32_head: bool = False) -> Tensor:
+        """Next-token logits at ``positions`` only (avoids full-vocab logits for every token).
+
+        ``fp32_head=True`` projects the selected hidden states in float32 (no bf16 head rounding).
+        """
+        head = self._lm_head()
+        h = hidden[:, positions]
+        if fp32_head:
+            return _fp32_linear(h, head)
+        return head(h).float()
 
     def _embed(self, input_ids: Tensor, visual_mask: Tensor, vis: Tensor | None) -> Tensor:
         emb = self.model.get_input_embeddings()(input_ids)
@@ -859,36 +975,85 @@ class Qwen3VLTaylorOracle:  # pragma: no cover - needs transformers + a model do
         tokens_per_region: int = 4,
         visual_tokens: Tensor | None = None,
         raster_order: bool = True,
+        scoring_protocol: str = DEFAULT_SCORING_PROTOCOL,
+        verify_tokenization: bool = True,
+        fp32_head: bool = False,
     ) -> dict[str, Any]:
         """Score multiple-choice answers by exact conditional log-likelihood of their letter.
 
         The prompt lists the options as ``"A. ..."``, ``"B. ..."``; the assistant turn starts
-        with the fixed prefix ``"Answer: "`` and each candidate letter's (summed, multi-token
-        safe) log-probability is read off the teacher.  ``text_only=True`` (or no visual
-        tokens) drops the vision block entirely (blind baseline).  Batch size 1.
-        ``visual_tokens`` is a keyword alias of ``foveal_tokens``.
+        with the prefix of ``scoring_protocol`` (see :func:`scoring_prefix_and_candidates`) and
+        each candidate continuation's (summed, multi-token safe) log-probability is read off the
+        teacher.  The default ``"answer_colon_space"`` scores ``"Answer:" + " A"`` - the natural
+        BPE split of ``"Answer: A"``; ``"legacy_split_space"`` reproduces the historical (broken)
+        ``"Answer: " + "A"`` split.  With ``verify_tokenization`` (default) the continuation
+        boundary is checked against the joint tokenisation (:func:`verify_continuation_tokenization`)
+        and a ``RuntimeError`` is raised on mismatch (never for the legacy protocol).
+        ``text_only=True`` (or no visual tokens) drops the vision block entirely (blind baseline).
+        Batch size 1.  ``visual_tokens`` is a keyword alias of ``foveal_tokens``.  ``fp32_head``
+        computes the LM-head projection of the scored positions in float32.
+
+        ``tokens_per_region=1`` with per-token ``coords_tyx [N_vis, 3]`` (e.g.
+        ``SparseFovealViT.forward_rectangular_dense``) skips the region expansion / raster
+        permutation: the tokens are used in the given order with M-RoPE positions taken directly
+        from the per-token coordinates.
 
         Returns:
-            ``{"letters", "logprobs", "pred_idx", "pred_letter", "margin"}`` where ``margin``
-            is top-1 minus top-2 log-probability (``inf`` for a single choice).
+            ``{"letters", "logprobs", "pred_idx", "pred_letter", "margin", "num_visual_tokens",
+            "scoring_protocol", "candidate_prob_mass", "centered_logprobs", "is_tie",
+            "tied_indices", "candidate_token_ids"}`` where ``margin`` is top-1 minus top-2
+            log-probability (``inf`` for a single choice).
         """
         self.load()
         if foveal_tokens is None:
             foveal_tokens = visual_tokens
+        ctx = self._custom_mcq_context(
+            question, choices, foveal_tokens, deepstack_tokens, grid_thw=grid_thw, coords_tyx=coords_tyx,
+            text_only=text_only, tokens_per_region=tokens_per_region, raster_order=raster_order,
+            scoring_protocol=scoring_protocol,
+        )
+        cand_ids = self._candidate_ids(ctx["prefix_text"], ctx["candidates"], scoring_protocol, verify_tokenization)
+        scores = self._score_candidates(ctx["run"], ctx["prefix_ids"], cand_ids, fp32_head=fp32_head)
+        return self._mcq_result(
+            ctx["letters"], scores, ctx["n_vis"], scoring_protocol=scoring_protocol, candidate_token_ids=cand_ids
+        )
+
+    # ------------------------------------------------------------ MCQ helpers
+    def _mcq_text(self, question: str | None, choices: Sequence[str] | None) -> tuple[list[str], str]:
         if question is None:
             raise ValueError("question is required")
         if not choices:
             raise ValueError("choices must be non-empty")
         letters = [chr(ord("A") + i) for i in range(len(choices))]
         options = "\n".join(f"{l}. {c}" for l, c in zip(letters, choices))
-        text = f"{question}\n{options}\n{self.MCQ_INSTRUCTION}"
+        return letters, f"{question}\n{options}\n{self.MCQ_INSTRUCTION}"
+
+    def _custom_mcq_context(
+        self,
+        question: str | None,
+        choices: Sequence[str] | None,
+        foveal_tokens: Tensor | None,
+        deepstack_tokens: Sequence[Tensor] | None,
+        *,
+        grid_thw: Tensor | None,
+        coords_tyx: Tensor | None,
+        text_only: bool,
+        tokens_per_region: int,
+        raster_order: bool,
+        scoring_protocol: str,
+    ) -> dict[str, Any]:
+        """Prompt ids + a ``run(ids) -> hidden`` closure for the custom (pre-expanded pad) path.
+
+        ``run`` accepts ``prefix_ids`` optionally extended by continuation tokens (text tokens
+        appended after the prompt get the next M-RoPE text positions).
+        """
+        letters, text = self._mcq_text(question, choices)
+        prefix_str, candidates = scoring_prefix_and_candidates(letters, scoring_protocol)
         use_vis = (not text_only) and foveal_tokens is not None
         vis = _flatten_visual(foveal_tokens) if use_vis else None
         n_vis = int(vis.shape[0]) if vis is not None else 0
-        prefix = self._user_prompt(text, n_vis) + self.ANSWER_PREFIX
-        prefix_ids, vmask = self._tokenize_prompt(prefix, n_vis)
-        tok = self.processor.tokenizer
-        letter_ids = [tok(l, add_special_tokens=False).input_ids for l in letters]
+        prefix_text = self._user_prompt(text, n_vis) + prefix_str
+        prefix_ids, vmask = self._tokenize_prompt(prefix_text, n_vis)
         ds = [_flatten_visual(d) for d in deepstack_tokens] if (use_vis and deepstack_tokens) else None
         pos_coords = coords_tyx
         pos_tpr = tokens_per_region
@@ -909,25 +1074,667 @@ class Qwen3VLTaylorOracle:  # pragma: no cover - needs transformers + a model do
             emb = self._embed(ids, m, vis)
             return self._hidden_states(emb, torch.ones_like(ids), pos, m, ds)
 
-        L0 = prefix_ids.shape[1]
-        if all(len(t) == 1 for t in letter_ids):
-            hidden = run(prefix_ids)
-            logp = torch.log_softmax(self._logits_at(hidden, torch.tensor([L0 - 1], device=self.device))[0, 0], -1)
-            scores = [float(logp[t[0]]) for t in letter_ids]
+        return {
+            "letters": letters,
+            "candidates": candidates,
+            "prefix_text": prefix_text,
+            "prefix_ids": prefix_ids,
+            "n_vis": n_vis,
+            "run": run,
+        }
+
+    def _candidate_ids(
+        self, prefix_text: str, candidates: Sequence[str], scoring_protocol: str, verify_tokenization: bool
+    ) -> list[list[int]]:
+        """Token ids of each candidate continuation (boundary-verified unless legacy / disabled)."""
+        tok = self.processor.tokenizer
+        if verify_tokenization and scoring_protocol != "legacy_split_space":
+            res = verify_continuation_tokenization(tok, prefix_text, candidates)
+            if not res["valid"]:
+                raise RuntimeError(
+                    f"scoring protocol {scoring_protocol!r}: candidate continuations do not tokenise "
+                    f"independently of the prefix (prefix_ids + cand_ids != joint ids): {res['mismatches'][:3]}"
+                )
+            ids = [list(t) for t in res["candidate_ids"]]
         else:
-            scores = []
-            for t in letter_ids:
-                ids = torch.cat([prefix_ids, torch.tensor([t], device=self.device)], dim=1)
-                hidden = run(ids)
-                pos = torch.arange(L0 - 1, L0 - 1 + len(t), device=self.device)
-                logp = torch.log_softmax(self._logits_at(hidden, pos)[0], -1)
-                scores.append(float(logp[torch.arange(len(t)), torch.tensor(t, device=self.device)].sum()))
+            ids = [_token_ids(tok, c) for c in candidates]
+        for c, t in zip(candidates, ids):
+            if not t:
+                raise ValueError(f"candidate {c!r} tokenises to an empty sequence")
+        return ids
+
+    def _score_candidates(
+        self,
+        run: Callable[[Tensor], Tensor],
+        prefix_ids: Tensor,
+        cand_ids: Sequence[Sequence[int]],
+        *,
+        fp32_head: bool = False,
+    ) -> list[float]:
+        """Summed log-probability of each candidate continuation after ``prefix_ids``.
+
+        Single-token candidates share one forward pass; otherwise every candidate is appended to
+        the prefix and teacher-forced (positions ``L0 - 1 .. L0 - 2 + len(t)`` predict it).
+        """
+        L0 = int(prefix_ids.shape[1])
+        dev = prefix_ids.device
+        if all(len(t) == 1 for t in cand_ids):
+            hidden = run(prefix_ids)
+            logits = self._logits_at(hidden, torch.tensor([L0 - 1], device=dev), fp32_head=fp32_head)
+            logp = torch.log_softmax(logits[0, 0], -1)
+            return [float(logp[t[0]]) for t in cand_ids]
+        scores: list[float] = []
+        for t in cand_ids:
+            ext = torch.tensor([list(t)], device=dev, dtype=prefix_ids.dtype)
+            hidden = run(torch.cat([prefix_ids, ext], dim=1))
+            pos = torch.arange(L0 - 1, L0 - 1 + len(t), device=dev)
+            logp = torch.log_softmax(self._logits_at(hidden, pos, fp32_head=fp32_head)[0], -1)
+            idx = torch.tensor(list(t), device=logp.device)
+            scores.append(float(logp[torch.arange(len(t), device=logp.device), idx].sum()))
+        return scores
+
+    @staticmethod
+    def _mcq_result(
+        letters: list[str],
+        scores: list[float],
+        n_vis: int,
+        *,
+        scoring_protocol: str = DEFAULT_SCORING_PROTOCOL,
+        candidate_token_ids: Sequence[Sequence[int]] | None = None,
+    ) -> dict[str, Any]:
+        scores = [float(s) for s in scores]
         order = sorted(range(len(scores)), key=lambda i: scores[i], reverse=True)
         margin = scores[order[0]] - scores[order[1]] if len(scores) > 1 else float("inf")
+        max_s = scores[order[0]]
+        mean_lp = sum(scores) / len(scores)
         return {
             "letters": letters,
             "logprobs": scores,
             "pred_idx": order[0],
             "pred_letter": letters[order[0]],
             "margin": margin,
+            "num_visual_tokens": int(n_vis),
+            "scoring_protocol": str(scoring_protocol),
+            "candidate_prob_mass": float(sum(math.exp(lp) for lp in scores)),
+            "centered_logprobs": [float(lp - mean_lp) for lp in scores],
+            "is_tie": bool(len(scores) > 1 and margin <= 1e-6),
+            "tied_indices": [i for i, s in enumerate(scores) if max_s - s <= 1e-6],
+            "candidate_token_ids": [[int(x) for x in t] for t in (candidate_token_ids or [])],
         }
+
+    # ------------------------------------------------- native HF parity scorer
+    def _processor_token_ids(self) -> tuple[int | None, int | None]:
+        """``(image_token_id, video_token_id)`` of the processor / tokenizer."""
+        proc = self.processor
+        tok = proc.tokenizer
+        image_id = getattr(proc, "image_token_id", None)
+        video_id = getattr(proc, "video_token_id", None)
+        if image_id is None:
+            image_id = tok.convert_tokens_to_ids(self.IMAGE_PAD)
+        if video_id is None:
+            video_id = tok.convert_tokens_to_ids(self.VIDEO_PAD)
+        return image_id, video_id
+
+    def _native_rope_index(
+        self, inputs: dict[str, Any], input_ids: Tensor, image_id: int | None, video_id: int | None
+    ) -> tuple[Tensor, str]:
+        """``[3, 1, L]`` M-RoPE positions exactly as HF's forward computes them (or 1D fallback)."""
+        L = int(input_ids.shape[1])
+        fallback = torch.arange(L, device=input_ids.device).view(1, 1, L).expand(3, 1, L).clone()
+        inner = getattr(self.model, "model", None)
+        fn = getattr(inner, "get_rope_index", None)
+        if fn is None:
+            return fallback, "fallback_1d"
+        params = inspect.signature(fn).parameters
+        cand: dict[str, Any] = {"attention_mask": inputs.get("attention_mask")}
+        for key in ("image_grid_thw", "video_grid_thw"):
+            if isinstance(inputs.get(key), Tensor):
+                cand[key] = inputs[key].clone()  # some versions edit the grid in place
+        if "mm_token_type_ids" in params:  # transformers >= 5
+            mm = inputs.get("mm_token_type_ids")
+            if not isinstance(mm, Tensor):
+                mm = torch.zeros_like(input_ids, dtype=torch.int32)
+                if image_id is not None:
+                    mm[input_ids == image_id] = 1
+                if video_id is not None:
+                    mm[input_ids == video_id] = 2
+            cand["mm_token_type_ids"] = mm
+        if isinstance(inputs.get("second_per_grid_ts"), Tensor):
+            cand["second_per_grid_ts"] = inputs["second_per_grid_ts"]
+        kw = {k: v for k, v in cand.items() if k in params and v is not None}
+        try:
+            pos, _ = fn(input_ids, **kw)
+        except Exception:  # noqa: BLE001 - incompatible signature / grid mismatch -> 1D fallback
+            return fallback, "fallback_1d"
+        return pos.to(input_ids.device).long(), "get_rope_index"
+
+    @torch.no_grad()
+    def prepare_native_hf_mcq_inputs(
+        self,
+        frames: Tensor,
+        question: str,
+        choices: Sequence[str],
+        *,
+        timestamps_sec: Sequence[float] | None = None,
+        fps: float = 2.0,
+        native_video_mode: bool = True,
+        scoring_protocol: str = DEFAULT_SCORING_PROTOCOL,
+        verify_tokenization: bool = True,
+        video_prompt_style: str = "canonical",
+    ) -> dict[str, Any]:
+        """Stage 1 scaffold: the exact HF processor inputs of an MCQ prompt + derived tensors.
+
+        Frames go through ``self.processor`` with ``do_resize=False`` (video mode: one video with
+        ``do_sample_frames=False`` and ``video_metadata`` from :func:`_video_metadata`, so the
+        per-frame ``<t seconds>`` text tokens carry the real ``timestamps_sec`` when given).
+
+        ``video_prompt_style`` (video mode only):
+
+        * ``"canonical"`` (default): the user turn holds a bare ``<|video_pad|>``, which the
+          processor expands to Qwen3-VL's native layout
+          ``<t0 seconds><|vision_start|>pads<|vision_end|><t1 seconds><|vision_start|>...`` on every
+          transformers version (4.57 replaced the chat template's whole
+          ``<|vision_start|><|video_pad|><|vision_end|>`` block with exactly this).
+        * ``"chat_template"``: the chat template's ``<|vision_start|><|video_pad|><|vision_end|>``
+          verbatim; transformers >= 5 only replaces the pad token, so the per-frame blocks end up
+          nested inside one extra outer ``<|vision_start|>`` / ``<|vision_end|>`` pair.
+
+        Returns:
+            ``{"inputs"`` (HF model kwargs on ``self.device``, floats in the model dtype),
+            ``"input_ids" [1, L]``, ``"attention_mask" [1, L]``, ``"position_ids" [3, 1, L]``
+            (``model.model.get_rope_index``), ``"visual_mask" [1, L]`` (image / video pad tokens),
+            ``"grid_thw"``, ``"letters"``, ``"candidate_strings"``, ``"candidate_token_ids"``,
+            ``"num_visual_tokens"``, ``"scoring_protocol"``, ``"prompt"``,
+            ``"position_ids_source"`` (``"get_rope_index"`` or ``"fallback_1d"``),
+            ``"native_video_mode"``, ``"video_metadata"``, ``"video_prompt_style"``}.
+        """
+        if video_prompt_style not in ("canonical", "chat_template"):
+            raise ValueError(f"video_prompt_style must be 'canonical' or 'chat_template', got {video_prompt_style!r}")
+        self.load()
+        letters, text = self._mcq_text(question, choices)
+        prefix_str, candidates = scoring_prefix_and_candidates(letters, scoring_protocol)
+        video = _frames_to_uint8(frames)  # [T, 3, H, W] uint8 (CPU)
+        T = int(video.shape[0])
+        pil = _uint8_to_pil(video)
+        proc = self.processor
+        if native_video_mode:
+            vtok = getattr(proc, "video_token", self.VIDEO_PAD)
+            vision = vtok if video_prompt_style == "canonical" else "<|vision_start|>" + vtok + "<|vision_end|>"
+        else:
+            itok = getattr(proc, "image_token", self.IMAGE_PAD)
+            vision = ("<|vision_start|>" + itok + "<|vision_end|>") * T
+        prompt = "<|im_start|>user\n" + vision + text + "<|im_end|>\n<|im_start|>assistant\n" + prefix_str
+        cand_ids = self._candidate_ids(prompt, candidates, scoring_protocol, verify_tokenization)
+        kw: dict[str, Any] = {"text": [prompt], "return_tensors": "pt", "do_resize": False}
+        meta = None
+        if native_video_mode:
+            meta = _video_metadata(T, fps, timestamps_sec)
+            kw["videos"] = [pil]
+            kw["video_metadata"] = [meta]
+            kw["do_sample_frames"] = False
+        else:
+            kw["images"] = pil
+        inputs = dict(proc(**kw))
+        inputs.pop("video_metadata", None)
+        model_dtype = next(self.model.parameters()).dtype
+        for k, v in list(inputs.items()):
+            if isinstance(v, Tensor):
+                v = v.to(self.device)
+                if v.is_floating_point():
+                    v = v.to(model_dtype)
+                inputs[k] = v
+        ids = inputs["input_ids"]
+        if ids.dim() != 2 or ids.shape[0] != 1:
+            raise RuntimeError(f"expected a single [1, L] prompt, got {tuple(ids.shape)}")
+        attention_mask = inputs.get("attention_mask")
+        if not isinstance(attention_mask, Tensor):
+            attention_mask = torch.ones_like(ids)
+        image_id, video_id = self._processor_token_ids()
+        visual_mask = torch.zeros_like(ids, dtype=torch.bool)
+        for i in (image_id, video_id):
+            if i is not None:
+                visual_mask |= ids == i
+        position_ids, pos_src = self._native_rope_index(inputs, ids, image_id, video_id)
+        grid = inputs.get("video_grid_thw") if native_video_mode else inputs.get("image_grid_thw")
+        return {
+            "inputs": inputs,
+            "input_ids": ids,
+            "attention_mask": attention_mask,
+            "position_ids": position_ids,
+            "visual_mask": visual_mask,
+            "grid_thw": grid,
+            "letters": letters,
+            "candidate_strings": list(candidates),
+            "candidate_token_ids": cand_ids,
+            "num_visual_tokens": int(visual_mask.sum()),
+            "scoring_protocol": scoring_protocol,
+            "prompt": prompt,
+            "position_ids_source": pos_src,
+            "native_video_mode": bool(native_video_mode),
+            "video_metadata": meta,
+            "video_prompt_style": video_prompt_style if native_video_mode else None,
+        }
+
+    @torch.no_grad()
+    def score_mcq_native_hf(
+        self,
+        frames: Tensor,
+        question: str,
+        choices: Sequence[str],
+        *,
+        fps: float = 2.0,
+        native_video_mode: bool = True,
+        timestamps_sec: Sequence[float] | None = None,
+        scoring_protocol: str = DEFAULT_SCORING_PROTOCOL,
+        verify_tokenization: bool = True,
+        fp32_head: bool = False,
+        video_prompt_style: str = "canonical",
+    ) -> dict[str, Any]:
+        """Score the same MCQ through the *unmodified* HF ``AutoProcessor`` + model forward.
+
+        Parity reference (Stage 1) for the custom dense / sparse paths: the inputs come from
+        :meth:`prepare_native_hf_mcq_inputs` and go through the full ``self.model(**inputs)``
+        forward (HF's own vision tower, DeepStack injection and ``get_rope_index`` M-RoPE).  The
+        user turn is built like :meth:`score_mcq_choices` (same question / options / instruction
+        text and ``scoring_protocol`` prefix), with the processor's native placeholder in place of
+        the pre-expanded pad tokens.
+
+        Args:
+            frames: ``[T, 3, H, W]`` (or ``[1, T, 3, H, W]``) float in ``[0, 1]`` or uint8 in
+                ``[0, 255]``; ``H, W`` divisible by ``patch_size * merge_size`` (32 for Qwen3-VL).
+                Float frames are quantised to uint8 (``round(x * 255)``), as any real decoder would.
+            fps: sampling rate of the given frames (video-mode timestamps ``i / fps``) when
+                ``timestamps_sec`` is not given.
+            native_video_mode: ``True``: one video (``videos=[frames]``, consecutive frame pairs
+                form temporal patches, per-frame timestamp tokens); ``False``: ``T`` separate
+                images (``images=frames``).
+            timestamps_sec: true sample times of the frames (seconds) for the timestamp tokens.
+            fp32_head: run the decoder through ``model.model`` and apply the LM head in float32
+                (instead of HF's own ``lm_head`` in the model dtype).
+            video_prompt_style: see :meth:`prepare_native_hf_mcq_inputs`.
+
+        Returns:
+            Same schema as :meth:`score_mcq_choices`; ``num_visual_tokens`` counts the
+            processor's expanded image / video pad tokens.
+        """
+        sc = self.prepare_native_hf_mcq_inputs(
+            frames, question, choices, timestamps_sec=timestamps_sec, fps=fps, native_video_mode=native_video_mode,
+            scoring_protocol=scoring_protocol, verify_tokenization=verify_tokenization,
+            video_prompt_style=video_prompt_style,
+        )
+        inputs = sc["inputs"]
+        ids = sc["input_ids"]
+        cand_ids = sc["candidate_token_ids"]
+        fwd_params = inspect.signature(self.model.forward).parameters
+        inner = getattr(self.model, "model", None)
+        use_fp32 = bool(fp32_head) and inner is not None
+
+        def logits_for(extra: list[int], n_keep: int) -> Tensor:
+            """Logits of the last ``n_keep`` positions of ``prefix + extra``."""
+            run = dict(inputs)
+            if extra:
+                ext = torch.tensor([extra], device=self.device, dtype=ids.dtype)
+                run["input_ids"] = torch.cat([ids, ext], dim=1)
+                for key in ("attention_mask", "mm_token_type_ids", "token_type_ids"):
+                    if key in run and isinstance(run[key], Tensor):
+                        fill = 1 if key == "attention_mask" else 0
+                        run[key] = torch.cat([run[key], torch.full_like(ext, fill).to(run[key].dtype)], dim=1)
+            run["use_cache"] = False
+            if use_fp32:
+                hidden = inner(**run).last_hidden_state[:, -n_keep:]
+                return _fp32_linear(hidden, self._lm_head())[0]
+            if "logits_to_keep" in fwd_params:
+                run["logits_to_keep"] = n_keep
+            out = self.model(**run)
+            return out.logits[0, -n_keep:].float()
+
+        if all(len(t) == 1 for t in cand_ids):
+            logp = torch.log_softmax(logits_for([], 1)[-1], -1)
+            scores = [float(logp[t[0]]) for t in cand_ids]
+        else:
+            scores = []
+            for t in cand_ids:
+                # Positions L0-1 .. L0-2+len(t) predict the candidate's tokens.
+                lg = logits_for(list(t), len(t) + 1)[: len(t)]
+                logp = torch.log_softmax(lg, -1)
+                scores.append(float(logp[torch.arange(len(t)), torch.tensor(list(t), device=logp.device)].sum()))
+        return self._mcq_result(
+            sc["letters"], scores, sc["num_visual_tokens"], scoring_protocol=scoring_protocol,
+            candidate_token_ids=cand_ids,
+        )
+
+    # --------------------------------------- scaffold-preserving custom scoring
+    @torch.no_grad()
+    def extract_hf_visual_features(self, scaffold: Mapping[str, Any]) -> tuple[Tensor, list[Tensor] | None]:
+        """Stage 2: HF's own vision tower on the scaffold's pixels.
+
+        Runs ``model.model.visual(pixel_values, grid_thw=grid_thw)`` on ``scaffold["inputs"]``
+        (``pixel_values_videos`` / ``video_grid_thw`` or ``pixel_values`` / ``image_grid_thw``).
+
+        Returns:
+            ``(merged [N_vis, D], deepstack list of [N_vis, D] | None)`` in the processor's token
+            order (exactly what ``Qwen3VLModel.forward`` scatters into the pad positions).
+        """
+        self.load()
+        inputs = scaffold["inputs"]
+        if isinstance(inputs.get("pixel_values_videos"), Tensor):
+            pv, grid = inputs["pixel_values_videos"], inputs.get("video_grid_thw")
+        elif isinstance(inputs.get("pixel_values"), Tensor):
+            pv, grid = inputs["pixel_values"], inputs.get("image_grid_thw")
+        else:
+            raise ValueError("scaffold['inputs'] holds neither pixel_values_videos nor pixel_values")
+        if grid is None:
+            raise ValueError("scaffold['inputs'] is missing the grid_thw of its pixels")
+        inner = getattr(self.model, "model", self.model)
+        visual = getattr(inner, "visual", None) or getattr(self.model, "visual", None)
+        if visual is None:
+            raise AttributeError("model has no `.model.visual` / `.visual` vision tower")
+        vdtype = getattr(visual, "dtype", None) or next(visual.parameters()).dtype
+        out = visual(pv.to(vdtype), grid_thw=grid)
+        merged: Tensor
+        deepstack: list[Tensor] | None
+        if getattr(out, "pooler_output", None) is not None:  # transformers >= 5
+            merged = out.pooler_output
+            ds = getattr(out, "deepstack_features", None)
+            deepstack = list(ds) if ds else None
+        elif isinstance(out, (tuple, list)):  # transformers 4.x: (merged, deepstack_features)
+            merged = out[0]
+            deepstack = list(out[1]) if len(out) > 1 and out[1] is not None else None
+        else:
+            merged, deepstack = out, None
+        if isinstance(merged, (tuple, list)):
+            merged = torch.cat(list(merged), dim=0)
+        return merged.reshape(-1, merged.shape[-1]), (
+            [d.reshape(-1, d.shape[-1]) for d in deepstack] if deepstack else None
+        )
+
+    def sparsify_hf_scaffold(
+        self, scaffold: Mapping[str, Any], keep_visual_mask: Tensor | None = None
+    ) -> dict[str, Tensor]:
+        """Drop the visual tokens with ``keep_visual_mask == False`` from the HF scaffold.
+
+        Every text token (incl. ``<|vision_start|>`` / ``<|vision_end|>`` and per-frame timestamp
+        tokens) is kept, and every retained token keeps its exact HF 3D M-RoPE position.
+
+        Args:
+            keep_visual_mask: ``[N_vis]`` bool over the scaffold's visual tokens (sequence order);
+                ``None`` keeps all.
+
+        Returns:
+            ``{"input_ids" [1, L'], "attention_mask" [1, L'], "position_ids" [3, 1, L'],
+            "visual_mask" [1, L'], "keep_seq" [L], "keep_visual_mask" [N_vis]}``.
+        """
+        dev = self.device
+        input_ids = scaffold["input_ids"].to(dev)
+        if input_ids.dim() != 2 or input_ids.shape[0] != 1:
+            raise ValueError(f"scaffold input_ids must be [1, L], got {tuple(input_ids.shape)}")
+        L = int(input_ids.shape[1])
+        am = scaffold.get("attention_mask")
+        attention_mask = am.to(dev) if isinstance(am, Tensor) else torch.ones_like(input_ids)
+        position_ids = scaffold["position_ids"].to(dev)
+        if position_ids.dim() == 2:
+            position_ids = position_ids.unsqueeze(1)
+        if position_ids.dim() != 3 or position_ids.shape[1] != 1 or position_ids.shape[2] != L:
+            raise ValueError(f"scaffold position_ids must be [3, 1, {L}], got {tuple(position_ids.shape)}")
+        visual_mask = scaffold["visual_mask"].to(dev).bool().reshape(1, L)
+        vis_pos = visual_mask[0].nonzero().flatten()
+        n_full = int(vis_pos.numel())
+        if keep_visual_mask is None:
+            keep = torch.ones(n_full, dtype=torch.bool, device=dev)
+        else:
+            keep = keep_visual_mask.to(dev).bool().flatten()
+            if keep.numel() != n_full:
+                raise ValueError(f"keep_visual_mask has {keep.numel()} entries, scaffold has {n_full} visual tokens")
+        keep_seq = torch.ones(L, dtype=torch.bool, device=dev)
+        keep_seq[vis_pos] = keep
+        return {
+            "input_ids": input_ids[:, keep_seq],
+            "attention_mask": attention_mask[:, keep_seq],
+            "position_ids": position_ids[:, :, keep_seq],
+            "visual_mask": visual_mask[:, keep_seq],
+            "keep_seq": keep_seq,
+            "keep_visual_mask": keep,
+        }
+
+    def _scaffold_runner(
+        self,
+        scaffold: Mapping[str, Any],
+        visual_embeds: Tensor,
+        deepstack_embeds: Sequence[Tensor] | None,
+        keep_visual_mask: Tensor | None,
+    ) -> tuple[Callable[[Tensor], Tensor], Tensor, int]:
+        """``(run(ids) -> hidden, prefix_ids [1, L'], n_visual_kept)`` on the (sparsified) scaffold."""
+        sp = self.sparsify_hf_scaffold(scaffold, keep_visual_mask)
+        input_ids, attention_mask = sp["input_ids"], sp["attention_mask"]
+        position_ids, visual_mask = sp["position_ids"], sp["visual_mask"]
+        keep = sp["keep_visual_mask"]
+        n_full, n_vis = int(keep.numel()), int(visual_mask.sum())
+        vis = _flatten_visual(visual_embeds)
+        ds = [_flatten_visual(d) for d in deepstack_embeds] if deepstack_embeds else None
+        if vis.shape[0] == n_full and n_vis != n_full:  # full-length features: select the kept ones
+            vis = vis[keep.to(vis.device)]
+            if ds is not None:
+                ds = [d[keep.to(d.device)] if d.shape[0] == n_full else d for d in ds]
+        if vis.shape[0] != n_vis:
+            raise ValueError(f"visual_embeds has {vis.shape[0]} tokens, the (sparse) scaffold has {n_vis} visual slots")
+        if ds is not None:
+            for d in ds:
+                if d.shape[0] != n_vis:
+                    raise ValueError(f"deepstack embeds have {d.shape[0]} tokens, expected {n_vis}")
+        L = int(input_ids.shape[1])
+        next_pos = int(position_ids.max()) + 1 if L else 0
+
+        def run(ids: Tensor) -> Tensor:
+            n_ext = int(ids.shape[1]) - L
+            if n_ext < 0 or not torch.equal(ids[:, :L], input_ids):
+                raise ValueError("run() expects the scaffold ids optionally followed by continuation tokens")
+            pos, m, am = position_ids, visual_mask, attention_mask
+            if n_ext:
+                ext_pos = (next_pos + torch.arange(n_ext, device=ids.device)).to(pos.dtype)
+                pos = torch.cat([pos, ext_pos.view(1, 1, -1).expand(pos.shape[0], 1, -1)], dim=2)
+                m = torch.cat([m, torch.zeros(1, n_ext, dtype=torch.bool, device=ids.device)], dim=1)
+                am = torch.cat([am, torch.ones(1, n_ext, dtype=am.dtype, device=ids.device)], dim=1)
+            emb = self._embed(ids, m, vis)
+            return self._hidden_states(emb, am, pos, m, ds)
+
+        return run, input_ids, n_vis
+
+    @torch.no_grad()
+    def score_mcq_from_hf_scaffold(
+        self,
+        scaffold: Mapping[str, Any],
+        visual_embeds: Tensor,
+        deepstack_embeds: Sequence[Tensor] | None = None,
+        *,
+        keep_visual_mask: Tensor | None = None,
+        fp32_head: bool = False,
+    ) -> dict[str, Any]:
+        """Stages 2-4: custom LLM scoring on the EXACT HF processor scaffold.
+
+        The prompt ids, attention mask, 3D M-RoPE ``position_ids`` and visual slots come from
+        :meth:`prepare_native_hf_mcq_inputs`; ``visual_embeds`` (``[N, D]`` or any ``[1, ..., D]``)
+        and ``deepstack_embeds`` are scattered into the visual slots in sequence order.
+
+        * Stage 2: ``visual_embeds`` from :meth:`extract_hf_visual_features` (HF tower replay).
+        * Stage 3: custom vision features (e.g. ``SparseFovealViT.forward_native_dense`` re-ordered
+          to raster order with :func:`sort_visual_tokens_raster`).
+        * Stage 4: ``keep_visual_mask [N_vis]`` drops visual tokens (:meth:`sparsify_hf_scaffold`):
+          all text / timestamp / vision-delimiter tokens and the exact positions of every retained
+          token are preserved.  ``visual_embeds`` may hold either the kept tokens only or all
+          ``N_vis`` tokens (then the kept ones are selected).  All-``True`` == Stage 3 bit-for-bit.
+
+        Returns:
+            Same schema as :meth:`score_mcq_choices` (``num_visual_tokens`` = retained tokens).
+        """
+        self.load()
+        run, prefix_ids, n_vis = self._scaffold_runner(scaffold, visual_embeds, deepstack_embeds, keep_visual_mask)
+        cand_ids = [list(t) for t in scaffold["candidate_token_ids"]]
+        scores = self._score_candidates(run, prefix_ids, cand_ids, fp32_head=fp32_head)
+        return self._mcq_result(
+            list(scaffold["letters"]), scores, n_vis,
+            scoring_protocol=scaffold.get("scoring_protocol", DEFAULT_SCORING_PROTOCOL),
+            candidate_token_ids=cand_ids,
+        )
+
+    # ------------------------------------------------------------ generation
+    def _stop_token_ids(self) -> set[int]:
+        tok = self.processor.tokenizer
+        stop: set[int] = set()
+        eos = getattr(tok, "eos_token_id", None)
+        if isinstance(eos, int):
+            stop.add(eos)
+        unk = getattr(tok, "unk_token_id", None)
+        for t in ("<|im_end|>", "<|endoftext|>"):
+            try:
+                i = tok.convert_tokens_to_ids(t)
+            except Exception:  # noqa: BLE001
+                continue
+            if isinstance(i, int) and i != unk:
+                stop.add(i)
+        return stop
+
+    def _greedy_decode(
+        self, run: Callable[[Tensor], Tensor], prefix_ids: Tensor, max_new_tokens: int
+    ) -> list[int]:
+        """Greedy decoding without KV cache (full re-forward per step, exact conditioning)."""
+        stop = self._stop_token_ids()
+        ids = prefix_ids
+        new: list[int] = []
+        for _ in range(int(max_new_tokens)):
+            hidden = run(ids)
+            logits = self._logits_at(hidden, torch.tensor([ids.shape[1] - 1], device=ids.device))[0, 0]
+            nxt = int(torch.argmax(logits))
+            if nxt in stop:
+                break
+            new.append(nxt)
+            ids = torch.cat([ids, torch.tensor([[nxt]], device=ids.device, dtype=ids.dtype)], dim=1)
+        return new
+
+    @torch.no_grad()
+    def generate_mcq_answer(
+        self,
+        question: str,
+        choices: Sequence[str],
+        foveal_tokens: Tensor | None = None,
+        deepstack_tokens: Sequence[Tensor] | None = None,
+        *,
+        coords_tyx: Tensor | None = None,
+        tokens_per_region: int = 4,
+        text_only: bool = False,
+        scoring_protocol: str = "no_prefix",
+        max_new_tokens: int = 16,
+        scaffold: Mapping[str, Any] | None = None,
+        keep_visual_mask: Tensor | None = None,
+    ) -> dict[str, Any]:
+        """Greedy-decode an answer under the same prompt + visual conditioning as the scorers.
+
+        * ``scaffold`` given: decodes after the scaffold's own prompt (built with *its*
+          ``scoring_protocol``; prepare it with ``scoring_protocol="no_prefix"`` for a free answer)
+          with ``foveal_tokens`` / ``deepstack_tokens`` as visual embeds (HF's own features from
+          :meth:`extract_hf_visual_features` when ``foveal_tokens`` is ``None``) and optional
+          ``keep_visual_mask`` - exactly the conditioning of :meth:`score_mcq_from_hf_scaffold`.
+        * otherwise: the custom pre-expanded-pad prompt of :meth:`score_mcq_choices` with the
+          ``scoring_protocol`` prefix (default ``"no_prefix"``: the assistant turn is empty).
+
+        The first valid choice letter is extracted from ``"Answer: X"``, a leading standalone
+        letter, or the first standalone valid letter.
+
+        Returns:
+            ``{"text", "pred_letter" (str | None), "pred_idx" (-1 if none), "scoring_protocol",
+            "generated_token_ids"}``.
+        """
+        self.load()
+        letters, _ = self._mcq_text(question, choices)
+        if scaffold is not None:
+            if foveal_tokens is None:
+                foveal_tokens, deepstack_tokens = self.extract_hf_visual_features(scaffold)
+            run, prefix_ids, _ = self._scaffold_runner(scaffold, foveal_tokens, deepstack_tokens, keep_visual_mask)
+            protocol = str(scaffold.get("scoring_protocol", scoring_protocol))
+        else:
+            ctx = self._custom_mcq_context(
+                question, choices, foveal_tokens, deepstack_tokens, grid_thw=None, coords_tyx=coords_tyx,
+                text_only=text_only, tokens_per_region=tokens_per_region, raster_order=True,
+                scoring_protocol=scoring_protocol,
+            )
+            run, prefix_ids = ctx["run"], ctx["prefix_ids"]
+            protocol = scoring_protocol
+        new = self._greedy_decode(run, prefix_ids, max_new_tokens)
+        text = self.processor.tokenizer.decode(new, skip_special_tokens=True)
+        pred = extract_choice_letter(text, letters)
+        return {
+            "text": text,
+            "pred_letter": pred,
+            "pred_idx": letters.index(pred) if pred is not None else -1,
+            "scoring_protocol": protocol,
+            "generated_token_ids": new,
+        }
+
+
+def _frames_to_uint8(frames: Tensor) -> Tensor:
+    """``[T, 3, H, W]`` (or ``[1, T, 3, H, W]``) float ``[0, 1]`` / uint8 -> CPU uint8 ``[T, 3, H, W]``."""
+    if frames.dim() == 5:
+        if frames.shape[0] != 1:
+            raise ValueError(f"only batch size 1 is supported, got {tuple(frames.shape)}")
+        frames = frames[0]
+    if frames.dim() != 4 or frames.shape[1] != 3:
+        raise ValueError(f"frames must be [T, 3, H, W], got {tuple(frames.shape)}")
+    frames = frames.detach().cpu()
+    if frames.dtype == torch.uint8:
+        return frames.contiguous()
+    return (frames.float().clamp(0.0, 1.0) * 255.0).round().to(torch.uint8).contiguous()
+
+
+def _uint8_to_pil(video: Tensor) -> list[Any]:
+    """``[T, 3, H, W]`` uint8 -> list of RGB ``PIL.Image`` (falls back to HWC uint8 arrays)."""
+    arrs = [f.permute(1, 2, 0).numpy() for f in video]
+    try:
+        from PIL import Image  # noqa: PLC0415
+    except ImportError:  # pragma: no cover
+        return arrs
+    return [Image.fromarray(a) for a in arrs]
+
+
+def _video_metadata(num_frames: int, fps: float, timestamps_sec: Sequence[float] | None = None) -> Any:
+    """``VideoMetadata`` for pre-sampled frames (dict if ``VideoMetadata`` is unavailable).
+
+    Without ``timestamps_sec`` the frames are ``0..T-1`` at ``fps`` (timestamps ``i / fps``).  With
+    ``timestamps_sec`` (``T >= 2`` true sample times, increasing overall) the frames are placed on a
+    10 Hz source grid - ``frames_indices = round(t * 10)`` (made non-decreasing), ``fps = 10`` - so
+    HF's ``Qwen3VLProcessor`` renders the real ``<t seconds>`` tokens (``idx / fps``, averaged per
+    temporal patch, printed with 0.1 s resolution).
+    """
+    n = int(num_frames)
+    meta: dict[str, Any] | None = None
+    if timestamps_sec is not None:
+        ts = [float(t) for t in timestamps_sec]
+        if len(ts) != n:
+            raise ValueError(f"timestamps_sec has {len(ts)} entries for {n} frames")
+        if len(ts) >= 2 and ts[-1] > ts[0]:
+            src_fps = 10.0
+            idx: list[int] = []
+            prev = 0
+            for t in ts:
+                i = max(prev, max(0, int(round(t * src_fps))))
+                idx.append(i)
+                prev = i
+            total = max(idx[-1] + 1, n)
+            meta = {
+                "total_num_frames": int(total),
+                "fps": src_fps,
+                "duration": max(float(ts[-1]), total / src_fps),
+                "frames_indices": idx,
+            }
+    if meta is None:
+        meta = {
+            "total_num_frames": n,
+            "fps": float(fps),
+            "duration": float(n) / float(fps),
+            "frames_indices": list(range(n)),
+        }
+    try:
+        from transformers.video_utils import VideoMetadata  # noqa: PLC0415
+
+        params = inspect.signature(VideoMetadata).parameters
+        return VideoMetadata(**{k: v for k, v in meta.items() if k in params})
+    except Exception:  # noqa: BLE001 - older transformers: plain dict metadata
+        return meta

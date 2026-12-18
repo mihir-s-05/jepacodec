@@ -1,0 +1,328 @@
+=== 1. P1 Dev Smoke Run (48 Q on MME-VideoOCR dev, all 14 arms, 16f@512px) ===
+Loading weights:   0%|          | 0/713 [00:00<?, ?it/s]Loading weights: 100%|██████████| 713/713 [00:00<00:00, 10064.71it/s]
+backend=qwen3vl device=cuda examples=48 source=/home/ubuntu/data/manifest_dev.jsonl frames=16@512px
+Loading weights:   0%|          | 0/223 [00:00<?, ?it/s]Loading weights:  60%|█████▉    | 133/223 [00:00<00:00, 976.95it/s]Loading weights: 100%|██████████| 223/223 [00:00<00:00, 569.52it/s]
+Loading weights:   0%|          | 0/416 [00:00<?, ?it/s]Loading weights:   2%|▏         | 7/416 [00:00<00:19, 20.79it/s]Loading weights:   3%|▎         | 13/416 [00:00<00:14, 28.15it/s]Loading weights:   6%|▌         | 25/416 [00:00<00:11, 34.31it/s]Loading weights:   7%|▋         | 29/416 [00:01<00:14, 26.53it/s]Loading weights:   9%|▊         | 36/416 [00:01<00:15, 25.29it/s]Loading weights:  10%|▉         | 40/416 [00:01<00:14, 25.51it/s]Loading weights:  12%|█▏        | 50/416 [00:01<00:10, 35.44it/s]Loading weights:  14%|█▍        | 58/416 [00:01<00:11, 31.88it/s]Loading weights:  16%|█▌        | 65/416 [00:02<00:12, 28.71it/s]Loading weights:  18%|█▊        | 74/416 [00:02<00:13, 24.86it/s]Loading weights:  22%|██▏       | 93/416 [00:03<00:08, 36.18it/s]Loading weights:  25%|██▌       | 105/416 [00:03<00:07, 43.77it/s]Loading weights:  27%|██▋       | 111/416 [00:03<00:07, 42.89it/s]Loading weights:  28%|██▊       | 116/416 [00:03<00:10, 28.31it/s]Loading weights:  32%|███▏      | 134/416 [00:03<00:06, 45.75it/s]Loading weights:  34%|███▍      | 141/416 [00:04<00:07, 37.11it/s]Loading weights:  36%|███▌      | 150/416 [00:04<00:07, 34.70it/s]Loading weights:  37%|███▋      | 155/416 [00:04<00:07, 34.54it/s]Loading weights:  41%|████      | 169/416 [00:04<00:05, 47.04it/s]Loading weights:  42%|████▏     | 175/416 [00:05<00:06, 36.61it/s]Loading weights:  45%|████▍     | 186/416 [00:05<00:05, 42.36it/s]Loading weights:  54%|█████▍    | 224/416 [00:05<00:02, 90.39it/s]Loading weights:  59%|█████▊    | 244/416 [00:05<00:02, 84.83it/s]Loading weights:  63%|██████▎   | 262/416 [00:05<00:01, 94.27it/s]Loading weights:  69%|██████▉   | 289/416 [00:06<00:01, 113.22it/s]Loading weights:  73%|███████▎  | 302/416 [00:06<00:01, 106.31it/s]Loading weights:  79%|███████▉  | 330/416 [00:06<00:00, 130.31it/s]Loading weights:  85%|████████▍ | 353/416 [00:06<00:00, 133.88it/s]Loading weights:  88%|████████▊ | 368/416 [00:06<00:00, 121.19it/s]Loading weights: 100%|██████████| 416/416 [00:06<00:00, 62.69it/s] 
+  [1/48] mme_videoocr:733: text_only=n dense_full=Y temporal_stride=Y spatial_downsample=n dense_gather_uniform=n sparse_encode_uniform=n dense_gather_sobel_b=Y sparse_encode_sobel_b=n dense_gather_sobel_outlier_cov=Y sparse_encode_sobel_outlier_cov=n dense_gather_dinov2_sobel=n sparse_encode_dinov2_sobel=n dense_gather_vjepa_sobel=Y sparse_encode_vjepa_sobel=Y
+  [2/48] mme_videoocr:14: text_only=n dense_full=n temporal_stride=n spatial_downsample=n dense_gather_uniform=n sparse_encode_uniform=n dense_gather_sobel_b=n sparse_encode_sobel_b=n dense_gather_sobel_outlier_cov=n sparse_encode_sobel_outlier_cov=n dense_gather_dinov2_sobel=n sparse_encode_dinov2_sobel=n dense_gather_vjepa_sobel=n sparse_encode_vjepa_sobel=n
+  [3/48] mme_videoocr:178: text_only=n dense_full=n temporal_stride=n spatial_downsample=n dense_gather_uniform=n sparse_encode_uniform=n dense_gather_sobel_b=n sparse_encode_sobel_b=n dense_gather_sobel_outlier_cov=n sparse_encode_sobel_outlier_cov=n dense_gather_dinov2_sobel=n sparse_encode_dinov2_sobel=n dense_gather_vjepa_sobel=n sparse_encode_vjepa_sobel=n
+  [4/48] mme_videoocr:177: text_only=n dense_full=Y temporal_stride=Y spatial_downsample=Y dense_gather_uniform=Y sparse_encode_uniform=n dense_gather_sobel_b=Y sparse_encode_sobel_b=n dense_gather_sobel_outlier_cov=Y sparse_encode_sobel_outlier_cov=Y dense_gather_dinov2_sobel=Y sparse_encode_dinov2_sobel=Y dense_gather_vjepa_sobel=Y sparse_encode_vjepa_sobel=Y
+  [5/48] mme_videoocr:957: text_only=Y dense_full=Y temporal_stride=Y spatial_downsample=Y dense_gather_uniform=Y sparse_encode_uniform=Y dense_gather_sobel_b=Y sparse_encode_sobel_b=Y dense_gather_sobel_outlier_cov=Y sparse_encode_sobel_outlier_cov=Y dense_gather_dinov2_sobel=Y sparse_encode_dinov2_sobel=Y dense_gather_vjepa_sobel=Y sparse_encode_vjepa_sobel=Y
+  [6/48] mme_videoocr:734: text_only=n dense_full=n temporal_stride=n spatial_downsample=n dense_gather_uniform=n sparse_encode_uniform=n dense_gather_sobel_b=n sparse_encode_sobel_b=n dense_gather_sobel_outlier_cov=n sparse_encode_sobel_outlier_cov=n dense_gather_dinov2_sobel=n sparse_encode_dinov2_sobel=n dense_gather_vjepa_sobel=n sparse_encode_vjepa_sobel=n
+  [7/48] mme_videoocr:22: text_only=n dense_full=n temporal_stride=n spatial_downsample=n dense_gather_uniform=n sparse_encode_uniform=n dense_gather_sobel_b=n sparse_encode_sobel_b=n dense_gather_sobel_outlier_cov=n sparse_encode_sobel_outlier_cov=n dense_gather_dinov2_sobel=n sparse_encode_dinov2_sobel=n dense_gather_vjepa_sobel=n sparse_encode_vjepa_sobel=n
+  [8/48] mme_videoocr:304: text_only=n dense_full=n temporal_stride=Y spatial_downsample=Y dense_gather_uniform=n sparse_encode_uniform=n dense_gather_sobel_b=n sparse_encode_sobel_b=n dense_gather_sobel_outlier_cov=n sparse_encode_sobel_outlier_cov=n dense_gather_dinov2_sobel=n sparse_encode_dinov2_sobel=n dense_gather_vjepa_sobel=n sparse_encode_vjepa_sobel=n
+  [9/48] mme_videoocr:305: text_only=n dense_full=Y temporal_stride=Y spatial_downsample=Y dense_gather_uniform=Y sparse_encode_uniform=Y dense_gather_sobel_b=Y sparse_encode_sobel_b=Y dense_gather_sobel_outlier_cov=Y sparse_encode_sobel_outlier_cov=Y dense_gather_dinov2_sobel=Y sparse_encode_dinov2_sobel=Y dense_gather_vjepa_sobel=Y sparse_encode_vjepa_sobel=n
+  [10/48] mme_videoocr:958: text_only=n dense_full=Y temporal_stride=Y spatial_downsample=n dense_gather_uniform=Y sparse_encode_uniform=Y dense_gather_sobel_b=Y sparse_encode_sobel_b=Y dense_gather_sobel_outlier_cov=Y sparse_encode_sobel_outlier_cov=Y dense_gather_dinov2_sobel=Y sparse_encode_dinov2_sobel=Y dense_gather_vjepa_sobel=Y sparse_encode_vjepa_sobel=Y
+  [11/48] mme_videoocr:735: text_only=n dense_full=Y temporal_stride=Y spatial_downsample=n dense_gather_uniform=Y sparse_encode_uniform=Y dense_gather_sobel_b=Y sparse_encode_sobel_b=Y dense_gather_sobel_outlier_cov=Y sparse_encode_sobel_outlier_cov=Y dense_gather_dinov2_sobel=Y sparse_encode_dinov2_sobel=Y dense_gather_vjepa_sobel=Y sparse_encode_vjepa_sobel=Y
+  [12/48] mme_videoocr:42: text_only=n dense_full=Y temporal_stride=Y spatial_downsample=Y dense_gather_uniform=Y sparse_encode_uniform=Y dense_gather_sobel_b=Y sparse_encode_sobel_b=Y dense_gather_sobel_outlier_cov=Y sparse_encode_sobel_outlier_cov=Y dense_gather_dinov2_sobel=Y sparse_encode_dinov2_sobel=Y dense_gather_vjepa_sobel=Y sparse_encode_vjepa_sobel=Y
+  [13/48] mme_videoocr:352: text_only=n dense_full=n temporal_stride=Y spatial_downsample=Y dense_gather_uniform=Y sparse_encode_uniform=n dense_gather_sobel_b=n sparse_encode_sobel_b=n dense_gather_sobel_outlier_cov=n sparse_encode_sobel_outlier_cov=n dense_gather_dinov2_sobel=n sparse_encode_dinov2_sobel=n dense_gather_vjepa_sobel=n sparse_encode_vjepa_sobel=Y
+  [14/48] mme_videoocr:959: text_only=n dense_full=Y temporal_stride=Y spatial_downsample=Y dense_gather_uniform=Y sparse_encode_uniform=Y dense_gather_sobel_b=Y sparse_encode_sobel_b=Y dense_gather_sobel_outlier_cov=Y sparse_encode_sobel_outlier_cov=Y dense_gather_dinov2_sobel=Y sparse_encode_dinov2_sobel=Y dense_gather_vjepa_sobel=Y sparse_encode_vjepa_sobel=Y
+  [15/48] mme_videoocr:736: text_only=n dense_full=n temporal_stride=n spatial_downsample=n dense_gather_uniform=Y sparse_encode_uniform=n dense_gather_sobel_b=n sparse_encode_sobel_b=n dense_gather_sobel_outlier_cov=n sparse_encode_sobel_outlier_cov=n dense_gather_dinov2_sobel=n sparse_encode_dinov2_sobel=n dense_gather_vjepa_sobel=Y sparse_encode_vjepa_sobel=n
+  [16/48] mme_videoocr:69: text_only=Y dense_full=Y temporal_stride=Y spatial_downsample=Y dense_gather_uniform=Y sparse_encode_uniform=Y dense_gather_sobel_b=Y sparse_encode_sobel_b=Y dense_gather_sobel_outlier_cov=Y sparse_encode_sobel_outlier_cov=Y dense_gather_dinov2_sobel=Y sparse_encode_dinov2_sobel=Y dense_gather_vjepa_sobel=Y sparse_encode_vjepa_sobel=Y
+  [17/48] mme_videoocr:355: text_only=n dense_full=Y temporal_stride=n spatial_downsample=Y dense_gather_uniform=Y sparse_encode_uniform=n dense_gather_sobel_b=Y sparse_encode_sobel_b=Y dense_gather_sobel_outlier_cov=Y sparse_encode_sobel_outlier_cov=Y dense_gather_dinov2_sobel=Y sparse_encode_dinov2_sobel=Y dense_gather_vjepa_sobel=Y sparse_encode_vjepa_sobel=Y
+  [18/48] mme_videoocr:960: text_only=Y dense_full=Y temporal_stride=Y spatial_downsample=n dense_gather_uniform=n sparse_encode_uniform=Y dense_gather_sobel_b=Y sparse_encode_sobel_b=Y dense_gather_sobel_outlier_cov=Y sparse_encode_sobel_outlier_cov=Y dense_gather_dinov2_sobel=Y sparse_encode_dinov2_sobel=Y dense_gather_vjepa_sobel=Y sparse_encode_vjepa_sobel=n
+  [19/48] mme_videoocr:737: text_only=n dense_full=n temporal_stride=n spatial_downsample=n dense_gather_uniform=n sparse_encode_uniform=n dense_gather_sobel_b=n sparse_encode_sobel_b=n dense_gather_sobel_outlier_cov=n sparse_encode_sobel_outlier_cov=n dense_gather_dinov2_sobel=n sparse_encode_dinov2_sobel=n dense_gather_vjepa_sobel=n sparse_encode_vjepa_sobel=n
+  [20/48] mme_videoocr:357: text_only=n dense_full=Y temporal_stride=n spatial_downsample=n dense_gather_uniform=n sparse_encode_uniform=n dense_gather_sobel_b=n sparse_encode_sobel_b=n dense_gather_sobel_outlier_cov=n sparse_encode_sobel_outlier_cov=n dense_gather_dinov2_sobel=n sparse_encode_dinov2_sobel=n dense_gather_vjepa_sobel=n sparse_encode_vjepa_sobel=n
+  [21/48] mme_videoocr:961: text_only=n dense_full=Y temporal_stride=Y spatial_downsample=Y dense_gather_uniform=Y sparse_encode_uniform=Y dense_gather_sobel_b=Y sparse_encode_sobel_b=Y dense_gather_sobel_outlier_cov=Y sparse_encode_sobel_outlier_cov=Y dense_gather_dinov2_sobel=Y sparse_encode_dinov2_sobel=Y dense_gather_vjepa_sobel=Y sparse_encode_vjepa_sobel=Y
+  [22/48] mme_videoocr:738: text_only=n dense_full=n temporal_stride=n spatial_downsample=n dense_gather_uniform=n sparse_encode_uniform=n dense_gather_sobel_b=n sparse_encode_sobel_b=n dense_gather_sobel_outlier_cov=n sparse_encode_sobel_outlier_cov=n dense_gather_dinov2_sobel=n sparse_encode_dinov2_sobel=n dense_gather_vjepa_sobel=n sparse_encode_vjepa_sobel=n
+  [23/48] mme_videoocr:744: text_only=n dense_full=n temporal_stride=n spatial_downsample=n dense_gather_uniform=n sparse_encode_uniform=Y dense_gather_sobel_b=Y sparse_encode_sobel_b=Y dense_gather_sobel_outlier_cov=n sparse_encode_sobel_outlier_cov=n dense_gather_dinov2_sobel=n sparse_encode_dinov2_sobel=Y dense_gather_vjepa_sobel=n sparse_encode_vjepa_sobel=Y
+  [24/48] mme_videoocr:179: text_only=n dense_full=Y temporal_stride=Y spatial_downsample=Y dense_gather_uniform=Y sparse_encode_uniform=Y dense_gather_sobel_b=Y sparse_encode_sobel_b=Y dense_gather_sobel_outlier_cov=Y sparse_encode_sobel_outlier_cov=Y dense_gather_dinov2_sobel=Y sparse_encode_dinov2_sobel=Y dense_gather_vjepa_sobel=Y sparse_encode_vjepa_sobel=Y
+  [25/48] mme_videoocr:363: text_only=Y dense_full=n temporal_stride=Y spatial_downsample=Y dense_gather_uniform=n sparse_encode_uniform=Y dense_gather_sobel_b=n sparse_encode_sobel_b=n dense_gather_sobel_outlier_cov=n sparse_encode_sobel_outlier_cov=n dense_gather_dinov2_sobel=n sparse_encode_dinov2_sobel=n dense_gather_vjepa_sobel=n sparse_encode_vjepa_sobel=Y
+  [26/48] mme_videoocr:962: text_only=n dense_full=n temporal_stride=Y spatial_downsample=Y dense_gather_uniform=Y sparse_encode_uniform=n dense_gather_sobel_b=Y sparse_encode_sobel_b=n dense_gather_sobel_outlier_cov=Y sparse_encode_sobel_outlier_cov=n dense_gather_dinov2_sobel=Y sparse_encode_dinov2_sobel=Y dense_gather_vjepa_sobel=n sparse_encode_vjepa_sobel=n
+  [27/48] mme_videoocr:739: text_only=n dense_full=Y temporal_stride=Y spatial_downsample=n dense_gather_uniform=Y sparse_encode_uniform=n dense_gather_sobel_b=Y sparse_encode_sobel_b=Y dense_gather_sobel_outlier_cov=Y sparse_encode_sobel_outlier_cov=Y dense_gather_dinov2_sobel=Y sparse_encode_dinov2_sobel=Y dense_gather_vjepa_sobel=Y sparse_encode_vjepa_sobel=Y
+  [28/48] mme_videoocr:369: text_only=n dense_full=n temporal_stride=n spatial_downsample=n dense_gather_uniform=n sparse_encode_uniform=n dense_gather_sobel_b=n sparse_encode_sobel_b=n dense_gather_sobel_outlier_cov=n sparse_encode_sobel_outlier_cov=n dense_gather_dinov2_sobel=n sparse_encode_dinov2_sobel=n dense_gather_vjepa_sobel=n sparse_encode_vjepa_sobel=n
+  [29/48] mme_videoocr:963: text_only=n dense_full=Y temporal_stride=Y spatial_downsample=Y dense_gather_uniform=Y sparse_encode_uniform=n dense_gather_sobel_b=Y sparse_encode_sobel_b=Y dense_gather_sobel_outlier_cov=Y sparse_encode_sobel_outlier_cov=Y dense_gather_dinov2_sobel=Y sparse_encode_dinov2_sobel=Y dense_gather_vjepa_sobel=Y sparse_encode_vjepa_sobel=Y
+  [30/48] mme_videoocr:740: text_only=Y dense_full=n temporal_stride=n spatial_downsample=n dense_gather_uniform=n sparse_encode_uniform=n dense_gather_sobel_b=n sparse_encode_sobel_b=n dense_gather_sobel_outlier_cov=n sparse_encode_sobel_outlier_cov=n dense_gather_dinov2_sobel=n sparse_encode_dinov2_sobel=n dense_gather_vjepa_sobel=n sparse_encode_vjepa_sobel=n
+  [31/48] mme_videoocr:317: text_only=n dense_full=Y temporal_stride=Y spatial_downsample=Y dense_gather_uniform=Y sparse_encode_uniform=Y dense_gather_sobel_b=Y sparse_encode_sobel_b=Y dense_gather_sobel_outlier_cov=Y sparse_encode_sobel_outlier_cov=Y dense_gather_dinov2_sobel=Y sparse_encode_dinov2_sobel=Y dense_gather_vjepa_sobel=Y sparse_encode_vjepa_sobel=Y
+  [32/48] mme_videoocr:373: text_only=n dense_full=n temporal_stride=n spatial_downsample=Y dense_gather_uniform=Y sparse_encode_uniform=Y dense_gather_sobel_b=Y sparse_encode_sobel_b=Y dense_gather_sobel_outlier_cov=n sparse_encode_sobel_outlier_cov=Y dense_gather_dinov2_sobel=Y sparse_encode_dinov2_sobel=Y dense_gather_vjepa_sobel=Y sparse_encode_vjepa_sobel=Y
+  [33/48] mme_videoocr:964: text_only=n dense_full=Y temporal_stride=Y spatial_downsample=n dense_gather_uniform=Y sparse_encode_uniform=Y dense_gather_sobel_b=Y sparse_encode_sobel_b=Y dense_gather_sobel_outlier_cov=Y sparse_encode_sobel_outlier_cov=Y dense_gather_dinov2_sobel=Y sparse_encode_dinov2_sobel=Y dense_gather_vjepa_sobel=Y sparse_encode_vjepa_sobel=Y
+  [34/48] mme_videoocr:741: text_only=Y dense_full=Y temporal_stride=Y spatial_downsample=Y dense_gather_uniform=Y sparse_encode_uniform=Y dense_gather_sobel_b=Y sparse_encode_sobel_b=Y dense_gather_sobel_outlier_cov=Y sparse_encode_sobel_outlier_cov=Y dense_gather_dinov2_sobel=Y sparse_encode_dinov2_sobel=Y dense_gather_vjepa_sobel=Y sparse_encode_vjepa_sobel=Y
+  [35/48] mme_videoocr:329: text_only=Y dense_full=Y temporal_stride=Y spatial_downsample=n dense_gather_uniform=Y sparse_encode_uniform=Y dense_gather_sobel_b=n sparse_encode_sobel_b=Y dense_gather_sobel_outlier_cov=n sparse_encode_sobel_outlier_cov=Y dense_gather_dinov2_sobel=Y sparse_encode_dinov2_sobel=Y dense_gather_vjepa_sobel=Y sparse_encode_vjepa_sobel=Y
+  [36/48] mme_videoocr:379: text_only=n dense_full=n temporal_stride=n spatial_downsample=n dense_gather_uniform=n sparse_encode_uniform=n dense_gather_sobel_b=n sparse_encode_sobel_b=Y dense_gather_sobel_outlier_cov=Y sparse_encode_sobel_outlier_cov=Y dense_gather_dinov2_sobel=n sparse_encode_dinov2_sobel=n dense_gather_vjepa_sobel=n sparse_encode_vjepa_sobel=Y
+  [37/48] mme_videoocr:965: text_only=n dense_full=Y temporal_stride=Y spatial_downsample=Y dense_gather_uniform=Y sparse_encode_uniform=Y dense_gather_sobel_b=Y sparse_encode_sobel_b=Y dense_gather_sobel_outlier_cov=Y sparse_encode_sobel_outlier_cov=Y dense_gather_dinov2_sobel=Y sparse_encode_dinov2_sobel=Y dense_gather_vjepa_sobel=Y sparse_encode_vjepa_sobel=Y
+  [38/48] mme_videoocr:742: text_only=n dense_full=Y temporal_stride=Y spatial_downsample=Y dense_gather_uniform=Y sparse_encode_uniform=Y dense_gather_sobel_b=Y sparse_encode_sobel_b=Y dense_gather_sobel_outlier_cov=Y sparse_encode_sobel_outlier_cov=Y dense_gather_dinov2_sobel=Y sparse_encode_dinov2_sobel=Y dense_gather_vjepa_sobel=Y sparse_encode_vjepa_sobel=Y
+  [39/48] mme_videoocr:332: text_only=Y dense_full=n temporal_stride=n spatial_downsample=n dense_gather_uniform=n sparse_encode_uniform=Y dense_gather_sobel_b=n sparse_encode_sobel_b=n dense_gather_sobel_outlier_cov=n sparse_encode_sobel_outlier_cov=n dense_gather_dinov2_sobel=n sparse_encode_dinov2_sobel=n dense_gather_vjepa_sobel=n sparse_encode_vjepa_sobel=n
+  [40/48] mme_videoocr:411: text_only=Y dense_full=Y temporal_stride=Y spatial_downsample=n dense_gather_uniform=Y sparse_encode_uniform=n dense_gather_sobel_b=Y sparse_encode_sobel_b=n dense_gather_sobel_outlier_cov=Y sparse_encode_sobel_outlier_cov=Y dense_gather_dinov2_sobel=n sparse_encode_dinov2_sobel=n dense_gather_vjepa_sobel=Y sparse_encode_vjepa_sobel=Y
+  [41/48] mme_videoocr:966: text_only=n dense_full=n temporal_stride=Y spatial_downsample=n dense_gather_uniform=n sparse_encode_uniform=Y dense_gather_sobel_b=Y sparse_encode_sobel_b=Y dense_gather_sobel_outlier_cov=Y sparse_encode_sobel_outlier_cov=Y dense_gather_dinov2_sobel=Y sparse_encode_dinov2_sobel=Y dense_gather_vjepa_sobel=Y sparse_encode_vjepa_sobel=Y
+  [42/48] mme_videoocr:743: text_only=n dense_full=Y temporal_stride=Y spatial_downsample=Y dense_gather_uniform=Y sparse_encode_uniform=Y dense_gather_sobel_b=n sparse_encode_sobel_b=Y dense_gather_sobel_outlier_cov=n sparse_encode_sobel_outlier_cov=Y dense_gather_dinov2_sobel=n sparse_encode_dinov2_sobel=Y dense_gather_vjepa_sobel=n sparse_encode_vjepa_sobel=Y
+  [43/48] mme_videoocr:337: text_only=n dense_full=Y temporal_stride=n spatial_downsample=Y dense_gather_uniform=Y sparse_encode_uniform=Y dense_gather_sobel_b=Y sparse_encode_sobel_b=n dense_gather_sobel_outlier_cov=n sparse_encode_sobel_outlier_cov=Y dense_gather_dinov2_sobel=Y sparse_encode_dinov2_sobel=n dense_gather_vjepa_sobel=Y sparse_encode_vjepa_sobel=Y
+  [44/48] mme_videoocr:428: text_only=Y dense_full=n temporal_stride=n spatial_downsample=n dense_gather_uniform=n sparse_encode_uniform=n dense_gather_sobel_b=n sparse_encode_sobel_b=n dense_gather_sobel_outlier_cov=n sparse_encode_sobel_outlier_cov=n dense_gather_dinov2_sobel=n sparse_encode_dinov2_sobel=n dense_gather_vjepa_sobel=n sparse_encode_vjepa_sobel=n
+  [45/48] mme_videoocr:429: text_only=n dense_full=n temporal_stride=n spatial_downsample=n dense_gather_uniform=n sparse_encode_uniform=n dense_gather_sobel_b=n sparse_encode_sobel_b=n dense_gather_sobel_outlier_cov=n sparse_encode_sobel_outlier_cov=n dense_gather_dinov2_sobel=n sparse_encode_dinov2_sobel=n dense_gather_vjepa_sobel=n sparse_encode_vjepa_sobel=n
+  [46/48] mme_videoocr:967: text_only=Y dense_full=Y temporal_stride=Y spatial_downsample=Y dense_gather_uniform=Y sparse_encode_uniform=Y dense_gather_sobel_b=Y sparse_encode_sobel_b=Y dense_gather_sobel_outlier_cov=Y sparse_encode_sobel_outlier_cov=Y dense_gather_dinov2_sobel=Y sparse_encode_dinov2_sobel=Y dense_gather_vjepa_sobel=Y sparse_encode_vjepa_sobel=Y
+  [47/48] mme_videoocr:338: text_only=n dense_full=Y temporal_stride=Y spatial_downsample=Y dense_gather_uniform=Y sparse_encode_uniform=Y dense_gather_sobel_b=n sparse_encode_sobel_b=Y dense_gather_sobel_outlier_cov=Y sparse_encode_sobel_outlier_cov=Y dense_gather_dinov2_sobel=Y sparse_encode_dinov2_sobel=Y dense_gather_vjepa_sobel=Y sparse_encode_vjepa_sobel=Y
+  [48/48] mme_videoocr:968: text_only=n dense_full=Y temporal_stride=Y spatial_downsample=Y dense_gather_uniform=Y sparse_encode_uniform=Y dense_gather_sobel_b=Y sparse_encode_sobel_b=Y dense_gather_sobel_outlier_cov=Y sparse_encode_sobel_outlier_cov=Y dense_gather_dinov2_sobel=Y sparse_encode_dinov2_sobel=Y dense_gather_vjepa_sobel=Y sparse_encode_vjepa_sobel=Y
+### P1: Dense-Gather vs Sparse-Encode
+
+| Arm | N | Acc | Margin | LLM tok | Actual attn GFLOPs | Imbalance | ms |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| text_only | 48 | 0.229 | -1.714 | 0 | 0.00 | 1.00 | 32.4 |
+| dense_full | 48 | 0.583 | +1.730 | 4096 | 1649.27 | 1.00 | 243.0 |
+| temporal_stride | 48 | 0.625 | +1.589 | 1024 | 412.32 | 4.00 | 75.0 |
+| spatial_downsample | 48 | 0.500 | +0.801 | 1024 | 103.08 | 1.00 | 82.4 |
+| dense_gather_uniform | 48 | 0.604 | +1.192 | 1024 | 103.08 | 1.00 | 435.7 |
+| dense_gather_sobel_b | 48 | 0.583 | +1.210 | 1024 | 154.87 | 1.50 | 435.1 |
+| dense_gather_sobel_outlier_cov | 48 | 0.562 | +1.152 | 1024 | 118.22 | 1.15 | 435.1 |
+| dense_gather_dinov2_sobel | 48 | 0.562 | +1.476 | 1024 | 159.56 | 1.55 | 435.1 |
+| dense_gather_vjepa_sobel | 48 | 0.604 | +1.423 | 1024 | 164.30 | 1.59 | 435.1 |
+| sparse_encode_uniform | 48 | 0.542 | +0.485 | 1024 | 103.08 | 1.00 | 385.1 |
+| sparse_encode_sobel_b | 48 | 0.562 | +1.210 | 1024 | 154.87 | 1.50 | 384.8 |
+| sparse_encode_sobel_outlier_cov | 48 | 0.604 | +1.310 | 1024 | 118.22 | 1.15 | 385.4 |
+| sparse_encode_dinov2_sobel | 48 | 0.583 | +1.211 | 1024 | 159.56 | 1.55 | 385.5 |
+| sparse_encode_vjepa_sobel | 48 | 0.646 | +1.187 | 1024 | 164.30 | 1.59 | 385.3 |
+
+### Paired bootstrap (resampled by video_id)
+
+| A | B | Question | Acc A | Acc B | Diff | 95% CI | Videos | Q |
+|---|---|---|---:|---:|---:|---|---:|---:|
+| dense_full | temporal_stride | vs matched temporal stride | 0.583 | 0.625 | -0.042 | [-0.160, +0.065] | 44 | 48 |
+| spatial_downsample | temporal_stride | vs matched temporal stride | 0.500 | 0.625 | -0.125 | [-0.271, +0.020] | 44 | 48 |
+| dense_gather_uniform | temporal_stride | vs matched temporal stride | 0.604 | 0.625 | -0.021 | [-0.143, +0.104] | 44 | 48 |
+| dense_gather_sobel_b | temporal_stride | vs matched temporal stride | 0.583 | 0.625 | -0.042 | [-0.176, +0.085] | 44 | 48 |
+| dense_gather_sobel_outlier_cov | temporal_stride | vs matched temporal stride | 0.562 | 0.625 | -0.062 | [-0.170, +0.043] | 44 | 48 |
+| dense_gather_dinov2_sobel | temporal_stride | vs matched temporal stride | 0.562 | 0.625 | -0.062 | [-0.188, +0.061] | 44 | 48 |
+| dense_gather_vjepa_sobel | temporal_stride | vs matched temporal stride | 0.604 | 0.625 | -0.021 | [-0.146, +0.098] | 44 | 48 |
+| sparse_encode_uniform | temporal_stride | vs matched temporal stride | 0.542 | 0.625 | -0.083 | [-0.217, +0.045] | 44 | 48 |
+| sparse_encode_sobel_b | temporal_stride | vs matched temporal stride | 0.562 | 0.625 | -0.062 | [-0.188, +0.064] | 44 | 48 |
+| sparse_encode_sobel_outlier_cov | temporal_stride | vs matched temporal stride | 0.604 | 0.625 | -0.021 | [-0.140, +0.102] | 44 | 48 |
+| sparse_encode_dinov2_sobel | temporal_stride | vs matched temporal stride | 0.583 | 0.625 | -0.042 | [-0.160, +0.065] | 44 | 48 |
+| sparse_encode_vjepa_sobel | temporal_stride | vs matched temporal stride | 0.646 | 0.625 | +0.021 | [-0.118, +0.146] | 44 | 48 |
+| sparse_encode_uniform | dense_gather_uniform | sparse-encoding loss | 0.542 | 0.604 | -0.062 | [-0.213, +0.082] | 44 | 48 |
+| sparse_encode_sobel_b | dense_gather_sobel_b | sparse-encoding loss | 0.562 | 0.583 | -0.021 | [-0.143, +0.106] | 44 | 48 |
+| dense_gather_sobel_b | dense_gather_uniform | selection quality | 0.583 | 0.604 | -0.021 | [-0.152, +0.100] | 44 | 48 |
+| sparse_encode_sobel_outlier_cov | dense_gather_sobel_outlier_cov | sparse-encoding loss | 0.604 | 0.562 | +0.042 | [-0.059, +0.140] | 44 | 48 |
+| dense_gather_sobel_outlier_cov | dense_gather_uniform | selection quality | 0.562 | 0.604 | -0.042 | [-0.180, +0.085] | 44 | 48 |
+| sparse_encode_dinov2_sobel | dense_gather_dinov2_sobel | sparse-encoding loss | 0.583 | 0.562 | +0.021 | [-0.044, +0.087] | 44 | 48 |
+| dense_gather_dinov2_sobel | dense_gather_uniform | selection quality | 0.562 | 0.604 | -0.042 | [-0.152, +0.059] | 44 | 48 |
+| sparse_encode_vjepa_sobel | dense_gather_vjepa_sobel | sparse-encoding loss | 0.646 | 0.604 | +0.042 | [-0.064, +0.156] | 44 | 48 |
+| dense_gather_vjepa_sobel | dense_gather_uniform | selection quality | 0.604 | 0.604 | +0.000 | [-0.106, +0.102] | 44 | 48 |
+
+Budget: K=128 regions/chunk of 8x64 (keep=0.25); attention FLOPs are exact per-frame sum_t (n_t*P)^2 on the qwen3vl_dinov2_25pct foveal ViT (P=16, D=1024, depth=24).
+wrote /home/ubuntu/results/p1_dev48/records.jsonl (672 records) and /home/ubuntu/results/p1_dev48/p1_summary.json
+done in 120.17s
+VERDICT: OK
+
+=== 2. Synthetic S1-S4 Re-Check: E-scene vs Titans E vs E-lite (DINOv2-224 + Qwen3-VL) ===
+====================================================================================================
+PHASE 0 PILOT - analytical FLOP & LLM visual-token parity
+====================================================================================================
+### Phase 0 budget: `qwen3vl_dinov2_224`
+
+Peripheral: DINOv2 ViT-S/14 @224 | Foveal: Qwen3-VL ViT/16 @512 | LLM: Qwen3-4B (Qwen3-VL-4B LLM)  
+4 FPS, 8-frame chunks, R=64, K=108 regions/chunk, per-frame varlen foveal attention, 60s prefill window
+
+| Component | GFLOPs/frame | GFLOPs/s | % of A-strided vision | Detail |
+|---|---:|---:|---:|---|
+| Sobel tripwire | 0.030 | 0.119 | 0.0% | motion-compensated Y-Sobel @ 512px |
+| Peripheral encoder | 12.25 | 48.99 | 7.9% | DINOv2 ViT-S/14 @224, 257 tok/frame |
+| JEPA predictor | 1.26 | 5.02 | 0.8% | 4 factorised blocks, 8x64 tokens, D=384 |
+| Cosine memory (E-lite) | 0.150 | 0.598 | 0.1% | bank 4096 x 256 |
+| Titans memory (E) | 0.141 | 0.562 | 0.1% | MLP 256-512-256 + online update |
+| Peripheral subtotal (E stack) | 13.67 | 54.69 | 8.8% | gate: < 20% of A-strided vision |
+| Packed foveal ViT | 139 | 555 | 89.0% | Qwen3-VL ViT/16 @512, K=108/chunk, per-frame varlen attention |
+| A-strided vision (reference) | 156 | 623 | 100.0% | 0.844 full frames/s at token parity |
+
+**Overhead gate:** peripheral = 8.8% of A-strided vision (< 20%) -> **PASS**  
+**Foveal attention:** per-frame varlen 36.69 vs cross-frame 294 GFLOPs/chunk (0.125x)
+
+| Arm | Vision GFLOPs/s | LLM tok/s | LLM prefill GFLOPs/s | Total GFLOPs/s | Rel. cost | K headroom (varlen / cross-frame) |
+|---|---:|---:|---:|---:|---:|---|
+| A-dense | 2,955 | 1,024 | 18,969 | 21,924 | 8.137 | - |
+| A-strided-hi-res | 623 | 216 | 2,071 | 2,694 | 1.000 | 1.00x / 1.00x |
+| A-strided-hi-fps | 555 | 216 | 2,071 | 2,626 | 0.975 | 1.11x / 0.93x |
+| B | 555 | 216 | 2,071 | 2,626 | 0.975 | 1.11x / 0.93x |
+| D | 609 | 216 | 2,071 | 2,680 | 0.995 | 1.02x / 0.85x |
+| E-lite | 609 | 216 | 2,071 | 2,681 | 0.995 | 1.02x / 0.85x |
+| E | 609 | 216 | 2,071 | 2,681 | 0.995 | 1.02x / 0.85x |
+
+Reference check: ViT-L/14@448 = 722.8 GFLOPs/frame, ViT-S/14@224 = 12.20 GFLOPs/frame, 7B prefill (60s @ 256 tok/s) = 4,117 GFLOPs/s
+
+Generated 12 clips (3/slice x 4 slices, 32 frames @ 512px) in 3.08s
+Device: cuda (bf16 autocast) | peripheral=dinov2_vits14 foveal=qwen3_vl_4b | K=108/chunk of 8 frames (2s) | layout=per-frame varlen
+
+Loading weights:   0%|          | 0/713 [00:00<?, ?it/s]Loading weights: 100%|██████████| 713/713 [00:00<00:00, 10160.94it/s]
+  arm A-strided-hi-res  done in   3.76s (median    16.8 ms/chunk)
+Loading weights:   0%|          | 0/713 [00:00<?, ?it/s]Loading weights: 100%|██████████| 713/713 [00:00<00:00, 10155.04it/s]
+  arm A-strided-hi-fps  done in   1.57s (median    18.2 ms/chunk)
+Loading weights:   0%|          | 0/713 [00:00<?, ?it/s]Loading weights: 100%|██████████| 713/713 [00:00<00:00, 10077.94it/s]
+  arm B                 done in   1.92s (median    21.3 ms/chunk)
+Loading weights:   0%|          | 0/223 [00:00<?, ?it/s]Loading weights: 100%|██████████| 223/223 [00:00<00:00, 9914.35it/s]
+Loading weights:   0%|          | 0/713 [00:00<?, ?it/s]Loading weights: 100%|██████████| 713/713 [00:00<00:00, 10231.09it/s]
+  arm D                 done in   2.47s (median    26.4 ms/chunk)
+Loading weights:   0%|          | 0/223 [00:00<?, ?it/s]Loading weights: 100%|██████████| 223/223 [00:00<00:00, 10051.26it/s]
+Loading weights:   0%|          | 0/713 [00:00<?, ?it/s]Loading weights: 100%|██████████| 713/713 [00:00<00:00, 10334.19it/s]
+  arm E-lite            done in   2.81s (median    34.1 ms/chunk)
+Loading weights:   0%|          | 0/223 [00:00<?, ?it/s]Loading weights: 100%|██████████| 223/223 [00:00<00:00, 9887.52it/s]
+Loading weights:   0%|          | 0/713 [00:00<?, ?it/s]Loading weights: 100%|██████████| 713/713 [00:00<00:00, 14902.84it/s]
+  arm E-scene           done in   2.86s (median    35.3 ms/chunk)
+Loading weights:   0%|          | 0/223 [00:00<?, ?it/s]Loading weights: 100%|██████████| 223/223 [00:00<00:00, 10511.33it/s]
+Loading weights:   0%|          | 0/713 [00:00<?, ?it/s]Loading weights: 100%|██████████| 713/713 [00:00<00:00, 10158.77it/s]
+  arm E                 done in   2.55s (median    32.0 ms/chunk)
+
+Per-arm diagnostics (matched K; Recall@K over GT cells, FP = share of budget on distractor cells,
+wasted = share of regions foveated on familiar-cut frames outside GT):
+
+| Arm | S1 micro Recall@K | S2 foliage Recall@K | S2 foliage FP | S3 cuts Recall@K | S3 wasted familiar-cut | S4 relocated Recall@K | ms / chunk | x real-time |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| A-strided-hi-res |   4.0% |  16.7% |  26.8% |  99.2% | 100.0% |  50.0% |     16.8 |  119.4 |
+| A-strided-hi-fps |  16.0% |   8.3% |  39.7% |  21.7% |  21.9% |  16.7% |     18.2 |  110.1 |
+| B | 100.0% |  75.0% |  78.2% |  40.3% |  82.8% |  50.0% |     21.3 |   93.9 |
+| D |  72.0% | 100.0% |  52.4% |  53.5% | 100.0% |  50.0% |     26.4 |   75.6 |
+| E-lite |  76.0% | 100.0% |  53.2% |  28.4% |   9.9% |  16.7% |     34.1 |   58.6 |
+| E-scene |  76.0% | 100.0% |  53.1% |  32.3% |  11.5% |  50.0% |     35.3 |   56.7 |
+| E |  76.0% | 100.0% |  52.9% |  29.5% |  13.5% |  58.3% |     32.0 |   62.6 |
+
+Median stage wall-clock per chunk:
+
+| Arm | sobel ms | peripheral ms | memory ms | router ms | foveal ms | memory module |
+|---|---:|---:|---:|---:|---:|---|
+| A-strided-hi-res | - | - | - | 0.6 | 16.1 | - |
+| A-strided-hi-fps | - | - | - | 0.5 | 17.6 | - |
+| B | 2.4 | - | - | 0.9 | 17.9 | - |
+| D | 2.5 | 4.2 | - | 1.4 | 18.2 | - |
+| E-lite | 2.5 | 4.3 | 7.3 | 1.7 | 18.2 | CosineNoveltyBank |
+| E-scene | 2.5 | 4.3 | 8.4 | 1.7 | 18.3 | SceneConditionedMemory |
+| E | 2.5 | 4.3 | 5.3 | 1.6 | 18.1 | TitansMACMemory |
+
+====================================================================================================
+PHASE 0 GO / NO-GO
+====================================================================================================
+Gate 1 - compute budget: PASS
+    [x] peripheral overhead 8.8% < 20% of A-strided vision
+    [x] per-frame varlen attention = 0.125x cross-frame (< 0.25x)
+Gate 2 - salient-event routing: FAIL
+    [x] micro_events: E recall 76.0% >= best strided 16.0% + 10%
+    [x] handheld_foliage: E recall 100.0% >= best strided 16.7% + 10%
+    [ ] foliage FP: E 52.9% <= A-strided-hi-fps 39.7%
+Gate 3 - long-term memory: PASS
+    [x] familiar-cut waste: E-lite 9.9% <= 0.75 x D 100.0%
+    [x] familiar-cut waste: E 13.5% <= 0.75 x D 100.0%
+    [x] relocation: E 58.3% >= E-lite 16.7% + 5%
+
+VERDICT: NO-GO
+
+=== 3. Synthetic S1-S4 Re-Check: E-scene vs Titans E vs E-lite (V-JEPA2.1-192 + Qwen3-VL) ===
+====================================================================================================
+PHASE 0 PILOT - analytical FLOP & LLM visual-token parity
+====================================================================================================
+### Phase 0 budget: `qwen3vl_vjepa21_192`
+
+Peripheral: V-JEPA 2.1 ViT-B/16 @192 | Foveal: Qwen3-VL ViT/16 @512 | LLM: Qwen3-4B (Qwen3-VL-4B LLM)  
+4 FPS, 8-frame chunks, R=64, K=108 regions/chunk, per-frame varlen foveal attention, 60s prefill window
+
+| Component | GFLOPs/frame | GFLOPs/s | % of A-strided vision | Detail |
+|---|---:|---:|---:|---|
+| Sobel tripwire | 0.030 | 0.119 | 0.0% | motion-compensated Y-Sobel @ 512px |
+| Peripheral encoder | 13.97 | 55.89 | 9.0% | V-JEPA 2.1 ViT-B/16 @192, joint attention over 576 tok/chunk |
+| JEPA predictor | 1.26 | 5.02 | 0.8% | 4 factorised blocks, 8x64 tokens, D=384 |
+| Cosine memory (E-lite) | 0.150 | 0.598 | 0.1% | bank 4096 x 256 |
+| Titans memory (E) | 0.141 | 0.562 | 0.1% | MLP 256-512-256 + online update |
+| Peripheral subtotal (E stack) | 15.40 | 61.59 | 9.9% | gate: < 20% of A-strided vision |
+| Packed foveal ViT | 139 | 555 | 89.0% | Qwen3-VL ViT/16 @512, K=108/chunk, per-frame varlen attention |
+| A-strided vision (reference) | 156 | 623 | 100.0% | 0.844 full frames/s at token parity |
+
+**Overhead gate:** peripheral = 9.9% of A-strided vision (< 20%) -> **PASS**  
+**Foveal attention:** per-frame varlen 36.69 vs cross-frame 294 GFLOPs/chunk (0.125x)
+
+| Arm | Vision GFLOPs/s | LLM tok/s | LLM prefill GFLOPs/s | Total GFLOPs/s | Rel. cost | K headroom (varlen / cross-frame) |
+|---|---:|---:|---:|---:|---:|---|
+| A-dense | 2,955 | 1,024 | 18,969 | 21,924 | 8.137 | - |
+| A-strided-hi-res | 623 | 216 | 2,071 | 2,694 | 1.000 | 1.00x / 1.00x |
+| A-strided-hi-fps | 555 | 216 | 2,071 | 2,626 | 0.975 | 1.11x / 0.93x |
+| B | 555 | 216 | 2,071 | 2,626 | 0.975 | 1.11x / 0.93x |
+| D | 616 | 216 | 2,071 | 2,687 | 0.997 | 1.01x / 0.84x |
+| E-lite | 616 | 216 | 2,071 | 2,687 | 0.997 | 1.01x / 0.84x |
+| E | 616 | 216 | 2,071 | 2,687 | 0.997 | 1.01x / 0.84x |
+
+Reference check: ViT-L/14@448 = 722.8 GFLOPs/frame, ViT-S/14@224 = 12.20 GFLOPs/frame, 7B prefill (60s @ 256 tok/s) = 4,117 GFLOPs/s
+
+Generated 12 clips (3/slice x 4 slices, 32 frames @ 512px) in 3.04s
+Device: cuda (bf16 autocast) | peripheral=vjepa21_vitb16 foveal=qwen3_vl_4b | K=108/chunk of 8 frames (2s) | layout=per-frame varlen
+
+Loading weights:   0%|          | 0/713 [00:00<?, ?it/s]Loading weights: 100%|██████████| 713/713 [00:00<00:00, 9617.58it/s]
+  arm A-strided-hi-res  done in   3.73s (median    16.7 ms/chunk)
+Loading weights:   0%|          | 0/713 [00:00<?, ?it/s]Loading weights: 100%|██████████| 713/713 [00:00<00:00, 9454.28it/s]
+  arm A-strided-hi-fps  done in   1.59s (median    18.5 ms/chunk)
+Loading weights:   0%|          | 0/713 [00:00<?, ?it/s]Loading weights: 100%|██████████| 713/713 [00:00<00:00, 9721.38it/s]
+  arm B                 done in   1.83s (median    21.5 ms/chunk)
+Loading weights:   0%|          | 0/416 [00:00<?, ?it/s]Loading weights: 100%|██████████| 416/416 [00:00<00:00, 9442.75it/s]
+Loading weights:   0%|          | 0/713 [00:00<?, ?it/s]Loading weights: 100%|██████████| 713/713 [00:00<00:00, 9450.99it/s]
+  arm D                 done in   3.71s (median    48.4 ms/chunk)
+Loading weights:   0%|          | 0/416 [00:00<?, ?it/s]Loading weights: 100%|██████████| 416/416 [00:00<00:00, 9749.29it/s]
+Loading weights:   0%|          | 0/713 [00:00<?, ?it/s]Loading weights: 100%|██████████| 713/713 [00:00<00:00, 9858.90it/s]
+  arm E-lite            done in   4.11s (median    56.9 ms/chunk)
+Loading weights:   0%|          | 0/416 [00:00<?, ?it/s]Loading weights: 100%|██████████| 416/416 [00:00<00:00, 9623.62it/s]
+Loading weights:   0%|          | 0/713 [00:00<?, ?it/s]Loading weights: 100%|██████████| 713/713 [00:00<00:00, 9953.50it/s]
+  arm E-scene           done in   4.09s (median    57.3 ms/chunk)
+Loading weights:   0%|          | 0/416 [00:00<?, ?it/s]Loading weights: 100%|██████████| 416/416 [00:00<00:00, 9928.19it/s]
+Loading weights:   0%|          | 0/713 [00:00<?, ?it/s]Loading weights: 100%|██████████| 713/713 [00:00<00:00, 9768.98it/s]
+  arm E                 done in   3.88s (median    54.2 ms/chunk)
+
+Per-arm diagnostics (matched K; Recall@K over GT cells, FP = share of budget on distractor cells,
+wasted = share of regions foveated on familiar-cut frames outside GT):
+
+| Arm | S1 micro Recall@K | S2 foliage Recall@K | S2 foliage FP | S3 cuts Recall@K | S3 wasted familiar-cut | S4 relocated Recall@K | ms / chunk | x real-time |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| A-strided-hi-res |   4.0% |  16.7% |  26.8% |  99.2% | 100.0% |  50.0% |     16.7 |  119.6 |
+| A-strided-hi-fps |  16.0% |   8.3% |  39.7% |  21.7% |  21.9% |  16.7% |     18.5 |  108.3 |
+| B | 100.0% |  75.0% |  78.2% |  40.3% |  82.8% |  50.0% |     21.5 |   92.8 |
+| D |  76.0% |  58.3% |  32.7% |  53.5% | 100.0% |  50.0% |     48.4 |   41.3 |
+| E-lite |  84.0% |  91.7% |  26.2% |  36.4% |   6.2% |   8.3% |     56.9 |   35.1 |
+| E-scene |  84.0% |  91.7% |  26.2% |  36.4% |   6.2% |   8.3% |     57.3 |   34.9 |
+| E |  84.0% |  91.7% |  27.4% |  27.4% |   6.8% |  16.7% |     54.2 |   36.9 |
+
+Median stage wall-clock per chunk:
+
+| Arm | sobel ms | peripheral ms | memory ms | router ms | foveal ms | memory module |
+|---|---:|---:|---:|---:|---:|---|
+| A-strided-hi-res | - | - | - | 0.6 | 16.0 | - |
+| A-strided-hi-fps | - | - | - | 0.5 | 17.8 | - |
+| B | 2.4 | - | - | 0.9 | 18.2 | - |
+| D | 2.6 | 25.3 | - | 1.5 | 18.9 | - |
+| E-lite | 2.6 | 25.7 | 7.5 | 1.7 | 19.1 | CosineNoveltyBank |
+| E-scene | 2.6 | 25.3 | 8.5 | 1.7 | 19.3 | SceneConditionedMemory |
+| E | 2.6 | 25.2 | 5.4 | 1.7 | 19.3 | TitansMACMemory |
+
+====================================================================================================
+PHASE 0 GO / NO-GO
+====================================================================================================
+Gate 1 - compute budget: PASS
+    [x] peripheral overhead 9.9% < 20% of A-strided vision
+    [x] per-frame varlen attention = 0.125x cross-frame (< 0.25x)
+Gate 2 - salient-event routing: PASS
+    [x] micro_events: E recall 84.0% >= best strided 16.0% + 10%
+    [x] handheld_foliage: E recall 91.7% >= best strided 16.7% + 10%
+    [x] foliage FP: E 27.4% <= A-strided-hi-fps 39.7%
+Gate 3 - long-term memory: PASS
+    [x] familiar-cut waste: E-lite 6.2% <= 0.75 x D 100.0%
+    [x] familiar-cut waste: E 6.8% <= 0.75 x D 100.0%
+    [x] relocation: E 16.7% >= E-lite 8.3% + 5%
+
+VERDICT: GO
+
+=== 4. Real-Video Taylor Intervention Validation (12 MME-VideoOCR dev clips, M-RoPE + DeepStack) ===
+Loading weights:   0%|          | 0/713 [00:00<?, ?it/s]Loading weights: 100%|██████████| 713/713 [00:00<00:00, 9796.95it/s]
+Loading weights:   0%|          | 0/223 [00:00<?, ?it/s]Loading weights: 100%|██████████| 223/223 [00:00<00:00, 10283.77it/s]
+Fitted projector on 8 clips in 12.6s: loss 1.3643 -> 0.2942
+  [ 1/12] mme_videoocr:329 (color_recognition): sp_tay=+0.074 sp_tok=-0.044 sp_res=-0.076 sp_sob=+0.204 lift=0.00x gate=FAIL
+  [ 2/12] mme_videoocr:332 (color_recognition): sp_tay=+0.533 sp_tok=+0.401 sp_res=-0.204 sp_sob=+0.607 lift=infx gate=PASS
+  [ 3/12] mme_videoocr:337 (color_recognition): sp_tay=+0.066 sp_tok=+0.077 sp_res=-0.024 sp_sob=+0.099 lift=1.08x gate=FAIL
+  [ 4/12] mme_videoocr:338 (color_recognition): sp_tay=+0.123 sp_tok=-0.562 sp_res=+0.368 sp_sob=-0.018 lift=infx gate=FAIL
+  [ 5/12] mme_videoocr:342 (color_recognition): sp_tay=-0.204 sp_tok=+0.159 sp_res=-0.442 sp_sob=+0.201 lift=1.00x gate=FAIL
+  [ 6/12] mme_videoocr:344 (color_recognition): sp_tay=+0.209 sp_tok=+0.328 sp_res=-0.629 sp_sob=+0.645 lift=0.96x gate=FAIL
+  [ 7/12] mme_videoocr:354 (color_recognition): sp_tay=+0.399 sp_tok=+0.447 sp_res=-0.126 sp_sob=-0.146 lift=4.80x gate=PASS
+  [ 8/12] mme_videoocr:356 (color_recognition): sp_tay=-0.020 sp_tok=+0.048 sp_res=-0.581 sp_sob=-0.476 lift=15130.49x gate=FAIL
+  [ 9/12] mme_videoocr:364 (color_recognition): sp_tay=-0.017 sp_tok=-0.114 sp_res=+0.035 sp_sob=+0.314 lift=0.00x gate=FAIL
+  [10/12] mme_videoocr:783 (color_recognition): sp_tay=+0.275 sp_tok=+0.184 sp_res=-0.284 sp_sob=+0.242 lift=1.18x gate=FAIL
+  [11/12] mme_videoocr:785 (color_recognition): sp_tay=-0.081 sp_tok=-0.032 sp_res=-0.233 sp_sob=-0.220 lift=0.00x gate=FAIL
+  [12/12] mme_videoocr:786 (color_recognition): sp_tay=-0.021 sp_tok=+0.068 sp_res=+0.000 sp_sob=+0.222 lift=infx gate=FAIL
+AGGREGATE TAYLOR INTERVENTION: {
+  "n_clips": 12,
+  "mean_spearman_taylor": 0.11115398298552571,
+  "median_spearman_taylor": 0.06983072185035613,
+  "mean_spearman_taylor_token_clamp": 0.07997422639252873,
+  "mean_spearman_residual": -0.18297722563529673,
+  "mean_spearman_sobel": 0.13939099412896794,
+  "mean_taylor_minus_residual": 0.2941312086208225,
+  "median_top_quartile_lift": 1.128384483888934,
+  "pass_rate": 0.16666666666666666
+}

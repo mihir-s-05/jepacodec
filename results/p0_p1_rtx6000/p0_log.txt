@@ -1,0 +1,111 @@
+Duration: 3m7s
+Command exited with code 1.
+
+Command output:
+Warning: Permanently added '213.239.185.31' (ED25519) to the list of known hosts.
+tee: /home/ubuntu/results/p0_log.txt: No such file or directory
+=== 0. Install PyAV & verify decode tests ===
+pyav: 19.1.0 torch: 2.11.0+cu128 transformers: 5.27.1 cuda: True
+..                                                                       [100%]
+=============================== warnings summary ===============================
+tests/test_real_eval_and_accounting.py::test_decode_video_frames_pyav
+  /home/ubuntu/jepacodec/tests/test_real_eval_and_accounting.py:274: DeprecationWarning: VideoStream.width is deprecated; use VideoStream.cctx.width instead
+    stream.width, stream.height, stream.pix_fmt = 64, 48, "yuv420p"
+
+tests/test_real_eval_and_accounting.py::test_decode_video_frames_pyav
+  /home/ubuntu/jepacodec/tests/test_real_eval_and_accounting.py:274: DeprecationWarning: VideoStream.height is deprecated; use VideoStream.cctx.height instead
+    stream.width, stream.height, stream.pix_fmt = 64, 48, "yuv420p"
+
+tests/test_real_eval_and_accounting.py::test_decode_video_frames_pyav
+  /home/ubuntu/jepacodec/tests/test_real_eval_and_accounting.py:274: DeprecationWarning: VideoStream.pix_fmt is deprecated; use VideoStream.cctx.pix_fmt instead
+    stream.width, stream.height, stream.pix_fmt = 64, 48, "yuv420p"
+
+tests/test_real_eval_and_accounting.py::test_manifest_driven_p1_with_real_video_files
+tests/test_real_eval_and_accounting.py::test_manifest_driven_p1_with_real_video_files
+  /home/ubuntu/jepacodec/tests/test_real_eval_and_accounting.py:440: DeprecationWarning: VideoStream.width is deprecated; use VideoStream.cctx.width instead
+    stream.width, stream.height, stream.pix_fmt = 96, 64, "yuv420p"
+
+tests/test_real_eval_and_accounting.py::test_manifest_driven_p1_with_real_video_files
+tests/test_real_eval_and_accounting.py::test_manifest_driven_p1_with_real_video_files
+  /home/ubuntu/jepacodec/tests/test_real_eval_and_accounting.py:440: DeprecationWarning: VideoStream.height is deprecated; use VideoStream.cctx.height instead
+    stream.width, stream.height, stream.pix_fmt = 96, 64, "yuv420p"
+
+tests/test_real_eval_and_accounting.py::test_manifest_driven_p1_with_real_video_files
+tests/test_real_eval_and_accounting.py::test_manifest_driven_p1_with_real_video_files
+  /home/ubuntu/jepacodec/tests/test_real_eval_and_accounting.py:440: DeprecationWarning: VideoStream.pix_fmt is deprecated; use VideoStream.cctx.pix_fmt instead
+    stream.width, stream.height, stream.pix_fmt = 96, 64, "yuv420p"
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+2 passed, 14 deselected, 9 warnings in 1.16s
+
+=== 1. P0 OneVision-Encoder-Large 448px (ordering fix + rich diagnostics) ===
+Loading weights:   0%|          | 0/399 [00:00<?, ?it/s]Loading weights:   9%|▉         | 36/399 [00:00<00:01, 236.57it/s]Loading weights:  15%|█▌        | 60/399 [00:01<00:07, 47.30it/s] Loading weights:  19%|█▉        | 77/399 [00:01<00:05, 59.64it/s]Loading weights:  22%|██▏       | 89/399 [00:01<00:06, 47.74it/s]Loading weights:  25%|██▍       | 98/399 [00:01<00:06, 43.93it/s]Loading weights:  26%|██▋       | 105/399 [00:02<00:06, 45.29it/s]Loading weights:  28%|██▊       | 113/399 [00:02<00:05, 48.15it/s]Loading weights:  30%|███       | 120/399 [00:02<00:06, 40.33it/s]Loading weights:  31%|███▏      | 125/399 [00:02<00:06, 39.80it/s]Loading weights:  33%|███▎      | 131/399 [00:02<00:06, 40.96it/s]Loading weights:  34%|███▍      | 136/399 [00:02<00:06, 42.18it/s]Loading weights:  35%|███▌      | 141/399 [00:02<00:06, 38.70it/s]Loading weights:  37%|███▋      | 146/399 [00:03<00:06, 38.35it/s]Loading weights:  38%|███▊      | 151/399 [00:03<00:06, 36.80it/s]Loading weights:  41%|████      | 162/399 [00:03<00:04, 47.75it/s]Loading weights:  42%|████▏     | 167/399 [00:03<00:05, 44.81it/s]Loading weights:  43%|████▎     | 172/399 [00:03<00:05, 40.51it/s]Loading weights:  44%|████▍     | 177/399 [00:03<00:05, 39.75it/s]Loading weights:  46%|████▌     | 182/399 [00:03<00:05, 38.87it/s]Loading weights:  47%|████▋     | 186/399 [00:04<00:05, 36.38it/s]Loading weights:  49%|████▊     | 194/399 [00:04<00:06, 33.41it/s]Loading weights:  51%|█████     | 202/399 [00:04<00:08, 23.04it/s]Loading weights:  56%|█████▌    | 222/399 [00:05<00:04, 37.87it/s]Loading weights:  58%|█████▊    | 232/399 [00:05<00:03, 44.20it/s]Loading weights:  60%|██████    | 240/399 [00:05<00:03, 47.23it/s]Loading weights:  62%|██████▏   | 246/399 [00:05<00:03, 46.69it/s]Loading weights:  63%|██████▎   | 252/399 [00:05<00:04, 31.38it/s]Loading weights:  67%|██████▋   | 266/399 [00:06<00:02, 45.13it/s]Loading weights:  68%|██████▊   | 272/399 [00:06<00:02, 44.90it/s]Loading weights:  70%|██████▉   | 278/399 [00:06<00:03, 36.56it/s]Loading weights:  72%|███████▏  | 289/399 [00:06<00:02, 46.29it/s]Loading weights:  74%|███████▍  | 295/399 [00:06<00:02, 37.25it/s]Loading weights:  76%|███████▌  | 304/399 [00:07<00:02, 43.53it/s]Loading weights:  78%|███████▊  | 310/399 [00:07<00:02, 30.03it/s]Loading weights:  82%|████████▏ | 327/399 [00:07<00:01, 47.93it/s]Loading weights:  84%|████████▎ | 334/399 [00:07<00:01, 40.45it/s]Loading weights:  87%|████████▋ | 348/399 [00:08<00:01, 44.40it/s]Loading weights:  89%|████████▊ | 354/399 [00:08<00:01, 44.49it/s]Loading weights:  90%|█████████ | 360/399 [00:08<00:00, 44.60it/s]Loading weights:  91%|█████████▏| 365/399 [00:08<00:00, 42.60it/s]Loading weights:  94%|█████████▎| 374/399 [00:08<00:00, 49.18it/s]Loading weights:  95%|█████████▌| 380/399 [00:08<00:00, 48.01it/s]Loading weights:  97%|█████████▋| 386/399 [00:08<00:00, 46.97it/s]Loading weights: 100%|██████████| 399/399 [00:08<00:00, 44.81it/s]
+[transformers] `use_return_dict` is deprecated! Use `return_dict` instead!
+Sparse foveal ViT retention check
+backbone=onevision_large | 448px, 14px patches, 8x8 regions (16 patches -> 4 tokens/region) | T=8 (512 regions) | per-frame varlen attention (mask) | device=cuda | 18.62s
+
+| keep ratio | K regions | region cos (mean) | region cos (min) | patch cos (mean) | region cos centered | patch cos centered | region rel-L2 | patch rel-L2 | region norm ratio | patch top-1 retrieval |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1.00 | 512 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 0.0000 | 1.0000 | 1.0000 |
+| 0.998 | 511 | 0.9993 | 0.9314 | 0.9980 | 0.9971 | 0.9960 | 0.0293 | 0.0388 | 1.0009 | 0.9883 |
+| 0.50 | 256 | 0.9801 | 0.6138 | 0.9576 | 0.9357 | 0.9218 | 0.1797 | 0.2320 | 0.9963 | 0.7822 |
+| 0.25 | 128 | 0.9604 | 0.7879 | 0.9097 | 0.8501 | 0.8330 | 0.2745 | 0.3719 | 1.0130 | 0.5664 |
+| 0.21 | 108 | 0.9531 | 0.5144 | 0.9011 | 0.8418 | 0.8211 | 0.2940 | 0.3854 | 0.9937 | 0.5463 |
+
+- region cosine at keep=0.21: 0.9531 (PASS >= 0.9, WARN >= 0.8)
+VERDICT: PASS
+
+=== 2. P0 Qwen3-VL-4B 512px image mode (rich diagnostics + DeepStack) ===
+Loading weights:   0%|          | 0/713 [00:00<?, ?it/s]Loading weights:   4%|▎         | 25/713 [00:01<00:31, 21.60it/s]Loading weights:   4%|▍         | 30/713 [00:01<00:36, 18.52it/s]Loading weights:   4%|▍         | 32/713 [00:02<00:54, 12.42it/s]Loading weights:   5%|▍         | 34/713 [00:02<01:05, 10.43it/s]Loading weights:   5%|▌         | 38/713 [00:02<00:58, 11.57it/s]Loading weights:   6%|▌         | 40/713 [00:03<01:07,  9.99it/s]Loading weights:   6%|▌         | 41/713 [00:03<01:53,  5.92it/s]Loading weights:   7%|▋         | 48/713 [00:04<01:06, 10.02it/s]Loading weights:   7%|▋         | 50/713 [00:04<01:30,  7.29it/s]Loading weights:   8%|▊         | 54/713 [00:05<02:07,  5.18it/s]Loading weights:   9%|▉         | 64/713 [00:06<01:20,  8.11it/s]Loading weights:   9%|▉         | 66/713 [00:07<01:32,  7.01it/s]Loading weights:   9%|▉         | 67/713 [00:07<02:03,  5.22it/s]Loading weights:  12%|█▏        | 82/713 [00:08<00:48, 12.92it/s]Loading weights:  12%|█▏        | 85/713 [00:08<00:53, 11.71it/s]Loading weights:  12%|█▏        | 88/713 [00:09<01:14,  8.43it/s]Loading weights:  13%|█▎        | 93/713 [00:09<01:11,  8.66it/s]Loading weights:  13%|█▎        | 95/713 [00:10<01:26,  7.12it/s]Loading weights:  14%|█▍        | 100/713 [00:10<01:07,  9.06it/s]Loading weights:  15%|█▍        | 104/713 [00:11<01:15,  8.03it/s]Loading weights:  15%|█▍        | 106/713 [00:11<01:17,  7.88it/s]Loading weights:  15%|█▌        | 108/713 [00:11<01:18,  7.73it/s]Loading weights:  16%|█▌        | 114/713 [00:12<01:08,  8.73it/s]Loading weights:  17%|█▋        | 120/713 [00:13<01:10,  8.47it/s]Loading weights:  18%|█▊        | 127/713 [00:14<01:33,  6.24it/s]Loading weights:  19%|█▉        | 137/713 [00:15<01:11,  8.04it/s]Loading weights:  20%|█▉        | 141/713 [00:16<01:21,  7.00it/s]Loading weights:  21%|██        | 150/713 [00:17<01:04,  8.79it/s]Loading weights:  21%|██        | 151/713 [00:17<01:04,  8.68it/s]Loading weights:  22%|██▏       | 156/713 [00:17<01:06,  8.33it/s]Loading weights:  22%|██▏       | 157/713 [00:18<01:13,  7.59it/s]Loading weights:  23%|██▎       | 164/713 [00:18<00:49, 11.09it/s]Loading weights:  23%|██▎       | 166/713 [00:19<01:12,  7.59it/s]Loading weights:  25%|██▍       | 175/713 [00:19<00:46, 11.66it/s]Loading weights:  25%|██▍       | 177/713 [00:20<01:18,  6.83it/s]Loading weights:  25%|██▌       | 181/713 [00:21<01:25,  6.24it/s]Loading weights:  26%|██▋       | 188/713 [00:22<01:13,  7.14it/s]Loading weights:  27%|██▋       | 191/713 [00:22<01:08,  7.67it/s]Loading weights:  27%|██▋       | 192/713 [00:22<01:15,  6.90it/s]Loading weights:  29%|██▊       | 204/713 [00:23<00:43, 11.80it/s]Loading weights:  29%|██▉       | 208/713 [00:23<00:54,  9.21it/s]Loading weights:  30%|██▉       | 213/713 [00:24<00:45, 10.88it/s]Loading weights:  30%|███       | 215/713 [00:24<00:48, 10.35it/s]Loading weights:  31%|███       | 220/713 [00:24<00:40, 12.09it/s]Loading weights:  31%|███       | 222/713 [00:24<00:44, 11.15it/s]Loading weights:  32%|███▏      | 227/713 [00:26<01:08,  7.14it/s]Loading weights:  33%|███▎      | 233/713 [00:26<01:05,  7.28it/s]Loading weights:  33%|███▎      | 237/713 [00:27<01:04,  7.33it/s]Loading weights:  34%|███▍      | 243/713 [00:27<00:48,  9.72it/s]Loading weights:  35%|███▍      | 247/713 [00:28<00:51,  9.03it/s]Loading weights:  35%|███▌      | 252/713 [00:28<00:42, 10.80it/s]Loading weights:  36%|███▌      | 254/713 [00:28<00:41, 11.15it/s]Loading weights:  36%|███▌      | 258/713 [00:29<01:09,  6.56it/s]Loading weights:  36%|███▋      | 260/713 [00:30<01:07,  6.70it/s]Loading weights:  38%|███▊      | 268/713 [00:31<01:25,  5.22it/s]Loading weights:  40%|███▉      | 285/713 [00:32<00:44,  9.60it/s]Loading weights:  41%|████      | 289/713 [00:33<00:51,  8.31it/s]Loading weights:  42%|████▏     | 296/713 [00:34<00:49,  8.43it/s]Loading weights:  42%|████▏     | 298/713 [00:34<00:49,  8.32it/s]Loading weights:  43%|████▎     | 304/713 [00:34<00:39, 10.39it/s]Loading weights:  43%|████▎     | 306/713 [00:35<00:48,  8.44it/s]Loading weights:  43%|████▎     | 309/713 [00:35<00:45,  8.93it/s]Loading weights:  44%|████▍     | 314/713 [00:36<00:57,  6.93it/s]Loading weights:  45%|████▍     | 320/713 [00:37<00:43,  9.11it/s]Loading weights:  46%|████▌     | 327/713 [00:37<00:37, 10.33it/s]Loading weights:  46%|████▌     | 329/713 [00:38<00:59,  6.42it/s]Loading weights:  48%|████▊     | 340/713 [00:39<00:37,  9.94it/s]Loading weights:  48%|████▊     | 342/713 [00:40<01:06,  5.56it/s]Loading weights:  48%|████▊     | 343/713 [00:41<01:10,  5.23it/s]Loading weights:  50%|█████     | 357/713 [00:41<00:34, 10.19it/s]Loading weights:  51%|█████     | 362/713 [00:41<00:29, 11.92it/s]Loading weights:  51%|█████     | 364/713 [00:42<00:36,  9.50it/s]Loading weights:  52%|█████▏    | 368/713 [00:42<00:34, 10.03it/s]Loading weights:  52%|█████▏    | 371/713 [00:42<00:33, 10.13it/s]Loading weights:  52%|█████▏    | 373/713 [00:43<00:33, 10.26it/s]Loading weights:  53%|█████▎    | 375/713 [00:43<00:46,  7.21it/s]Loading weights:  53%|█████▎    | 380/713 [00:44<00:41,  7.96it/s]Loading weights:  54%|█████▍    | 385/713 [00:44<00:36,  8.90it/s]Loading weights:  54%|█████▍    | 387/713 [00:45<00:46,  6.96it/s]Loading weights:  55%|█████▍    | 390/713 [00:45<00:41,  7.85it/s]Loading weights:  56%|█████▌    | 399/713 [00:45<00:21, 14.78it/s]Loading weights:  56%|█████▋    | 402/713 [00:46<00:25, 12.36it/s]Loading weights:  58%|█████▊    | 413/713 [00:46<00:21, 14.24it/s]Loading weights:  60%|██████    | 429/713 [00:47<00:13, 21.43it/s]Loading weights:  61%|██████    | 432/713 [00:47<00:17, 15.90it/s]Loading weights:  62%|██████▏   | 443/713 [00:48<00:14, 18.79it/s]Loading weights:  65%|██████▍   | 461/713 [00:48<00:08, 28.64it/s]Loading weights:  65%|██████▌   | 467/713 [00:48<00:08, 30.67it/s]Loading weights:  66%|██████▋   | 473/713 [00:48<00:08, 28.59it/s]Loading weights:  68%|██████▊   | 484/713 [00:49<00:07, 31.84it/s]Loading weights:  69%|██████▊   | 489/713 [00:49<00:09, 24.77it/s]Loading weights:  69%|██████▉   | 492/713 [00:49<00:11, 18.79it/s]Loading weights:  69%|██████▉   | 495/713 [00:49<00:11, 19.07it/s]Loading weights:  70%|██████▉   | 498/713 [00:50<00:10, 19.68it/s]Loading weights:  71%|███████▏  | 509/713 [00:50<00:07, 26.90it/s]Loading weights:  74%|███████▎  | 525/713 [00:50<00:05, 37.02it/s]Loading weights:  75%|███████▍  | 533/713 [00:50<00:04, 41.74it/s]Loading weights:  76%|███████▌  | 543/713 [00:51<00:04, 34.30it/s]Loading weights:  78%|███████▊  | 555/713 [00:51<00:06, 25.72it/s]Loading weights:  80%|████████  | 573/713 [00:51<00:03, 39.92it/s]Loading weights:  81%|████████▏ | 580/713 [00:52<00:03, 35.93it/s]Loading weights:  82%|████████▏ | 586/713 [00:52<00:04, 28.36it/s]Loading weights:  84%|████████▎ | 597/713 [00:52<00:03, 36.53it/s]Loading weights:  85%|████████▍ | 605/713 [00:53<00:03, 30.08it/s]Loading weights:  86%|████████▌ | 611/713 [00:53<00:04, 24.75it/s]Loading weights:  88%|████████▊ | 625/713 [00:53<00:02, 36.27it/s]Loading weights:  88%|████████▊ | 631/713 [00:53<00:02, 37.64it/s]Loading weights:  89%|████████▉ | 637/713 [00:53<00:01, 39.03it/s]Loading weights:  90%|█████████ | 642/713 [00:54<00:01, 38.95it/s]Loading weights:  91%|█████████ | 650/713 [00:54<00:01, 35.26it/s]Loading weights:  92%|█████████▏| 659/713 [00:54<00:01, 34.74it/s]Loading weights:  93%|█████████▎| 663/713 [00:54<00:01, 27.93it/s]Loading weights:  95%|█████████▍| 675/713 [00:55<00:00, 40.42it/s]Loading weights:  96%|█████████▌| 681/713 [00:55<00:00, 37.18it/s]Loading weights:  96%|█████████▋| 687/713 [00:55<00:01, 19.56it/s]Loading weights:  97%|█████████▋| 695/713 [00:56<00:00, 19.74it/s]Loading weights:  98%|█████████▊| 698/713 [00:57<00:01, 13.12it/s]Loading weights:  99%|█████████▉| 706/713 [00:57<00:00, 18.42it/s]Loading weights: 100%|██████████| 713/713 [00:57<00:00, 12.47it/s]
+Sparse foveal ViT retention check
+backbone=qwen3_vl_4b | 512px, 16px patches, 8x8 regions (16 patches -> 4 tokens/region) | T=8 (512 regions) | per-frame varlen attention (mask) | device=cuda | 65.60s
+
+| keep ratio | K regions | region cos (mean) | region cos (min) | patch cos (mean) | region cos centered | patch cos centered | region rel-L2 | patch rel-L2 | region norm ratio | patch top-1 retrieval |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1.00 | 512 | 0.9992 | 0.9014 | 0.9999 | 0.9989 | 0.9930 | 0.0336 | 0.0276 | 1.0006 | 0.9944 |
+| 0.998 | 511 | 0.9977 | 0.5941 | 0.9996 | 0.9968 | 0.9845 | 0.0468 | 0.0386 | 1.0046 | 0.9851 |
+| 0.50 | 256 | 0.7770 | 0.1110 | 0.9676 | 0.6598 | 0.4904 | 0.7896 | 0.8271 | 1.1261 | 0.2671 |
+| 0.25 | 128 | 0.6773 | 0.1501 | 0.9562 | 0.4950 | 0.3593 | 1.0334 | 0.9947 | 1.2334 | 0.1162 |
+| 0.21 | 108 | 0.6237 | 0.1801 | 0.9524 | 0.4127 | 0.2829 | 1.0929 | 1.1517 | 1.2182 | 0.0816 |
+
+DeepStack cosine: keep=1.00: 0.9995, keep=0.998: 0.9984, keep=0.50: 0.8489, keep=0.25: 0.7364, keep=0.21: 0.6858
+
+- region cosine at keep=0.21: 0.6237 (PASS >= 0.9, WARN >= 0.8)
+VERDICT: FAIL
+
+=== 3. P0 Qwen3-VL-4B 512px native video mode (tps=2) ===
+Loading weights:   0%|          | 0/713 [00:00<?, ?it/s]Loading weights: 100%|██████████| 713/713 [00:00<00:00, 9806.68it/s]
+Sparse foveal ViT retention check
+backbone=qwen3_vl_4b | 512px, 16px patches, 8x8 regions (16 patches -> 4 tokens/region) | T=4 (256 regions) | per-frame varlen attention (mask) | native video | device=cuda | 2.90s
+
+| keep ratio | K regions | region cos (mean) | region cos (min) | patch cos (mean) | region cos centered | patch cos centered | region rel-L2 | patch rel-L2 | region norm ratio | patch top-1 retrieval |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1.00 | 256 | 0.9992 | 0.9139 | 0.9999 | 0.9989 | 0.9937 | 0.0328 | 0.0271 | 1.0012 | 0.9937 |
+| 0.998 | 255 | 0.9961 | 0.6787 | 0.9995 | 0.9943 | 0.9800 | 0.0583 | 0.0478 | 1.0013 | 0.9782 |
+| 0.50 | 128 | 0.7632 | 0.1796 | 0.9693 | 0.6331 | 0.4728 | 0.8283 | 0.8127 | 1.1509 | 0.2437 |
+| 0.25 | 64 | 0.6571 | 0.1330 | 0.9569 | 0.4615 | 0.3119 | 1.0555 | 0.9865 | 1.2301 | 0.1133 |
+| 0.21 | 54 | 0.6404 | 0.1861 | 0.9580 | 0.4448 | 0.3177 | 1.0019 | 1.0043 | 1.0992 | 0.0926 |
+
+DeepStack cosine: keep=1.00: 0.9996, keep=0.998: 0.9978, keep=0.50: 0.8438, keep=0.25: 0.7161, keep=0.21: 0.6996
+
+- region cosine at keep=0.21: 0.6404 (PASS >= 0.9, WARN >= 0.8)
+VERDICT: FAIL
+
+=== 4. P0 Qwen3-VL-4B End-to-End Parity (tokens + DeepStack + M-RoPE + MCQ top-answer) ===
+Loading weights:   0%|          | 0/713 [00:00<?, ?it/s]Loading weights: 100%|██████████| 713/713 [00:00<00:00, 9439.53it/s]
+backend=qwen3vl device=cuda examples=4 source=synthetic frames=8@512px
+### P0 full-keep parity (sparse-encode @ keep=1.0 vs native dense)
+examples=4  cos_mean=0.999269  cos_min=0.755368  top-answer agreement=1.000
+PARITY: PASS (gate cos > 0.999, 100% agreement)
+
+### P0 dense retention (sparse vs dense features of kept regions)
+| keep | K | region cos | region cos min | patch cos |
+|---:|---:|---:|---:|---:|
+| 1.0 | 512 | 0.9993 | 0.8512 | 0.9999 |
+| 0.998 | 511 | 0.9979 | 0.8034 | 0.9996 |
+| 0.5 | 256 | 0.7508 | 0.0813 | 0.9668 |
+| 0.25 | 128 | 0.6679 | 0.1440 | 0.9559 |
+| 0.21 | 108 | 0.6199 | 0.0951 | 0.9506 |
+
+done in 84.09s
+VERDICT: OK

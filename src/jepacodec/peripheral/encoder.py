@@ -21,7 +21,12 @@ Backbones
     of macro-regions x 2x2 sub-patches.
 ``"vjepa21_vitb16"``
     Lazy HF/torch loader for a V-JEPA 2.x ViT-B/16 video encoder (tubelet = 2).
-    Temporal tokens (T/2) are linearly interpolated back to T frames.
+    Temporal tokens (T/2) are linearly interpolated back to T frames for
+    ``region_latents`` / ``subpatch_latents``; the native tubelet-level region
+    latents are kept in ``PeripheralOutput.tubelet_latents`` (with
+    ``temporal_stride`` = tubelet size). Temporal surprise must be computed on those
+    (:func:`compute_native_temporal_surprise`): adjacent-frame cosine change on the
+    interpolated latents aliases (even/odd frame boundaries get unequal step sizes).
 
 For every HF backbone the input resolution honours ``grid.peripheral_size``
 (snapped to the nearest positive multiple of the backbone patch size); when the
@@ -88,6 +93,88 @@ def seeded_semi_orthogonal_linear(in_features: int, out_features: int, seed: int
 class PeripheralOutput:
     region_latents: Tensor  # [B, T, R, D]
     subpatch_latents: Tensor  # [B, T, R, 4, D]
+    # [B, T_g, R, D] native tubelet-level region latents before temporal interpolation
+    # (video backbones only; ``None`` for image backbones / the stub).
+    tubelet_latents: Tensor | None = None
+    # Frames per native temporal token (V-JEPA 2.1: tubelet size 2; image backbones: 1).
+    temporal_stride: int = 1
+
+
+def _cosine_change(z: Tensor, t_dim: int) -> Tensor:
+    """``d[0] = 0``, ``d[g] = 1 - cos(z[g], z[g-1])`` along ``t_dim`` (feature dim last)."""
+    zf = z.float()
+    n = zf.shape[t_dim]
+    d = torch.zeros(zf.shape[:-1], dtype=zf.dtype, device=zf.device)
+    if n > 1:
+        cur = zf.narrow(t_dim, 1, n - 1)
+        prev = zf.narrow(t_dim, 0, n - 1)
+        d.narrow(t_dim, 1, n - 1).copy_(1.0 - F.cosine_similarity(cur, prev, dim=-1, eps=1e-8))
+    return d
+
+
+def compute_native_temporal_surprise(
+    out: "PeripheralOutput | Tensor",
+    temporal_stride: int = 1,
+    num_frames: int | None = None,
+    mode: str = "pair_shared",
+) -> Tensor:
+    """Adjacent-step cosine surprise computed at the backbone's *native* temporal resolution.
+
+    Args:
+        out: a :class:`PeripheralOutput` (uses ``tubelet_latents`` + ``temporal_stride`` when
+            present, else ``region_latents`` with stride 1), or a raw latent tensor ``z`` of
+            shape ``[B, T_g, R, D]`` or ``[T_g, R, D]`` (then ``temporal_stride`` applies).
+        temporal_stride: frames per native temporal token for a raw tensor input.
+        num_frames: output frame count when ``temporal_stride > 1``
+            (default ``T_g * temporal_stride``; for a ``PeripheralOutput`` the default is the
+            frame count of ``region_latents``).
+        mode: how a stride > 1 is expanded back to frames.
+            ``"pair_shared"`` repeats each tubelet's scalar over its ``temporal_stride`` frames
+            (group 0 is all zeros); ``"linear"`` linearly interpolates the scalar
+            (``align_corners=False``) and sets frame 0 to ``0``.
+
+    Returns:
+        ``[B, T, R]`` (or ``[T, R]`` matching an unbatched input) float surprise, where
+        ``d[0] = 0`` and ``d[g] = 1 - cos(z[g], z[g-1])``.
+    """
+    if mode not in ("pair_shared", "linear"):
+        raise ValueError(f"mode must be 'pair_shared' or 'linear', got {mode!r}")
+    if isinstance(out, PeripheralOutput):
+        if out.tubelet_latents is not None:
+            z, stride = out.tubelet_latents, int(out.temporal_stride)
+        else:
+            z, stride = out.region_latents, 1
+        if num_frames is None and stride > 1:
+            num_frames = int(out.region_latents.shape[-3])
+    else:
+        z, stride = out, int(temporal_stride)
+    if z.dim() not in (3, 4):
+        raise ValueError(f"latents must be [B, T_g, R, D] or [T_g, R, D], got {tuple(z.shape)}")
+    if stride < 1:
+        raise ValueError(f"temporal_stride must be >= 1, got {stride}")
+    t_dim = z.dim() - 3
+    d = _cosine_change(z, t_dim)  # [B, T_g, R] or [T_g, R]
+    if stride == 1:
+        if num_frames is not None and num_frames != d.shape[t_dim]:
+            raise ValueError(f"num_frames={num_frames} != T={d.shape[t_dim]} at temporal_stride=1")
+        return d
+    tg = d.shape[t_dim]
+    n = int(num_frames) if num_frames is not None else tg * stride
+    if n < 1:
+        raise ValueError("num_frames must be >= 1")
+    if mode == "pair_shared":
+        rep = d.repeat_interleave(stride, dim=t_dim)
+        if n > rep.shape[t_dim]:  # pad by repeating the last tubelet's value
+            last = rep.narrow(t_dim, rep.shape[t_dim] - 1, 1)
+            rep = torch.cat([rep] + [last] * (n - rep.shape[t_dim]), dim=t_dim)
+        return rep.narrow(t_dim, 0, n).contiguous()
+    # linear
+    x = d.movedim(t_dim, -1)  # [..., R, T_g]
+    shp = x.shape
+    y = F.interpolate(x.reshape(1, -1, tg), size=n, mode="linear", align_corners=False)
+    y = y.reshape(*shp[:-1], n).movedim(-1, t_dim).contiguous()
+    y.narrow(t_dim, 0, 1).zero_()
+    return y
 
 
 def subpatch_grid_to_regions(feat: Tensor, grid_h: int, grid_w: int) -> Tensor:
@@ -185,6 +272,9 @@ class PeripheralEncoder(nn.Module):
         )
         self.out_proj: nn.Module = nn.Identity()
         self.hf_model: nn.Module | None = None  # lazily populated on first forward / load_backbone()
+        # Scratch state written by _encode_vjepa (native tubelet grid + tubelet size).
+        self._last_tubelet_feat: Tensor | None = None
+        self._last_temporal_stride: int = 1
 
         if self.backbone_name == "stub":
             self.stub = _StubBackbone(self.embed_dim, self.grid.patch_size)
@@ -258,7 +348,12 @@ class PeripheralEncoder(nn.Module):
     _encode_dinov3 = _encode_image  # backward-compatible alias
 
     def _encode_vjepa(self, frames: Tensor) -> Tensor:
-        """frames [B, T, 3, H, W] -> [B*T, D, hp, wp]."""
+        """frames [B, T, 3, H, W] -> [B*T, D, hp, wp].
+
+        Side effect: the native tubelet-level patch grid ``[B*T_g, D, hp, wp]`` (after
+        ``out_proj``, before temporal interpolation) is stored in
+        ``self._last_tubelet_feat`` and the tubelet size in ``self._last_temporal_stride``.
+        """
         model = self._load_hf()
         dev = frames.device
         if next(model.parameters()).device != dev:
@@ -266,12 +361,13 @@ class PeripheralEncoder(nn.Module):
             self.out_proj.to(dev)
         b, t = frames.shape[:2]
         p = int(getattr(model.config, "patch_size", self.periph_patch_size))
+        t_stride = max(1, int(getattr(model.config, "tubelet_size", 2) or 2))
         hp, wp = frames.shape[-2] // p, frames.shape[-1] // p
         self.native_patch_grid = (hp, wp)
         x = self._normalize(frames.flatten(0, 1)).view_as(frames)
-        if t % 2 == 1:  # tubelet = 2 -> pad with the last frame
-            x = torch.cat([x, x[:, -1:]], dim=1)
-        tt = x.shape[1] // 2
+        if t % t_stride:  # pad with the last frame up to a whole number of tubelets
+            x = torch.cat([x] + [x[:, -1:]] * (t_stride - t % t_stride), dim=1)
+        tt = x.shape[1] // t_stride
         ctx = torch.no_grad() if self.freeze_backbone else torch.enable_grad()
         with ctx:
             try:
@@ -281,7 +377,10 @@ class PeripheralEncoder(nn.Module):
             tokens = out.last_hidden_state[:, -tt * hp * wp :]
         d = tokens.shape[-1]
         tokens = tokens.reshape(b, tt, hp * wp, d)
-        # interpolate tubelet tokens (T/2) back to T frames, aligned at tubelet centres
+        # Native tubelet-level tokens (no temporal interpolation): used for temporal surprise.
+        self._last_tubelet_feat = tokens_to_subpatch_grid(self.out_proj(tokens).flatten(0, 1), hp, wp)
+        self._last_temporal_stride = t_stride
+        # interpolate tubelet tokens (T/stride) back to T frames, aligned at tubelet centres
         tok = tokens.permute(0, 2, 3, 1).reshape(b, hp * wp * d, tt)
         tok = F.interpolate(tok, size=x.shape[1], mode="linear", align_corners=False)[..., :t]
         tokens = tok.reshape(b, hp * wp, d, t).permute(0, 3, 1, 2)  # B, T, P, d
@@ -297,19 +396,33 @@ class PeripheralEncoder(nn.Module):
             flat = F.interpolate(frames.flatten(0, 1), size=self.input_hw, mode="bilinear",
                                  align_corners=False, antialias=True)
             frames = flat.view(b, t, 3, *self.input_hw)
+        tubelet_latents: Tensor | None = None
+        temporal_stride = 1
+        gh, gw = self.grid.grid_h, self.grid.grid_w
         if self.backbone_name == "stub":
             feat = self._encode_stub(frames.flatten(0, 1))
         elif self.backbone_name in ("dinov2_vits14", "dinov3_vits16"):
             feat = self._encode_image(frames.flatten(0, 1))
         else:
             feat = self._encode_vjepa(frames)
-        sub = subpatch_grid_to_regions(feat, self.grid.grid_h, self.grid.grid_w)  # [BT, R, 4, D]
+            tfeat = self._last_tubelet_feat
+            self._last_tubelet_feat = None
+            temporal_stride = int(self._last_temporal_stride)
+            tsub = subpatch_grid_to_regions(tfeat, gh, gw)  # [B*T_g, R, 4, D]
+            tubelet_latents = tsub.view(b, -1, *tsub.shape[1:]).mean(dim=3)  # [B, T_g, R, D]
+        sub = subpatch_grid_to_regions(feat, gh, gw)  # [BT, R, 4, D]
         sub = sub.view(b, t, *sub.shape[1:])
-        return PeripheralOutput(region_latents=sub.mean(dim=3), subpatch_latents=sub)
+        return PeripheralOutput(
+            region_latents=sub.mean(dim=3),
+            subpatch_latents=sub,
+            tubelet_latents=tubelet_latents,
+            temporal_stride=temporal_stride,
+        )
 
 
 __all__ = [
     "PeripheralOutput",
+    "compute_native_temporal_surprise",
     "PeripheralEncoder",
     "HF_BACKBONES",
     "DINOV2_VITS14_ID",

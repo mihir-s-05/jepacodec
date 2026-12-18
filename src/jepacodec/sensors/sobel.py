@@ -196,7 +196,8 @@ class MotionCompensatedSobelSensor(nn.Module):
         else:
             p_small, c_small = prev_y.float(), cur_y.float()
         coarse = phase_correlation(p_small[:, 0], c_small[:, 0])
-        coarse = coarse * torch.tensor([w / dw, h / dh], device=coarse.device)
+        # Scale by Python scalars (no host->device tensor upload on CUDA).
+        coarse = torch.stack([coarse[:, 0] * (w / dw), coarse[:, 1] * (h / dh)], dim=-1)
         shifts = self._clamp(coarse, h, w)
 
         if self.refine and (dh, dw) != (h, w):
@@ -285,10 +286,120 @@ class MotionCompensatedSobelSensor(nn.Module):
         return SobelOutput(energy=energy, shifts=shifts)
 
 
+# --------------------------------------------------------------------------------------
+# Stateless GPU-capable sensor ablations (P1.5-A)
+# --------------------------------------------------------------------------------------
+#
+# All three run entirely on ``frames.device`` (no host syncs), compute in float32 and
+# return ``[B, T, grid_h * grid_w]`` region energies, pooled with the same
+# ``adaptive_avg_pool2d`` macro-grid as :class:`MotionCompensatedSobelSensor`.  They use
+# the same 3x3 Sobel kernels (``/ 8``), replicate padding and ``eps`` as the sensor.
+
+_SOBEL_EPS = 1e-6
+_SOBEL_KERNEL_CACHE: dict[tuple[str, torch.dtype], Tensor] = {}
+
+
+def _sobel_kernel(device: torch.device, dtype: torch.dtype) -> Tensor:
+    key = (str(device), dtype)
+    k = _SOBEL_KERNEL_CACHE.get(key)
+    if k is None:
+        kx = torch.tensor([[-1.0, 0.0, 1.0], [-2.0, 0.0, 2.0], [-1.0, 0.0, 1.0]], dtype=dtype) / 8.0
+        k = torch.stack([kx, kx.t().contiguous()]).unsqueeze(1).to(device)
+        if len(_SOBEL_KERNEL_CACHE) < 16:
+            _SOBEL_KERNEL_CACHE[key] = k
+    return k
+
+
+def _sobel_mag(y: Tensor, eps: float = _SOBEL_EPS) -> Tensor:
+    """``[N, 1, H, W] -> [N, 1, H, W]`` Sobel gradient magnitude (same as the sensor's)."""
+    k = _sobel_kernel(y.device, y.dtype)
+    g = F.conv2d(F.pad(y, (1, 1, 1, 1), mode="replicate"), k)
+    return torch.sqrt(g.pow(2).sum(dim=1, keepdim=True) + eps * eps)
+
+
+def _check_frames(frames: Tensor) -> tuple[int, int, int, int]:
+    if frames.dim() != 5:
+        raise ValueError(f"frames must be [B, T, C, H, W], got {tuple(frames.shape)}")
+    b, t, _, h, w = frames.shape
+    return b, t, h, w
+
+
+def _pool_regions(x: Tensor, b: int, t: int, grid_h: int, grid_w: int) -> Tensor:
+    """``[b*t, 1, H, W] -> [b, t, grid_h * grid_w]`` region means."""
+    return F.adaptive_avg_pool2d(x, (grid_h, grid_w)).reshape(b, t, grid_h * grid_w)
+
+
+def _pairwise_with_zero_first(per_pair: Tensor, b: int, t: int, r: int) -> Tensor:
+    """``[b*(t-1), ...]`` pair energies -> ``[b, t, r]`` with zeros at ``t = 0``."""
+    out = per_pair.new_zeros(b, t, r)
+    if t > 1:
+        out[:, 1:] = per_pair.reshape(b, t - 1, r)
+    return out
+
+
+def compute_static_sobel_magnitude(frames: Tensor, grid_h: int = 8, grid_w: int = 8) -> Tensor:
+    """Per-frame luma Sobel gradient magnitude, mean-pooled per macro-region.
+
+    No temporal differencing: measures static edge / text density.
+
+    Args:
+        frames: ``[B, T, 3, H, W]`` RGB in ``[0, 1]`` (1-channel luma also accepted), any device.
+    Returns:
+        ``[B, T, grid_h * grid_w]`` float32 on ``frames.device``.
+    """
+    b, t, h, w = _check_frames(frames)
+    y = rgb_to_luma(frames.float()).reshape(b * t, 1, h, w)
+    return _pool_regions(_sobel_mag(y), b, t, grid_h, grid_w)
+
+
+def compute_raw_frame_diff(frames: Tensor, grid_h: int = 8, grid_w: int = 8) -> Tensor:
+    """Per-region mean absolute RGB difference ``|I_t - I_{t-1}|`` (``0`` at ``t = 0``).
+
+    The channel-mean absolute pixel difference, pooled per macro-region: the "no Sobel
+    transform, no motion compensation" ablation.
+
+    Returns:
+        ``[B, T, grid_h * grid_w]`` float32 on ``frames.device``.
+    """
+    b, t, h, w = _check_frames(frames)
+    r = grid_h * grid_w
+    x = frames.float()
+    if t < 2:
+        return x.new_zeros(b, t, r)
+    d = (x[:, 1:] - x[:, :-1]).abs().mean(dim=2, keepdim=True)  # [B, T-1, 1, H, W]
+    e = F.adaptive_avg_pool2d(d.reshape(b * (t - 1), 1, h, w), (grid_h, grid_w))
+    return _pairwise_with_zero_first(e, b, t, r)
+
+
+def compute_uncompensated_sobel_diff(frames: Tensor, grid_h: int = 8, grid_w: int = 8) -> Tensor:
+    """Per-region mean ``|Sobel(Y_t) - Sobel(Y_{t-1})|`` WITHOUT global-motion alignment.
+
+    Same Sobel transform as :class:`MotionCompensatedSobelSensor` but no phase-correlation
+    warp (``0`` at ``t = 0``): the "no motion compensation" ablation.  A pure camera pan
+    lights up every textured region here while the compensated sensor stays near zero.
+
+    Returns:
+        ``[B, T, grid_h * grid_w]`` float32 on ``frames.device``.
+    """
+    b, t, h, w = _check_frames(frames)
+    r = grid_h * grid_w
+    if t < 2:
+        return frames.new_zeros(b, t, r, dtype=torch.float32)
+    y = rgb_to_luma(frames.float())  # [B, T, 1, H, W]
+    mag = _sobel_mag(y.reshape(b * t, 1, h, w)).reshape(b, t, 1, h, w)
+    d = (mag[:, 1:] - mag[:, :-1]).abs()
+    e = F.adaptive_avg_pool2d(d.reshape(b * (t - 1), 1, h, w), (grid_h, grid_w))
+    return _pairwise_with_zero_first(e, b, t, r)
+
+
+
 __all__ = [
     "SobelOutput",
     "MotionCompensatedSobelSensor",
     "rgb_to_luma",
     "phase_correlation",
     "warp_translate",
+    "compute_static_sobel_magnitude",
+    "compute_raw_frame_diff",
+    "compute_uncompensated_sobel_diff",
 ]

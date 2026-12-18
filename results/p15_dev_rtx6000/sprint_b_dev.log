@@ -1,0 +1,52 @@
+Loading weights:   0%|          | 0/713 [00:00<?, ?it/s]Loading weights: 100%|██████████| 713/713 [00:00<00:00, 10200.39it/s]
+sprint=b backend=qwen3vl device=cuda items=175 source=/home/ubuntu/data/manifest_dev.jsonl T=16@512px budget=256 regions = 1024 LLM tokens (K=128/chunk of 8)
+Loading weights:   0%|          | 0/223 [00:00<?, ?it/s]Loading weights: 100%|██████████| 223/223 [00:00<00:00, 9601.69it/s]
+Loading weights:   0%|          | 0/416 [00:00<?, ?it/s]Loading weights: 100%|██████████| 416/416 [00:00<00:00, 9975.08it/s]
+  [sprint b T=16] 25/175 examples
+  [sprint b T=16] 50/175 examples
+  [sprint b T=16] 75/175 examples
+  [sprint b T=16] 100/175 examples
+  [sprint b T=16] 125/175 examples
+  [sprint b T=16] 150/175 examples
+  [sprint b T=16] 175/175 examples
+### Sprint B arms
+
+| Arm | N | Acc | Margin | Tok | Pad | Nbrs | Even | Imbal | Attn GF | Sensor ms | Periph ms | Vision ms | LLM ms | Wall ms |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| sobel_outlier_r025 | 175 | 0.554 | 1.260 | 1024.000 | 0.000 | 2.108 | 0.476 | 1.049 | 108.126 | 5.191 | 0.000 | 34.395 | 48.684 | 89.646 |
+| dinov2_lam010 | 175 | 0.566 | 1.219 | 1024.000 | 0.000 | 2.112 | 0.476 | 1.049 | 108.157 | 5.191 | 10.459 | 32.661 | 47.783 | 97.978 |
+| dinov2_lam025 | 175 | 0.566 | 1.240 | 1024.000 | 0.000 | 2.133 | 0.476 | 1.063 | 109.528 | 5.191 | 10.459 | 32.248 | 47.515 | 97.186 |
+| dinov2_lam050 | 175 | 0.566 | 1.404 | 1024.000 | 0.000 | 2.255 | 0.482 | 1.173 | 120.880 | 5.191 | 10.459 | 31.884 | 47.475 | 96.769 |
+| dinov2_lam100 | 175 | 0.600 | 1.473 | 1024.000 | 0.000 | 2.459 | 0.481 | 1.371 | 141.353 | 5.191 | 10.459 | 31.795 | 47.453 | 96.646 |
+| vjepa_fixed_lam010 | 175 | 0.549 | 1.256 | 1024.000 | 0.000 | 2.107 | 0.479 | 1.048 | 108.023 | 5.191 | 29.347 | 31.830 | 47.370 | 115.513 |
+| vjepa_fixed_lam025 | 175 | 0.543 | 1.307 | 1024.000 | 0.000 | 2.104 | 0.486 | 1.053 | 108.552 | 5.191 | 29.347 | 31.653 | 47.368 | 115.307 |
+| vjepa_fixed_lam050 | 175 | 0.560 | 1.377 | 1024.000 | 0.000 | 2.152 | 0.511 | 1.139 | 117.405 | 5.191 | 29.347 | 31.680 | 47.249 | 115.204 |
+| vjepa_fixed_lam100 | 175 | 0.531 | 1.281 | 1024.000 | 0.000 | 2.187 | 0.502 | 1.226 | 126.325 | 5.191 | 29.347 | 31.570 | 47.256 | 115.092 |
+| vjepa_legacy_lam050 | 175 | 0.560 | 1.280 | 1024.000 | 0.000 | 2.202 | 0.605 | 1.178 | 121.416 | 5.191 | 29.319 | 31.442 | 47.300 | 115.017 |
+| dinov2_lam025_cap24 | 175 | 0.566 | 1.234 | 1024.000 | 0.000 | 2.131 | 0.476 | 1.059 | 109.180 | 5.191 | 10.459 | 31.771 | 47.280 | 96.424 |
+| vjepa_fixed_lam025_cap24 | 175 | 0.537 | 1.289 | 1024.000 | 0.000 | 2.104 | 0.485 | 1.052 | 108.449 | 5.191 | 29.347 | 31.614 | 47.179 | 115.045 |
+| sobel_fullclip_k256 | 175 | 0.566 | 1.299 | 1024.000 | 0.000 | 2.110 | 0.476 | 1.048 | 108.076 | 5.191 | 0.000 | 31.514 | 47.266 | 85.057 |
+| dinov2_stateful_k128 | 175 | 0.571 | 1.252 | 1024.000 | 0.000 | 2.132 | 0.476 | 1.063 | 109.531 | 11.827 | 25.755 | 31.711 | 47.247 | 118.312 |
+
+### Paired bootstrap (resampled by video_id)
+
+| A | B | Question | Acc A | Acc B | Diff | CI lo | CI hi | Videos | Q |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| dinov2_lam010 | sobel_outlier_r025 | vs sobel_outlier_r025 | 0.566 | 0.554 | 0.011 | -0.024 | 0.047 | 154 | 175 |
+| dinov2_lam025 | sobel_outlier_r025 | vs sobel_outlier_r025 | 0.566 | 0.554 | 0.011 | -0.039 | 0.061 | 154 | 175 |
+| dinov2_lam050 | sobel_outlier_r025 | vs sobel_outlier_r025 | 0.566 | 0.554 | 0.011 | -0.044 | 0.065 | 154 | 175 |
+| dinov2_lam100 | sobel_outlier_r025 | vs sobel_outlier_r025 | 0.600 | 0.554 | 0.046 | -0.011 | 0.103 | 154 | 175 |
+| vjepa_fixed_lam010 | sobel_outlier_r025 | vs sobel_outlier_r025 | 0.549 | 0.554 | -0.006 | -0.046 | 0.035 | 154 | 175 |
+| vjepa_fixed_lam025 | sobel_outlier_r025 | vs sobel_outlier_r025 | 0.543 | 0.554 | -0.011 | -0.054 | 0.029 | 154 | 175 |
+| vjepa_fixed_lam050 | sobel_outlier_r025 | vs sobel_outlier_r025 | 0.560 | 0.554 | 0.006 | -0.050 | 0.061 | 154 | 175 |
+| vjepa_fixed_lam100 | sobel_outlier_r025 | vs sobel_outlier_r025 | 0.531 | 0.554 | -0.023 | -0.084 | 0.040 | 154 | 175 |
+| vjepa_legacy_lam050 | sobel_outlier_r025 | vs sobel_outlier_r025 | 0.560 | 0.554 | 0.006 | -0.052 | 0.064 | 154 | 175 |
+| dinov2_lam025_cap24 | sobel_outlier_r025 | vs sobel_outlier_r025 | 0.566 | 0.554 | 0.011 | -0.029 | 0.055 | 154 | 175 |
+| vjepa_fixed_lam025_cap24 | sobel_outlier_r025 | vs sobel_outlier_r025 | 0.537 | 0.554 | -0.017 | -0.061 | 0.023 | 154 | 175 |
+| sobel_fullclip_k256 | sobel_outlier_r025 | vs sobel_outlier_r025 | 0.566 | 0.554 | 0.011 | -0.030 | 0.056 | 154 | 175 |
+| dinov2_stateful_k128 | sobel_outlier_r025 | vs sobel_outlier_r025 | 0.571 | 0.554 | 0.017 | -0.029 | 0.066 | 154 | 175 |
+| vjepa_fixed_lam050 | vjepa_legacy_lam050 | V-JEPA tubelet fix | 0.560 | 0.560 | 0.000 | -0.052 | 0.053 | 154 | 175 |
+| dinov2_stateful_k128 | dinov2_lam025 | causal chunk-sequential vs batched chunk8 | 0.571 | 0.566 | 0.006 | 0.000 | 0.018 | 154 | 175 |
+
+wrote /home/ubuntu/results/p15/sprint_b_dev/sprint_b_records.jsonl (2450 records), /home/ubuntu/results/p15/sprint_b_dev/sprint_b_summary.json and /home/ubuntu/results/p15/sprint_b_dev/sprint_b_summary.md
+done in 361.25s

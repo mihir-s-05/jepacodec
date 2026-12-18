@@ -509,13 +509,22 @@ class SparseFovealViT(nn.Module):
         )
 
     # --------------------------------------------------------------- forward
-    def forward(self, frames: Tensor, topk_t: Tensor, topk_r: Tensor) -> FovealOutput:
+    def forward(
+        self, frames: Tensor, topk_t: Tensor, topk_r: Tensor, *, sorted_by_time: bool = False
+    ) -> FovealOutput:
         """Encode only the selected regions.
+
+        All ``K`` regions of all ``T`` frames are encoded in ONE packed forward (time slots are
+        delimited by ``cu_seqlens`` / segment ids), for any ``T``.
 
         Args:
             frames: ``[B, T, 3, H, W]`` native-resolution frames (resized to ``native_size`` if needed).
             topk_t, topk_r: ``[B, K]`` selected time-slot / region indices (``topk_t`` indexes
                 frames, or temporal groups in native video mode).
+            sorted_by_time: caller guarantee that ``topk_t`` is non-decreasing along ``K`` for every
+                batch row (e.g. ``idx.sort()`` over flat ``t * R + r`` indices).  Lets the
+                ``qwen3_vl_4b`` backbone skip its GPU->CPU "needs sorting?" check.  Passing ``True``
+                for unsorted ``topk_t`` is undefined behaviour (wrong attention segments).
         """
         frames = self._prepare_frames(frames)
         B = frames.shape[0]
@@ -527,7 +536,7 @@ class SparseFovealViT(nn.Module):
         coords = self._coords(topk_t, topk_r)
 
         if self.backbone_name != "stub":
-            enc = self._hf_backbone().encode(frames, patches, pos, topk_t, topk_r)
+            enc = self._hf_backbone().encode(frames, patches, pos, topk_t, topk_r, sorted_by_time=sorted_by_time)
             return FovealOutput(
                 region_tokens=enc.region_tokens, patch_tokens=enc.patch_tokens, coords_tyx=coords,
                 deepstack_tokens=enc.deepstack_tokens, grid_thw=enc.grid_thw,
@@ -578,6 +587,74 @@ class SparseFovealViT(nn.Module):
             deepstack_tokens=enc.deepstack_tokens, grid_thw=enc.grid_thw,
         )
 
+    def forward_rectangular_dense(self, frames: Tensor) -> FovealOutput:
+        """Padding-free dense encoding of a (possibly non-square) clip at its own resolution.
+
+        Unlike :meth:`forward_dense` the frames are NOT resized to ``native_size`` and there is
+        no macro-region grid: every merged token is its own 1-token entry in native raster
+        ``(t, y, x)`` order (``tokens_per_region = 1``).
+
+        Args:
+            frames: ``[B, T, 3, H, W]`` in ``[0, 1]`` with ``H`` and ``W`` divisible by
+                ``2 * patch_size`` (e.g. ``224 x 384`` -> ``7 x 12 = 84`` merged tokens / frame).
+
+        Returns:
+            ``FovealOutput`` with ``N = S * Hm * Wm`` (``S`` time slots, ``Hm = H / (2p)``,
+            ``Wm = W / (2p)``): ``region_tokens [B, N, 1, D_out]``, ``patch_tokens [B, N, 4, D_patch]``
+            (the 2x2 patches of each merged token, row-major), ``coords_tyx [B, N, 3]`` merged-grid
+            ``(t, y, x)``, ``deepstack_tokens`` (list of ``[B, N, 1, D_out]``, Qwen only) and
+            ``grid_thw [B, 3] = [[S, Hp, Wp]] * B``.  Pass ``coords_tyx=out.coords_tyx[0]`` with
+            ``tokens_per_region=1`` to the Qwen3-VL oracle.
+        """
+        if frames.dim() != 5:
+            raise ValueError(f"frames must be [B, T, C, H, W], got {tuple(frames.shape)}")
+        B, T, C, H, W = frames.shape
+        unit = 2 * self.patch_size
+        if H % unit or W % unit:
+            raise ValueError(f"frame {H}x{W} must be divisible by 2 * patch_size = {unit}")
+        if self.backbone_name == "stub":
+            enc = self._stub_rectangular_dense(frames)
+        else:
+            hf = self._hf_backbone()
+            if not hasattr(hf, "encode_rectangular_dense"):
+                raise NotImplementedError(f"forward_rectangular_dense is not supported for {self.backbone_name!r}")
+            enc = hf.encode_rectangular_dense(frames)
+        region_tokens, deepstack, patch_tokens, grid_thw = enc
+        S = self.num_time_slots(T)  # host-side (no device sync on grid_thw)
+        Hm, Wm = H // unit, W // unit
+        dev = region_tokens.device
+        t = torch.arange(S, device=dev).view(S, 1, 1).expand(S, Hm, Wm)
+        y = torch.arange(Hm, device=dev).view(1, Hm, 1).expand(S, Hm, Wm)
+        x = torch.arange(Wm, device=dev).view(1, 1, Wm).expand(S, Hm, Wm)
+        coords = torch.stack([t, y, x], dim=-1).reshape(1, S * Hm * Wm, 3).expand(B, -1, -1).contiguous()
+        return FovealOutput(
+            region_tokens=region_tokens, patch_tokens=patch_tokens, coords_tyx=coords,
+            deepstack_tokens=deepstack, grid_thw=grid_thw,
+        )
+
+    def _stub_rectangular_dense(self, frames: Tensor) -> tuple[Tensor, None, Tensor, Tensor]:
+        """Stub patch-embed + transformer + 2x2 merger over the full ``(Hp, Wp)`` grid of each slot."""
+        B, T, C, H, W = frames.shape
+        p = self.patch_size
+        Hp, Wp = H // p, W // p
+        slot_frames = self._time_slot_frames(frames)
+        S = slot_frames.shape[1]
+        # Each time slot is one "region" covering the whole frame: row-major patches + (t, y, x).
+        topk_t = torch.arange(S, device=frames.device).unsqueeze(0).expand(B, S)
+        topk_r = torch.zeros_like(topk_t)
+        patches, pos = extract_region_patches(slot_frames, topk_t, topk_r, 1, 1, p)  # [B, S, Hp*Wp, .]
+        N = S * Hp * Wp
+        flat_pos = pos.reshape(B, N, 3)
+        segment_ids = flat_pos[..., 0] if self.use_per_frame_varlen else None
+        tokens = self.vit(patches.reshape(B, N, -1), flat_pos, segment_ids, self.attn_impl)  # [B, N, D]
+        tokens = tokens.view(B, S, Hp * Wp, -1)
+        merged = self.merger(tokens, Hp, Wp)  # [B, S, Hm*Wm, D] raster order
+        Hm, Wm = Hp // 2, Wp // 2
+        D = tokens.shape[-1]
+        win = tokens.view(B, S, Hm, 2, Wm, 2, D).permute(0, 1, 2, 4, 3, 5, 6).reshape(B, S * Hm * Wm, 4, D)
+        grid_thw = torch.tensor([[S, Hp, Wp]], device=frames.device).repeat(B, 1)
+        return merged.reshape(B, S * Hm * Wm, 1, -1), None, win, grid_thw
+
     def dense_region_tokens(self, frames: Tensor) -> Tensor:
         """Dense merged tokens reshaped to ``[B, S, R, 4, D_fov]``."""
         B, T = frames.shape[:2]
@@ -601,7 +678,8 @@ class _HFBackbone:
     out_dim: int = 0
 
     def encode(
-        self, frames: Tensor, patches: Tensor, pos: Tensor, topk_t: Tensor, topk_r: Tensor
+        self, frames: Tensor, patches: Tensor, pos: Tensor, topk_t: Tensor, topk_r: Tensor,
+        sorted_by_time: bool = False,
     ) -> _Encoded:  # pragma: no cover - interface
         raise NotImplementedError
 
@@ -721,7 +799,8 @@ class _OneVisionBackbone(_HFBackbone):
     encode_native = encode_native_dense  # alias used by scripts/run_p0_p1_real_eval.py
 
     @torch.no_grad()
-    def encode(self, frames, patches, pos, topk_t, topk_r) -> _Encoded:
+    def encode(self, frames, patches, pos, topk_t, topk_r, sorted_by_time: bool = False) -> _Encoded:
+        del sorted_by_time  # OneVision passes explicit indices; no packing order to check
         o = self.owner
         video = self._video(frames)
         dev = video.device
@@ -821,20 +900,51 @@ class _Qwen3VLBackbone(_HFBackbone):
             v.to(dtype=target_dtype)
         return target_dev, v.patch_embed.proj.weight.dtype
 
-    def _patchify(self, frames: Tensor, dtype: torch.dtype) -> tuple[Tensor, int]:
-        """``[B, T, C, H, W]`` -> (``[B*S*Hp*Wp, C*tps*p*p]`` in Qwen merge-window order, ``S``)."""
+    def _patch_view(self, frames: Tensor) -> tuple[Tensor, int]:
+        """``[B, T, C, H, W]`` -> (un-normalised strided VIEW
+        ``[B*S, Hp/m, Wp/m, m, m, C, tps, p, p]``, ``S``) - no copy in image mode.
+
+        Index ``[slot, wy, wx, iy, ix]`` is the patch at row ``wy*m + iy``, col ``wx*m + ix`` of
+        time slot ``slot``; flattening dims 1..4 gives Qwen's merge-window order.
+        """
         o = self.owner
         p, m, tps = self.hf_patch, self.merge, self.tps
-        B, T, C = frames.shape[:3]
-        Hp = Wp = o.native_size // p
-        x = (frames - 0.5) / 0.5  # Qwen normalisation (mean = std = 0.5)
+        B, T, C, H, W = frames.shape
+        Hp, Wp = H // p, W // p
         if o.native_video_mode:
-            g = pair_frames_temporal(x, tps)  # [B, S, tps, C, H, W]
+            g = pair_frames_temporal(frames, tps)  # [B, S, tps, C, H, W]
         else:
-            g = x.unsqueeze(2).expand(B, T, tps, C, *x.shape[-2:])  # duplicated frame
+            g = frames.unsqueeze(2).expand(B, T, tps, C, H, W)  # duplicated frame (stride 0)
         S = g.shape[1]
         g = g.reshape(B, S, tps, C, Hp // m, m, p, Wp // m, m, p).permute(0, 1, 4, 7, 5, 8, 3, 2, 6, 9)
-        return g.reshape(B * S * Hp * Wp, C * tps * p * p).to(dtype), S
+        return g.reshape(B * S, Hp // m, Wp // m, m, m, C, tps, p, p), S
+
+    def _patchify(self, frames: Tensor, dtype: torch.dtype) -> tuple[Tensor, int]:
+        """``[B, T, C, H, W]`` -> (``[B*S*Hp*Wp, C*tps*p*p]`` in Qwen merge-window order, ``S``).
+
+        ``Hp, Wp = H // p, W // p`` (``native_size`` for prepared square frames; any
+        ``m * p``-divisible size for :meth:`encode_rectangular_dense`).
+        """
+        g, S = self._patch_view(frames)
+        x = (g - 0.5) / 0.5  # Qwen normalisation (mean = std = 0.5)
+        return x.reshape(-1, math.prod(x.shape[5:])).to(dtype), S
+
+    def _gather_patches(self, frames: Tensor, gidx: Tensor, dtype: torch.dtype, Hp: int, Wp: int) -> tuple[Tensor, int]:
+        """Exactly ``_patchify(frames)[0][gidx]`` without materialising the full clip's patches."""
+        m = self.merge
+        g, S = self._patch_view(frames)
+        hw = Hp * Wp
+        slot = torch.div(gidx, hw, rounding_mode="floor")
+        local = gidx - slot * hw
+        win = torch.div(local, m * m, rounding_mode="floor")
+        inner = local - win * (m * m)
+        Wm = Wp // m
+        wy = torch.div(win, Wm, rounding_mode="floor")
+        wx = win - wy * Wm
+        iy = torch.div(inner, m, rounding_mode="floor")
+        ix = inner - iy * m
+        sel = (g[slot, wy, wx, iy, ix] - 0.5) / 0.5  # [N, C, tps, p, p]
+        return sel.reshape(gidx.numel(), -1).to(dtype), S
 
     def _position_embeddings(
         self, grid_thw: Tensor, gidx: Tensor | None, hidden: Tensor
@@ -896,14 +1006,15 @@ class _Qwen3VLBackbone(_HFBackbone):
         return [int(i) for i in v.deepstack_visual_indexes]
 
     # ------------------------------------------------------------------ sparse
-    def encode(self, frames, patches, pos, topk_t, topk_r) -> _Encoded:
+    def encode(self, frames, patches, pos, topk_t, topk_r, sorted_by_time: bool = False) -> _Encoded:
         o, v = self.owner, self.visual
         dev, dtype = self._prepare(frames)
         B, K = topk_t.shape
         p, m = self.hf_patch, self.merge
         Hp = Wp = o.native_size // p
         P = o.patches_per_region
-        flat_all, S = self._patchify(frames.to(dev), dtype)
+        frames = frames.to(dev)
+        S = o.num_time_slots(frames.shape[1])
         grid_thw = torch.tensor([[1, Hp, Wp]], device=dev).repeat(B * S, 1)
 
         # Index of each selected patch in merge-window order within its time slot.
@@ -916,7 +1027,12 @@ class _Qwen3VLBackbone(_HFBackbone):
         frame_id = torch.arange(B, device=dev).view(B, 1) * S + topk_t.to(dev)  # [B, K]
         # Per-slot contiguous ordering for cu_seqlens even if caller passed unsorted topk_t.
         flat_frame = frame_id.reshape(-1)
-        need_sort = bool((flat_frame[1:] < flat_frame[:-1]).any()) if flat_frame.numel() > 1 else False
+        # ``sorted_by_time`` skips this GPU->CPU sync (caller guarantees non-decreasing topk_t;
+        # frame_id = b * S + t is then globally non-decreasing too).
+        if sorted_by_time or flat_frame.numel() <= 1:
+            need_sort = False
+        else:
+            need_sort = bool((flat_frame[1:] < flat_frame[:-1]).any())
         if need_sort:
             region_order = torch.argsort(flat_frame, stable=True)
             inv_order = torch.empty_like(region_order)
@@ -931,14 +1047,16 @@ class _Qwen3VLBackbone(_HFBackbone):
         seg = frame_sorted.unsqueeze(-1).expand(-1, P).reshape(-1)
         _, counts = torch.unique_consecutive(seg, return_counts=True)
         cu_seqlens = F.pad(torch.cumsum(counts, 0), (1, 0)).to(torch.int32)
-        max_seqlen = int(counts.max().item())
+        max_seqlen = int(counts.max().item())  # one int for flash-attn varlen (single sync)
         ds_layers = self._deepstack_layers()
         ds_hidden: list[tuple[int, Tensor]] = []
 
         ctx = torch.no_grad() if self._tower_frozen() else contextlib.nullcontext()
         with ctx:
-            # Index BEFORE patch_embed so dropped patches never pay embedding compute.
-            hidden = v.patch_embed(flat_all[gidx])
+            # Gather BEFORE patch_embed (and before normalising / materialising the clip's
+            # patches) so dropped patches never pay memory or embedding compute.
+            sel_patches, _ = self._gather_patches(frames, gidx, dtype, Hp, Wp)
+            hidden = v.patch_embed(sel_patches)
             hidden, position_embeddings = self._position_embeddings(grid_thw, gidx, hidden)
             blk_kw = self._block_kwargs(cu_seqlens, max_seqlen, position_embeddings)
             for layer_num, blk in enumerate(v.blocks):
@@ -984,6 +1102,26 @@ class _Qwen3VLBackbone(_HFBackbone):
         Hm, Wm = Hp // m, Wp // m
         flat_all, S = self._patchify(frames.to(dev), dtype)
         grid_thw = torch.tensor([[S, Hp, Wp]], device=dev).repeat(B, 1)
+        merged, patch, deepstack = self._run_native(flat_all, grid_thw)
+
+        gh, gw = o.grid_h, o.grid_w
+
+        def merged_to_regions(x: Tensor) -> Tensor:  # [B*S*Hm*Wm, D] -> [B, S*R, 4, D]
+            return _raster_to_region_major(x.reshape(B, S, Hm, Wm, -1), gh, gw)
+
+        patch_grid = patch.reshape(B, S, Hm, Wm, m, m, -1).permute(0, 1, 2, 4, 3, 5, 6).reshape(B, S, Hp, Wp, -1)
+        return _Encoded(
+            merged_to_regions(merged).float(),
+            _raster_to_region_major(patch_grid, gh, gw).float(),
+            [merged_to_regions(d).float() for d in deepstack] or None,
+            grid_thw,
+        )
+
+    encode_native = encode_native_dense  # alias used by scripts/run_p0_p1_real_eval.py
+
+    def _run_native(self, flat_all: Tensor, grid_thw: Tensor) -> tuple[Tensor, Tensor, list[Tensor]]:
+        """Unmodified ``visual(pixel_values, grid_thw)`` -> (merged, pre-merger patch, DeepStack)."""
+        v = self.visual
         captured: dict[str, Tensor] = {}
 
         def _hook(_mod: nn.Module, args: tuple[Any, ...]) -> None:
@@ -1005,21 +1143,37 @@ class _Qwen3VLBackbone(_HFBackbone):
         patch = captured.get("patch")
         if patch is None:
             patch = _last_hidden(out)
+        return merged, patch, deepstack
 
-        gh, gw = o.grid_h, o.grid_w
+    @torch.no_grad()
+    def encode_rectangular_dense(self, frames: Tensor) -> tuple[Tensor, list[Tensor] | None, Tensor, Tensor]:
+        """Native dense forward of a non-square clip at its own resolution (no letterbox, no resize).
 
-        def merged_to_regions(x: Tensor) -> Tensor:  # [B*S*Hm*Wm, D] -> [B, S*R, 4, D]
-            return _raster_to_region_major(x.reshape(B, S, Hm, Wm, -1), gh, gw)
+        ``frames [B, T, 3, H, W]`` with ``H, W`` divisible by ``hf_patch * merge``; the clip is
+        patchified at ``(Hp, Wp) = (H / p, W / p)`` (``owner.native_video_mode`` respected) and
+        run through the unmodified ``visual(pixel_values, grid_thw=[[S, Hp, Wp]] * B)``.
 
-        patch_grid = patch.reshape(B, S, Hm, Wm, m, m, -1).permute(0, 1, 2, 4, 3, 5, 6).reshape(B, S, Hp, Wp, -1)
-        return _Encoded(
-            merged_to_regions(merged).float(),
-            _raster_to_region_major(patch_grid, gh, gw).float(),
-            [merged_to_regions(d).float() for d in deepstack] or None,
+        Returns:
+            ``(region_tokens [B, N, 1, D_out], deepstack (list of [B, N, 1, D_out]) | None,
+            patch_tokens [B, N, 4, D_patch], grid_thw [B, 3])`` with ``N = S * Hm * Wm`` merged
+            tokens in Qwen's native raster ``(t, y, x)`` order.
+        """
+        dev, dtype = self._prepare(frames)
+        B, T, C, H, W = frames.shape
+        p, m = self.hf_patch, self.merge
+        if H % (p * m) or W % (p * m):
+            raise ValueError(f"frame {H}x{W} must be divisible by patch_size * merge = {p * m}")
+        Hp, Wp = H // p, W // p
+        flat_all, S = self._patchify(frames.to(dev), dtype)
+        grid_thw = torch.tensor([[S, Hp, Wp]], device=dev).repeat(B, 1)
+        merged, patch, deepstack = self._run_native(flat_all, grid_thw)
+        N = S * (Hp // m) * (Wp // m)
+        return (
+            merged.reshape(B, N, 1, -1).float(),
+            [d.reshape(B, N, 1, -1).float() for d in deepstack] or None,
+            patch.reshape(B, N, m * m, -1).float(),
             grid_thw,
         )
-
-    encode_native = encode_native_dense  # alias used by scripts/run_p0_p1_real_eval.py
 
 
 # --------------------------------------------------------------------------------------

@@ -23,6 +23,7 @@ Example / video identifiers are namespaced by dataset (``"mme_videoocr:<video_in
 from __future__ import annotations
 
 import json
+import math
 import shutil
 import subprocess
 from dataclasses import asdict, dataclass, field
@@ -325,24 +326,144 @@ def uniform_frame_indices(total_frames: int, num_frames: int) -> list[int]:
     return [min(total_frames - 1, int((i + 0.5) * total_frames / num_frames)) for i in range(num_frames)]
 
 
-def letterbox_frames(frames: Tensor, target_size: int, fill: float = 0.0) -> Tensor:
-    """Resize ``[T, 3, H, W]`` so the long side is ``target_size`` and pad to a square.
+@dataclass(frozen=True)
+class LetterboxMeta:
+    """Where the real image sits inside a ``target_size`` x ``target_size`` letterbox canvas.
 
-    The aspect ratio is preserved (text is not stretched); the image is centred on a
-    ``fill``-valued canvas.
+    Valid pixels are rows ``[y0, y1)`` and columns ``[x0, x1)``; everything else is padding.
     """
+
+    orig_h: int
+    orig_w: int
+    target_size: int
+    y0: int
+    y1: int
+    x0: int
+    x1: int
+
+    @classmethod
+    def from_shape(cls, orig_h: int, orig_w: int, target_size: int) -> "LetterboxMeta":
+        """Geometry :func:`letterbox_frames` uses for an ``orig_h`` x ``orig_w`` input."""
+        if orig_h < 1 or orig_w < 1 or target_size < 1:
+            raise ValueError(f"invalid shape {orig_h}x{orig_w} -> {target_size}")
+        s = target_size / max(orig_h, orig_w)
+        nh, nw = max(1, round(orig_h * s)), max(1, round(orig_w * s))
+        y0, x0 = (target_size - nh) // 2, (target_size - nw) // 2
+        return cls(int(orig_h), int(orig_w), int(target_size), y0, y0 + nh, x0, x0 + nw)
+
+    @property
+    def valid_fraction(self) -> float:
+        """Fraction of canvas pixels that are real image (not padding)."""
+        return (self.y1 - self.y0) * (self.x1 - self.x0) / float(self.target_size**2)
+
+    def valid_cell_fraction(self, grid_h: int, grid_w: int) -> Tensor:
+        """``[grid_h * grid_w]`` float64: fraction of each grid cell's pixels inside the image."""
+        S = float(self.target_size)
+
+        def overlap(n: int, lo: int, hi: int) -> Tensor:
+            edges = torch.arange(n + 1, dtype=torch.float64) * (S / n)
+            a, b = edges[:-1], edges[1:]
+            return (torch.minimum(b, torch.tensor(float(hi))) - torch.maximum(a, torch.tensor(float(lo)))).clamp_min(
+                0.0
+            ) / (b - a)
+
+        fy, fx = overlap(grid_h, self.y0, self.y1), overlap(grid_w, self.x0, self.x1)
+        return (fy.view(-1, 1) * fx.view(1, -1)).flatten()
+
+    def valid_region_mask(self, grid_h: int, grid_w: int, min_valid_frac: float = 0.5) -> Tensor:
+        """``[grid_h * grid_w]`` bool, True where >= ``min_valid_frac`` of the cell is real image.
+
+        Never empty: if no cell reaches the threshold, the cells of maximal overlap are True.
+        """
+        frac = self.valid_cell_fraction(grid_h, grid_w)
+        mask = frac >= float(min_valid_frac) - 1e-12
+        if not bool(mask.any()):
+            mask = frac >= frac.max() - 1e-12
+        return mask
+
+
+def valid_region_mask_from_shape(
+    orig_h: int, orig_w: int, target_size: int, grid_h: int, grid_w: int, min_valid_frac: float = 0.5
+) -> Tensor:
+    """:meth:`LetterboxMeta.valid_region_mask` for an ``orig_h`` x ``orig_w`` video."""
+    return LetterboxMeta.from_shape(orig_h, orig_w, target_size).valid_region_mask(grid_h, grid_w, min_valid_frac)
+
+
+def letterbox_frames_with_meta(frames: Tensor, target_size: int, fill: float = 0.0) -> tuple[Tensor, LetterboxMeta]:
+    """:func:`letterbox_frames` plus the :class:`LetterboxMeta` of the valid area."""
     if frames.dim() != 4:
         raise ValueError(f"frames must be [T, C, H, W], got {tuple(frames.shape)}")
     T, C, H, W = frames.shape
+    meta = LetterboxMeta.from_shape(H, W, target_size)
+    nh, nw = meta.y1 - meta.y0, meta.x1 - meta.x0
     s = target_size / max(H, W)
-    nh, nw = max(1, round(H * s)), max(1, round(W * s))
     x = frames.float()
     if (nh, nw) != (H, W):
         x = F.interpolate(x, size=(nh, nw), mode="bilinear", align_corners=False, antialias=s < 1.0)
     out = x.new_full((T, C, target_size, target_size), fill)
-    y0, x0 = (target_size - nh) // 2, (target_size - nw) // 2
-    out[:, :, y0 : y0 + nh, x0 : x0 + nw] = x
-    return out.clamp_(0.0, 1.0)
+    out[:, :, meta.y0 : meta.y1, meta.x0 : meta.x1] = x
+    return out.clamp_(0.0, 1.0), meta
+
+
+def letterbox_frames(frames: Tensor, target_size: int, fill: float = 0.0) -> Tensor:
+    """Resize ``[T, 3, H, W]`` so the long side is ``target_size`` and pad to a square.
+
+    The aspect ratio is preserved (text is not stretched); the image is centred on a
+    ``fill``-valued canvas. See :func:`letterbox_frames_with_meta` for the valid area.
+    """
+    return letterbox_frames_with_meta(frames, target_size, fill)[0]
+
+
+def compute_rectangular_size(
+    orig_h: int, orig_w: int, target_tokens_per_frame: int, patch_size: int = 16, merge_size: int = 2
+) -> tuple[int, int]:
+    """Padding-free ``(new_h, new_w)`` for a merged-token budget per frame.
+
+    Both sides are multiples of ``unit = patch_size * merge_size`` (32 for Qwen3-VL), so the
+    frame yields ``(new_h // unit) * (new_w // unit)`` merged tokens, never more than
+    ``target_tokens_per_frame`` (a target < 1 gives one ``unit x unit`` token). Among the
+    feasible ``(gh, gw)`` grids the one minimising
+    ``|log(gw / gh) - log(orig_w / orig_h)| + (target - gh * gw) / target`` (aspect error plus
+    fractional token shortfall) wins; ties prefer more tokens, then the smaller ``gh``.
+    E.g. 1080x1920 @ 64 tokens -> 6 x 10 grid = 192 x 320 px (60 tokens, aspect 1.67).
+    """
+    if orig_h < 1 or orig_w < 1:
+        raise ValueError(f"invalid shape {orig_h}x{orig_w}")
+    unit = int(patch_size) * int(merge_size)
+    if unit < 1:
+        raise ValueError("patch_size * merge_size must be >= 1")
+    target = int(target_tokens_per_frame)
+    if target < 1:
+        return unit, unit
+    log_a = math.log(orig_w / orig_h)
+    best: tuple[float, int, int] | None = None
+    best_hw = (1, 1)
+    for gh in range(1, target + 1):
+        for gw in range(1, target // gh + 1):
+            n = gh * gw
+            cost = abs(math.log(gw / gh) - log_a) + (target - n) / target
+            key = (round(cost, 12), -n, gh)
+            if best is None or key < best:
+                best, best_hw = key, (gh, gw)
+    return best_hw[0] * unit, best_hw[1] * unit
+
+
+def resize_frames_rectangular(
+    frames: Tensor, target_tokens_per_frame: int = 64, patch_size: int = 16, merge_size: int = 2
+) -> Tensor:
+    """Resize ``[T, C, H, W]`` (no padding) to :func:`compute_rectangular_size`'s shape.
+
+    16 frames x 64 tokens = 1,024 merged tokens with zero letterbox padding. The aspect
+    ratio is matched as closely as the 32-px granularity allows (slight anisotropic scaling).
+    """
+    if frames.dim() != 4:
+        raise ValueError(f"frames must be [T, C, H, W], got {tuple(frames.shape)}")
+    H, W = int(frames.shape[-2]), int(frames.shape[-1])
+    nh, nw = compute_rectangular_size(H, W, target_tokens_per_frame, patch_size, merge_size)
+    x = frames.float()
+    if (nh, nw) != (H, W):
+        x = F.interpolate(x, size=(nh, nw), mode="bilinear", align_corners=False, antialias=(nh < H or nw < W))
+    return x.clamp_(0.0, 1.0)
 
 
 def _decode_torchvision(path: str, num_frames: int) -> tuple[Tensor, list[float]]:
@@ -455,20 +576,8 @@ DECODE_BACKENDS: dict[str, Any] = {
 }
 
 
-def decode_video_frames(
-    video_path: str | Path,
-    num_frames: int = 16,
-    target_size: int = 512,
-    backends: Sequence[str] = ("pyav", "ffmpeg", "torchvision", "cv2"),
-) -> tuple[Tensor, list[float]]:
-    """Decode ``num_frames`` uniformly spaced frames, letterboxed to ``target_size`` squared.
-
-    Tries each backend in ``backends`` order until one succeeds (PyAV and ffmpeg only keep
-    the sampled frames in memory; torchvision / cv2 read the whole clip and come last).
-
-    Returns:
-        ``(frames [T, 3, target_size, target_size] float32 in [0, 1], timestamps_sec)``.
-    """
+def _decode_raw(video_path: str | Path, num_frames: int, backends: Sequence[str]) -> tuple[Tensor, list[float]]:
+    """Native-resolution ``[T, 3, H, W]`` float frames in [0, 1] + timestamps (first backend that works)."""
     path = str(video_path)
     if not Path(path).exists():
         raise FileNotFoundError(path)
@@ -483,8 +592,56 @@ def decode_video_frames(
             continue
         if frames.shape[1] == 1:
             frames = frames.expand(-1, 3, -1, -1)
-        return letterbox_frames(frames[:, :3], target_size), [float(t) for t in times]
+        return frames[:, :3], [float(t) for t in times]
     raise RuntimeError(f"could not decode {path}; tried: " + " | ".join(errors))
+
+
+def decode_video_frames(
+    video_path: str | Path,
+    num_frames: int = 16,
+    target_size: int = 512,
+    backends: Sequence[str] = ("pyav", "ffmpeg", "torchvision", "cv2"),
+) -> tuple[Tensor, list[float]]:
+    """Decode ``num_frames`` uniformly spaced frames, letterboxed to ``target_size`` squared.
+
+    Tries each backend in ``backends`` order until one succeeds (PyAV and ffmpeg only keep
+    the sampled frames in memory; torchvision / cv2 read the whole clip and come last).
+
+    Returns:
+        ``(frames [T, 3, target_size, target_size] float32 in [0, 1], timestamps_sec)``.
+    """
+    frames, times = _decode_raw(video_path, num_frames, backends)
+    return letterbox_frames(frames, target_size), times
+
+
+def decode_video_frames_with_meta(
+    video_path: str | Path,
+    num_frames: int = 16,
+    target_size: int = 512,
+    backends: Sequence[str] = ("pyav", "ffmpeg", "torchvision", "cv2"),
+) -> tuple[Tensor, list[float], LetterboxMeta]:
+    """:func:`decode_video_frames` plus the :class:`LetterboxMeta` of the valid (non-padding) area."""
+    frames, times = _decode_raw(video_path, num_frames, backends)
+    boxed, meta = letterbox_frames_with_meta(frames, target_size)
+    return boxed, times, meta
+
+
+def decode_video_frames_rectangular(
+    video_path: str | Path,
+    num_frames: int = 16,
+    target_tokens_per_frame: int = 64,
+    patch_size: int = 16,
+    merge_size: int = 2,
+    backends: Sequence[str] = ("pyav", "ffmpeg", "torchvision", "cv2"),
+) -> tuple[Tensor, list[float]]:
+    """Decode ``num_frames`` frames resized padding-free by :func:`resize_frames_rectangular`.
+
+    Returns:
+        ``(frames [T, 3, new_h, new_w] float32 in [0, 1], timestamps_sec)`` with ``new_h`` and
+        ``new_w`` multiples of ``patch_size * merge_size``.
+    """
+    frames, times = _decode_raw(video_path, num_frames, backends)
+    return resize_frames_rectangular(frames, target_tokens_per_frame, patch_size, merge_size), times
 
 
 # --------------------------------------------------------------------------------------
@@ -579,6 +736,13 @@ __all__ = [
     "uniform_frame_indices",
     "letterbox_frames",
     "decode_video_frames",
+    "LetterboxMeta",
+    "letterbox_frames_with_meta",
+    "valid_region_mask_from_shape",
+    "decode_video_frames_with_meta",
+    "compute_rectangular_size",
+    "resize_frames_rectangular",
+    "decode_video_frames_rectangular",
     "paired_video_bootstrap_ci",
     "accuracy_by",
 ]

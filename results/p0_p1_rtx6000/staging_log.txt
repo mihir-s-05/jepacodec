@@ -1,0 +1,18 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Staging ['mme_videoocr', 'mvbench'] under /home/ubuntu/data (94.0 GB free)
+[mme_videoocr] -> /home/ubuntu/data/mme_videoocr
+  manifest: dev=175 eval=600 questions, 578 videos needed, 578 not yet extracted
+  disk: 94.0 GB free at /home/ubuntu/data/mme_videoocr, need 59.0 GB (34.0 GB Video.zip + 25 GB reserve)
+  staged: {'dev': 175, 'eval': 600} questions, decode check 4/4 ok
+[mvbench] -> /home/ubuntu/data/mvbench
+  Moments_in_Time_Raw.zip: 200 videos needed, 200 not yet extracted
+  disk: 91.0 GB free at /home/ubuntu/data/mvbench, need 25.1 GB (0.1 GB Moments_in_Time_Raw.zip + 25 GB reserve)
+  scene_qa.zip: 200 videos needed, 200 not yet extracted
+  disk: 90.9 GB free at /home/ubuntu/data/mvbench, need 26.1 GB (1.1 GB scene_qa.zip + 25 GB reserve)
+  ssv2_video.zip: 200 videos needed, 200 not yet extracted
+  disk: 90.4 GB free at /home/ubuntu/data/mvbench, need 25.0 GB (0.0 GB ssv2_video.zip + 25 GB reserve)
+  staged: {'dev': 0, 'eval': 600} questions, decode check 4/4 ok
+{"combined_questions": {"dev": 175, "eval": 1200}, "combined_videos": {"dev": 154, "eval": 1024}, "free_gb_after": 90.36}
+wrote /home/ubuntu/data/manifest_dev.jsonl, /home/ubuntu/data/manifest_eval.jsonl, /home/ubuntu/data/staging_report.json
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/vda1       123G   39G   85G  32% /

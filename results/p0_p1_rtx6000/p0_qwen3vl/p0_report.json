@@ -1,0 +1,79 @@
+{
+  "stage": "p0",
+  "backend": "qwen3vl",
+  "parity": {
+    "n": 4,
+    "cos_mean": 0.9992692470550537,
+    "cos_min": 0.7553678750991821,
+    "deepstack_cos_mean": 0.9996724426746368,
+    "top_answer_agreement": 1.0,
+    "skipped": null,
+    "passed": true
+  },
+  "parity_rows": [
+    {
+      "example_id": "synthetic:syn_cuts_00:0",
+      "cos_mean": 0.9992848634719849,
+      "cos_min": 0.8512153029441833,
+      "top_ref": 1,
+      "top_sparse": 1,
+      "deepstack_cos": 0.9996074438095093
+    },
+    {
+      "example_id": "synthetic:syn_cuts_00:1",
+      "cos_mean": 0.9992848634719849,
+      "cos_min": 0.8512153029441833,
+      "top_ref": 0,
+      "top_sparse": 0,
+      "deepstack_cos": 0.9996074438095093
+    },
+    {
+      "example_id": "synthetic:syn_micro_01:0",
+      "cos_mean": 0.9992536306381226,
+      "cos_min": 0.7553678750991821,
+      "top_ref": 2,
+      "top_sparse": 2,
+      "deepstack_cos": 0.9997374415397644
+    },
+    {
+      "example_id": "synthetic:syn_micro_01:1",
+      "cos_mean": 0.9992536306381226,
+      "cos_min": 0.7553678750991821,
+      "top_ref": 0,
+      "top_sparse": 0,
+      "deepstack_cos": 0.9997374415397644
+    }
+  ],
+  "retention": {
+    "1.0": {
+      "region_cos": 0.9992848634719849,
+      "region_cos_min": 0.8512153029441833,
+      "patch_cos": 0.9998999834060669,
+      "k": 512.0
+    },
+    "0.998": {
+      "region_cos": 0.9978700876235962,
+      "region_cos_min": 0.803419291973114,
+      "patch_cos": 0.999640941619873,
+      "k": 511.0
+    },
+    "0.5": {
+      "region_cos": 0.7507932782173157,
+      "region_cos_min": 0.08127181231975555,
+      "patch_cos": 0.9667894840240479,
+      "k": 256.0
+    },
+    "0.25": {
+      "region_cos": 0.6679490208625793,
+      "region_cos_min": 0.14404882490634918,
+      "patch_cos": 0.9558950662612915,
+      "k": 128.0
+    },
+    "0.21": {
+      "region_cos": 0.6198796629905701,
+      "region_cos_min": 0.09505026042461395,
+      "patch_cos": 0.9505717158317566,
+      "k": 108.0
+    }
+  }
+}
