@@ -1,0 +1,105 @@
+[p2_train] cache=/home/ubuntu/data/p2_feature_cache train=398 val=80 geometry={'D_p': 384, 'D_vis': 2560, 'H_m': 16, 'K_total': 256, 'R': 64, 'S': 4, 'T': 16, 'W_m': 16, 'grid_h': 8, 'grid_w': 8, 'native_size': 512, 'patch_size': 16} models=['p', 'c', 'w', 'm', 'r_raw', 'r_innov'] device=cuda
+[p2_train] p: 2,796,544 params, 400 steps {}
+/home/ubuntu/jepacodec/scripts/train_p2_codec.py:631: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+  ok = math.isfinite(float(loss)) and math.isfinite(gnorm)
+  [p] step 50/400 main loss=2.6689 val_best=inf
+  [p] step 100/400 main loss=1.8525 val_best=2.2720
+  [p] step 150/400 main loss=1.8816 val_best=2.2720
+  [p] step 200/400 main loss=1.7467 val_best=2.1109
+  [p] step 250/400 main loss=1.7144 val_best=2.1109
+  [p] step 300/400 main loss=1.7983 val_best=2.0667
+  [p] step 350/400 main loss=1.7193 val_best=2.0667
+  [p] step 400/400 main loss=1.7731 val_best=2.0599
+[p2_train] c: 2,796,544 params, 0 steps {'prior_from_p': True}
+[p2_train] w: 2,796,544 params, 0 steps {'prior_from_p': True}
+[p2_train] m: 8,158,080 params, 1400 steps {'param_match': {'r_params': 8220071, 'm_params_at_0': 7631232, 'params_per_block': 263424, 'm_params': 8158080}, 'init_from_p': ['adapter', 'prior_norm', 'out_heads']}
+  [m] step 50/1400 main loss=1.7027 val_best=inf
+  [m] step 100/1400 main loss=1.7477 val_best=2.0892
+  [m] step 150/1400 main loss=1.4976 val_best=2.0892
+  [m] step 200/1400 main loss=1.5071 val_best=2.0323
+  [m] step 250/1400 main loss=1.6030 val_best=2.0323
+  [m] step 300/1400 main loss=1.5650 val_best=1.9858
+  [m] step 350/1400 main loss=1.5767 val_best=1.9858
+  [m] step 400/1400 main loss=1.7574 val_best=1.9477
+  [m] step 450/1400 main loss=1.5620 val_best=1.9477
+  [m] step 500/1400 main loss=1.5068 val_best=1.9148
+  [m] step 550/1400 main loss=1.6005 val_best=1.9148
+  [m] step 600/1400 main loss=1.5587 val_best=1.8741
+  [m] step 650/1400 main loss=1.5314 val_best=1.8741
+  [m] step 700/1400 main loss=1.5128 val_best=1.8473
+  [m] step 750/1400 main loss=1.5528 val_best=1.8473
+  [m] step 800/1400 main loss=1.4613 val_best=1.8167
+  [m] step 850/1400 main loss=1.4910 val_best=1.8167
+  [m] step 900/1400 main loss=1.5157 val_best=1.8036
+  [m] step 950/1400 main loss=1.4658 val_best=1.8036
+  [m] step 1000/1400 main loss=1.4456 val_best=1.7912
+  [m] step 1050/1400 main loss=1.4407 val_best=1.7912
+  [m] step 1100/1400 main loss=1.4456 val_best=1.7823
+  [m] step 1150/1400 main loss=1.5561 val_best=1.7823
+  [m] step 1200/1400 main loss=1.4302 val_best=1.7789
+  [m] step 1250/1400 main loss=1.5113 val_best=1.7789
+  [m] step 1300/1400 main loss=1.4741 val_best=1.7760
+  [m] step 1350/1400 main loss=1.3926 val_best=1.7760
+  [m] step 1400/1400 main loss=1.4784 val_best=1.7759
+[p2_train] r_raw: 8,220,071 params, 1400 steps {'init_from_p': ['periph_adapter', 'prior_norm', 'prior_heads']}
+  [r_raw] step 50/1400 warmup_prior_obs loss=1.7930 val_best=inf
+  [r_raw] step 100/1400 warmup_prior_obs loss=1.5885 val_best=1.5510
+  [r_raw] step 150/1400 warmup_prior_obs loss=1.5535 val_best=1.5510
+  [r_raw] step 200/1400 warmup_prior_obs loss=1.6695 val_best=1.5177
+  [r_raw] step 250/1400 short_rollout loss=1.3408 val_best=1.5177
+  [r_raw] step 300/1400 short_rollout loss=1.5200 val_best=1.3988
+  [r_raw] step 350/1400 short_rollout loss=1.3361 val_best=1.3988
+  [r_raw] step 400/1400 short_rollout loss=1.4485 val_best=1.3446
+  [r_raw] step 450/1400 short_rollout loss=1.4853 val_best=1.3446
+  [r_raw] step 500/1400 short_rollout loss=1.4658 val_best=1.3051
+  [r_raw] step 550/1400 short_rollout loss=1.4819 val_best=1.3051
+  [r_raw] step 600/1400 full_rollout loss=1.2906 val_best=1.2708
+  [r_raw] step 650/1400 full_rollout loss=1.3801 val_best=1.2708
+  [r_raw] step 700/1400 full_rollout loss=1.4834 val_best=1.2454
+  [r_raw] step 750/1400 full_rollout loss=1.4066 val_best=1.2454
+  [r_raw] step 800/1400 full_rollout loss=1.4374 val_best=1.2226
+  [r_raw] step 850/1400 full_rollout loss=1.3999 val_best=1.2226
+  [r_raw] step 900/1400 full_rollout loss=1.3837 val_best=1.2035
+  [r_raw] step 950/1400 full_rollout loss=1.4000 val_best=1.2035
+  [r_raw] step 1000/1400 full_rollout loss=1.4322 val_best=1.1921
+  [r_raw] step 1050/1400 full_rollout loss=1.5188 val_best=1.1921
+  [r_raw] step 1100/1400 full_rollout loss=1.3212 val_best=1.1841
+  [r_raw] step 1150/1400 full_rollout loss=1.3650 val_best=1.1841
+  [r_raw] step 1200/1400 full_rollout loss=1.2178 val_best=1.1793
+  [r_raw] step 1250/1400 full_rollout loss=1.4274 val_best=1.1793
+  [r_raw] step 1300/1400 full_rollout loss=1.3038 val_best=1.1776
+  [r_raw] step 1350/1400 full_rollout loss=1.3549 val_best=1.1776
+  [r_raw] step 1400/1400 full_rollout loss=1.3965 val_best=1.1771
+[p2_train] r_innov: 8,220,071 params, 1400 steps {'init_from_p': ['periph_adapter', 'prior_norm', 'prior_heads']}
+  [r_innov] step 50/1400 warmup_prior_obs loss=1.6029 val_best=inf
+  [r_innov] step 100/1400 warmup_prior_obs loss=1.7219 val_best=1.5676
+  [r_innov] step 150/1400 warmup_prior_obs loss=1.6562 val_best=1.5676
+  [r_innov] step 200/1400 warmup_prior_obs loss=1.7150 val_best=1.5090
+  [r_innov] step 250/1400 short_rollout loss=1.5072 val_best=1.5090
+  [r_innov] step 300/1400 short_rollout loss=1.4342 val_best=1.4120
+  [r_innov] step 350/1400 short_rollout loss=1.4785 val_best=1.4120
+  [r_innov] step 400/1400 short_rollout loss=1.4971 val_best=1.3438
+  [r_innov] step 450/1400 short_rollout loss=1.6809 val_best=1.3438
+  [r_innov] step 500/1400 short_rollout loss=1.4138 val_best=1.3096
+  [r_innov] step 550/1400 short_rollout loss=1.3812 val_best=1.3096
+  [r_innov] step 600/1400 full_rollout loss=1.3253 val_best=1.2767
+  [r_innov] step 650/1400 full_rollout loss=1.3690 val_best=1.2767
+  [r_innov] step 700/1400 full_rollout loss=1.4882 val_best=1.2505
+  [r_innov] step 750/1400 full_rollout loss=1.3637 val_best=1.2505
+  [r_innov] step 800/1400 full_rollout loss=1.3931 val_best=1.2255
+  [r_innov] step 850/1400 full_rollout loss=1.3380 val_best=1.2255
+  [r_innov] step 900/1400 full_rollout loss=1.4784 val_best=1.2102
+  [r_innov] step 950/1400 full_rollout loss=1.3599 val_best=1.2102
+  [r_innov] step 1000/1400 full_rollout loss=1.4387 val_best=1.1961
+  [r_innov] step 1050/1400 full_rollout loss=1.2913 val_best=1.1961
+  [r_innov] step 1100/1400 full_rollout loss=1.2773 val_best=1.1864
+  [r_innov] step 1150/1400 full_rollout loss=1.3621 val_best=1.1864
+  [r_innov] step 1200/1400 full_rollout loss=1.6204 val_best=1.1826
+  [r_innov] step 1250/1400 full_rollout loss=1.4178 val_best=1.1826
+  [r_innov] step 1300/1400 full_rollout loss=1.3403 val_best=1.1799
+  [r_innov] step 1350/1400 full_rollout loss=1.3378 val_best=1.1799
+  [r_innov] step 1400/1400 full_rollout loss=1.4768 val_best=1.1796
+Loading weights:   0%|          | 0/223 [00:00<?, ?it/s]Loading weights: 100%|██████████| 223/223 [00:00<00:00, 6105.80it/s]
+Loading weights:   0%|          | 0/713 [00:00<?, ?it/s]Loading weights:  82%|████████▏ | 586/713 [00:00<00:00, 5826.44it/s]Loading weights: 100%|██████████| 713/713 [00:00<00:00, 6038.21it/s]
+[p2_train] 6 models -> /home/ubuntu/results/p2/train (1622.9 s) verdicts={'Gate A (r_raw)': 'GO', 'Gate A (r_innov)': 'GO', 'Gate B proxy (r_raw)': 'GO', 'Gate B proxy (r_innov)': 'GO', 'Gate D': 'NO-GO'}

@@ -1,0 +1,48 @@
++ cd /home/ubuntu/jepacodec
++ source .venv/bin/activate
+++ '[' -n x ']'
+++ '[' .venv/bin/activate = /home/ubuntu/run_phase_f.sh ']'
+++ '[' false = true ']'
+++ deactivate nondestructive
+++ unset -f pydoc
+++ '[' -z '' ']'
+++ '[' -z '' ']'
+++ hash -r
+++ '[' -z '' ']'
+++ unset VIRTUAL_ENV
+++ unset VIRTUAL_ENV_PROMPT
+++ '[' '!' nondestructive = nondestructive ']'
+++ VIRTUAL_ENV=/home/ubuntu/jepacodec/.venv
+++ '[' linux-gnu = cygwin ']'
+++ '[' linux-gnu = msys ']'
+++ export VIRTUAL_ENV
+++ '[' false = true ']'
+++ _OLD_VIRTUAL_PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
+++ PATH=/home/ubuntu/jepacodec/.venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
+++ export PATH
+++ '[' x '!=' x ']'
++++ basename /home/ubuntu/jepacodec/.venv
+++ VIRTUAL_ENV_PROMPT=.venv
+++ export VIRTUAL_ENV_PROMPT
+++ '[' -z '' ']'
+++ '[' -z '' ']'
+++ _OLD_VIRTUAL_PS1=
+++ PS1='(.venv) '
+++ export PS1
+++ alias pydoc
+++ true
+++ hash -r
++ T=/home/ubuntu/results/p2/train
++ CK=m=/home/ubuntu/results/p2/train/m/best.pt,r_raw=/home/ubuntu/results/p2/train/r_raw/best.pt,r_innov=/home/ubuntu/results/p2/train/r_innov/best.pt
++ PYTHONPATH=src
++ python -u scripts/eval_p2_downstream.py --manifest /home/ubuntu/data/manifest_holdout_mme_mcq.jsonl --checkpoints m=/home/ubuntu/results/p2/train/m/best.pt,r_raw=/home/ubuntu/results/p2/train/r_raw/best.pt,r_innov=/home/ubuntu/results/p2/train/r_innov/best.pt --max-examples 200 --stream-ablation --device cuda --resume --out-dir /home/ubuntu/results/p2/phase_f_e1_mcq
+Loading weights:   0%|          | 0/713 [00:00<?, ?it/s]Loading weights:  96%|█████████▋| 687/713 [00:00<00:00, 6866.47it/s]Loading weights: 100%|██████████| 713/713 [00:00<00:00, 7052.18it/s]
+Loading weights:   0%|          | 0/223 [00:00<?, ?it/s]Loading weights: 100%|██████████| 223/223 [00:00<00:00, 5890.32it/s]
+[p2_downstream] 200 items / 179 videos x 12 arms: 2400 new, 0 reused -> /home/ubuntu/results/p2/phase_f_e1_mcq (621.6 s)
++ PYTHONPATH=src
++ python -u scripts/eval_p2_downstream.py --manifest /home/ubuntu/data/manifest_holdout_mme_direct.jsonl --direct-recognition --checkpoints m=/home/ubuntu/results/p2/train/m/best.pt,r_raw=/home/ubuntu/results/p2/train/r_raw/best.pt,r_innov=/home/ubuntu/results/p2/train/r_innov/best.pt --max-examples 200 --device cuda --resume --out-dir /home/ubuntu/results/p2/phase_f_e2_direct
+Loading weights:   0%|          | 0/713 [00:00<?, ?it/s]Loading weights:  96%|█████████▋| 687/713 [00:00<00:00, 6863.74it/s]Loading weights: 100%|██████████| 713/713 [00:00<00:00, 6885.11it/s]
+Loading weights:   0%|          | 0/223 [00:00<?, ?it/s]Loading weights: 100%|██████████| 223/223 [00:00<00:00, 7534.48it/s]
+[p2_downstream] 200 items / 144 videos x 10 arms: 2000 new, 0 reused -> /home/ubuntu/results/p2/phase_f_e2_direct (1341.6 s)
++ echo PHASE_F_DONE
+PHASE_F_DONE

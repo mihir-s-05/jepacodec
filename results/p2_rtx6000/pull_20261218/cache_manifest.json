@@ -1,0 +1,729 @@
+{
+  "cache_version": "p2_feature_cache_v1",
+  "config": {
+    "device": "cuda",
+    "dry_run_stub": false,
+    "exclude_manifests": "/home/ubuntu/data/manifest_holdout_mme_mcq.jsonl,/home/ubuntu/data/manifest_holdout_mme_direct.jsonl,/home/ubuntu/data/manifest_holdout_mvbench_dyn.jsonl",
+    "grid": 8,
+    "keep": 0.25,
+    "min_free_gb": 10.0,
+    "model_id": null,
+    "native_size": 512,
+    "num_frames": 16,
+    "num_train": 480,
+    "num_val": 96,
+    "out_dir": "/home/ubuntu/data/p2_feature_cache",
+    "patch_size": 16,
+    "prior_manifests": "/home/ubuntu/data/manifest_dev.jsonl,/home/ubuntu/data/manifest_eval.jsonl",
+    "resume": true,
+    "sampling_mix": "0.50,0.35,0.15",
+    "seed": 0,
+    "shard_size": 32,
+    "stub_depth": 1,
+    "stub_dim": 32,
+    "stub_heads": 2,
+    "stub_source_frames": 48,
+    "val_second_policy": null
+  },
+  "failures": [
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/220346"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/131887"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/142103"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/137016"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/151880"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/24132"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/130873"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/126955"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/142564"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/119313"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/67650"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/33950"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/156586"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/203018"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/181302"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/34760"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/213615"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/197680"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/86438"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/179471"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/203562"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/113466"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/37715"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/93560"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/21688"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/121823"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/101156"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/92623"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/117779"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/220495"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/134716"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/23607"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/47072"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/24902"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/54338"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/134697"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/40326"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/103292"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/201866"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/4049"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/217180"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/56901"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/170637"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/90178"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/184211"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/74411"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/149360"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/121054"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/56951"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/114567"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/69661"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/165379"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/119971"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/148911"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/3224"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/188476"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/200985"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/192841"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/115191"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/171804"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/114154"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/80491"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/207257"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/143913"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/43069"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/112330"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/40597"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/126925"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/52020"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/8529"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/178214"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/46891"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/57020"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/209741"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/141992"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/43350"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/107628"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/102909"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/23889"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/135149"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/196343"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "train",
+      "video_id": "mvbench:ssv2_video/42640"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "val",
+      "video_id": "mvbench:ssv2_video/3478"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "val",
+      "video_id": "mvbench:ssv2_video/97161"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "val",
+      "video_id": "mvbench:ssv2_video/102660"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "val",
+      "video_id": "mvbench:ssv2_video/20656"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "val",
+      "video_id": "mvbench:ssv2_video/17924"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "val",
+      "video_id": "mvbench:ssv2_video/181432"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "val",
+      "video_id": "mvbench:ssv2_video/7213"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "val",
+      "video_id": "mvbench:ssv2_video/214289"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "val",
+      "video_id": "mvbench:ssv2_video/158538"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "val",
+      "video_id": "mvbench:ssv2_video/81368"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "val",
+      "video_id": "mvbench:ssv2_video/143297"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "val",
+      "video_id": "mvbench:ssv2_video/112665"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "val",
+      "video_id": "mvbench:ssv2_video/2931"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "val",
+      "video_id": "mvbench:ssv2_video/86705"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "val",
+      "video_id": "mvbench:ssv2_video/205422"
+    },
+    {
+      "error": "RuntimeError: unknown frame count",
+      "split": "val",
+      "video_id": "mvbench:ssv2_video/65069"
+    }
+  ],
+  "geometry": {
+    "D_p": 384,
+    "D_vis": 2560,
+    "H_m": 16,
+    "K_total": 256,
+    "R": 64,
+    "S": 4,
+    "T": 16,
+    "W_m": 16,
+    "grid_h": 8,
+    "grid_w": 8,
+    "native_size": 512,
+    "patch_size": 16
+  },
+  "leakage_audit": {
+    "cached_train_excluded_overlap": 0,
+    "cached_train_val_overlap": 0,
+    "cached_val_excluded_overlap": 0,
+    "excluded_found_in_priors": [],
+    "n_excluded_videos": 1047,
+    "n_prior_rows": 1375,
+    "n_prior_videos": 1178,
+    "reserve_excluded_overlap": 0,
+    "stream_scales_val_overlap": 0,
+    "stream_scales_video_ids_subset_of_train": true,
+    "train_excluded_overlap": 0,
+    "train_reserve_overlap": 0,
+    "train_val_overlap": 0,
+    "val_excluded_overlap": 0,
+    "val_reserve_overlap": 0
+  },
+  "run": {
+    "seconds": 996.852246205,
+    "skipped_shards": 0,
+    "written_shards": 18
+  },
+  "schema": {
+    "obs_mask": "[T, R] bool",
+    "periph": "[T, H_m, W_m, D_p] bfloat16",
+    "shifts_px": "[T, 2] float32",
+    "sobel_energy": "[T, R] float32",
+    "sparse_order": "obs_mask.nonzero() (t-major, then region)",
+    "sparse_streams": "[K_total, S, 4, D_vis] bfloat16",
+    "stream_order": [
+      "final",
+      "deepstack_0",
+      "deepstack_1",
+      "deepstack_2"
+    ],
+    "teacher_streams": "[T, S, H_m, W_m, D_vis] bfloat16",
+    "timestamps_sec": "[T] float32",
+    "valid_mask": "[R] bool"
+  },
+  "shards": [
+    {
+      "bytes": 3456370951,
+      "n_clips": 32,
+      "name": "train_shard_0000",
+      "path": "train_shard_0000.pt",
+      "split": "train"
+    },
+    {
+      "bytes": 3456370887,
+      "n_clips": 32,
+      "name": "train_shard_0001",
+      "path": "train_shard_0001.pt",
+      "split": "train"
+    },
+    {
+      "bytes": 3456370887,
+      "n_clips": 32,
+      "name": "train_shard_0002",
+      "path": "train_shard_0002.pt",
+      "split": "train"
+    },
+    {
+      "bytes": 3456370951,
+      "n_clips": 32,
+      "name": "train_shard_0003",
+      "path": "train_shard_0003.pt",
+      "split": "train"
+    },
+    {
+      "bytes": 3456371015,
+      "n_clips": 32,
+      "name": "train_shard_0004",
+      "path": "train_shard_0004.pt",
+      "split": "train"
+    },
+    {
+      "bytes": 3456370887,
+      "n_clips": 32,
+      "name": "train_shard_0005",
+      "path": "train_shard_0005.pt",
+      "split": "train"
+    },
+    {
+      "bytes": 3456370823,
+      "n_clips": 32,
+      "name": "train_shard_0006",
+      "path": "train_shard_0006.pt",
+      "split": "train"
+    },
+    {
+      "bytes": 1188128230,
+      "n_clips": 11,
+      "name": "train_shard_0007",
+      "path": "train_shard_0007.pt",
+      "split": "train"
+    },
+    {
+      "bytes": 1397,
+      "n_clips": 0,
+      "name": "train_shard_0008",
+      "path": "train_shard_0008.pt",
+      "split": "train"
+    },
+    {
+      "bytes": 324036126,
+      "n_clips": 3,
+      "name": "train_shard_0009",
+      "path": "train_shard_0009.pt",
+      "split": "train"
+    },
+    {
+      "bytes": 3456373703,
+      "n_clips": 32,
+      "name": "train_shard_0010",
+      "path": "train_shard_0010.pt",
+      "split": "train"
+    },
+    {
+      "bytes": 3456373511,
+      "n_clips": 32,
+      "name": "train_shard_0011",
+      "path": "train_shard_0011.pt",
+      "split": "train"
+    },
+    {
+      "bytes": 3456372295,
+      "n_clips": 32,
+      "name": "train_shard_0012",
+      "path": "train_shard_0012.pt",
+      "split": "train"
+    },
+    {
+      "bytes": 3456371399,
+      "n_clips": 32,
+      "name": "train_shard_0013",
+      "path": "train_shard_0013.pt",
+      "split": "train"
+    },
+    {
+      "bytes": 3456371399,
+      "n_clips": 32,
+      "name": "train_shard_0014",
+      "path": "train_shard_0014.pt",
+      "split": "train"
+    },
+    {
+      "bytes": 3456370171,
+      "n_clips": 32,
+      "name": "val_shard_0000",
+      "path": "val_shard_0000.pt",
+      "split": "val"
+    },
+    {
+      "bytes": 1728185595,
+      "n_clips": 16,
+      "name": "val_shard_0001",
+      "path": "val_shard_0001.pt",
+      "split": "val"
+    },
+    {
+      "bytes": 3456371707,
+      "n_clips": 32,
+      "name": "val_shard_0002",
+      "path": "val_shard_0002.pt",
+      "split": "val"
+    }
+  ],
+  "split_manifest": "split_manifest.json",
+  "splits": {
+    "reserve": {
+      "cached": 0,
+      "planned": 602
+    },
+    "train": {
+      "cached": 398,
+      "planned": 480
+    },
+    "val": {
+      "cached": 80,
+      "planned": 96
+    }
+  },
+  "stream_scales": {
+    "n_tokens": 1630208,
+    "path": "stream_scales.pt",
+    "scales": [
+      0.5033987760543823,
+      0.11220042407512665,
+      0.2348698377609253,
+      0.31525859236717224
+    ],
+    "train_video_ids_digest": "54666c4687a24781"
+  },
+  "total_bytes": 51629551934,
+  "total_gib": 48.08376723341644
+}
