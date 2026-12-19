@@ -21,7 +21,10 @@ Every MME item must have ``duration <= --max-duration`` (60 s) and its video mus
 disjoint from the existing dev / eval manifests (``--prior-manifests``, default
 ``<data-root>/manifest_dev.jsonl,<data-root>/manifest_eval.jsonl``) *and* from the videos the
 preregistered task split would select, so the held-out set is never contaminated even when the
-prior manifests were filtered.
+prior manifests were filtered. Video IDs are compared canonically (a trailing video extension is
+ignored: ``mme_videoocr:abc.mp4 == mme_videoocr:abc``). Videos shared by the MME MCQ and direct
+holdout sets are reported (``mme_mcq_direct_shared_video_count`` / ``mme_mcq_direct_shared_videos``
+in the staging report) and kept unless ``--disjoint-direct-from-mcq`` drops them from the direct set.
 
 Archives are downloaded with a free-space guard (``--min-free-gb``), only the needed videos are
 extracted (path-sanitised streaming copy, reusing :mod:`stage_real_datasets`), and
@@ -114,8 +117,20 @@ def read_jsonl(path: str | Path) -> list[dict[str, Any]]:
     return out
 
 
+def canonical_video_id(video_id: Any) -> str:
+    """Video ID without a trailing video-file extension (``mme_videoocr:abc.mp4`` ->
+    ``mme_videoocr:abc``), so IDs written with and without the extension compare equal."""
+    vid = str(video_id).strip()
+    low = vid.lower()
+    for ext in VIDEO_EXTENSIONS:
+        if low.endswith(ext.lower()) and len(vid) > len(ext):
+            return vid[: -len(ext)]
+    return vid
+
+
 def prior_video_ids(manifests: Iterable[str | Path]) -> tuple[set[str], dict[str, int]]:
-    """Video IDs of every existing manifest that exists on disk (missing files are reported)."""
+    """Canonical (:func:`canonical_video_id`) video IDs of every existing manifest on disk
+    (missing files are reported with count ``-1``)."""
     ids: set[str] = set()
     counts: dict[str, int] = {}
     for m in manifests:
@@ -124,7 +139,7 @@ def prior_video_ids(manifests: Iterable[str | Path]) -> tuple[set[str], dict[str
             counts[str(p)] = -1
             continue
         rows = read_jsonl(p)
-        ids |= {str(r["video_id"]) for r in rows}
+        ids |= {canonical_video_id(r["video_id"]) for r in rows}
         counts[str(p)] = len(rows)
     return ids, counts
 
@@ -192,7 +207,8 @@ def build_mme_holdout(
     recs = _records(annotation)
     root = Path(video_root)
     pre = build_mme_videoocr_manifest(recs, root)
-    banned = set(banned_video_ids) | {e.video_id for s in pre.values() for e in s}
+    banned = {canonical_video_id(v) for v in banned_video_ids} | {canonical_video_id(e.video_id)
+                                                                   for s in pre.values() for e in s}
     used_tasks = set(MME_DEV_TASKS) | set(MME_EVAL_TASKS)
     stats: dict[str, Any] = {"annotations": len(recs), "banned_videos": len(banned), "dropped_long_or_unknown": 0,
                              "dropped_prior_video": 0, "dropped_invalid": 0, "dropped_other_task": 0}
@@ -217,7 +233,7 @@ def build_mme_holdout(
         if not stem:
             stats["dropped_invalid"] += 1
             continue
-        if video_id in banned:
+        if canonical_video_id(video_id) in banned:
             stats["dropped_prior_video"] += 1
             continue
         qid = rec.get("index", f"{stem}_{i}")
@@ -261,8 +277,13 @@ def build_mme_holdout(
     stats.update({"mcq_questions": len(mcq), "direct_items": len(direct),
                   "mcq_tasks": sorted({e.task for e in mcq}), "direct_tasks": sorted({d["task"] for d in direct}),
                   "mcq_videos": len({e.video_id for e in mcq}), "direct_videos": len({d["video_id"] for d in direct})})
-    assert not ({e.video_id for e in mcq} | {d["video_id"] for d in direct}) & banned
+    assert not {canonical_video_id(v) for v in ({e.video_id for e in mcq} | {d["video_id"] for d in direct})} & banned
     return mcq, direct, stats
+
+
+def mcq_direct_shared_videos(mcq: Sequence[VideoQAExample], direct: Sequence[dict[str, Any]]) -> list[str]:
+    """Sorted canonical video IDs used by both the MME MCQ and the MME direct holdout sets."""
+    return sorted({canonical_video_id(e.video_id) for e in mcq} & {canonical_video_id(d["video_id"]) for d in direct})
 
 
 # --------------------------------------------------------------------------------------
@@ -274,6 +295,7 @@ def build_mvbench_dyn_manifest(json_dir: str | Path, video_root: str | Path, ban
                                tasks: Sequence[str] = tuple(MVBENCH_DYN_SOURCES)) -> tuple[list[VideoQAExample], dict[str, Any]]:
     jdir, root = Path(json_dir), Path(video_root)
     out: list[VideoQAExample] = []
+    banned = {canonical_video_id(v) for v in banned_video_ids}
     stats: dict[str, Any] = {"skipped_invalid": 0, "dropped_prior_video": 0}
     for task in tasks:
         json_name, archive, prefix = MVBENCH_DYN_SOURCES[task]
@@ -286,7 +308,7 @@ def build_mvbench_dyn_manifest(json_dir: str | Path, video_root: str | Path, ban
                 continue
             rel = str(rec["video"]).replace("\\", "/").lstrip("/")
             vid = f"mvbench:{prefix}/{rel}"
-            if vid in banned_video_ids:
+            if canonical_video_id(vid) in banned:
                 stats["dropped_prior_video"] += 1
                 continue
             idx = cands.index(ans)
@@ -350,6 +372,17 @@ def stage_mme_holdout(root: Path, banned: set[str], args: argparse.Namespace) ->
         mcq, n1 = _drop_missing(mcq, lambda e: e.video_path)
         direct, n2 = _drop_missing(direct, lambda d: d["video_path"])
         report["dropped_missing_video"] = {"mcq": n1, "direct": n2}
+    # Cross-manifest audit: MCQ and direct items may share videos (reported, kept unless asked).
+    shared = mcq_direct_shared_videos(mcq, direct)
+    report["mme_mcq_direct_shared_video_count"] = len(shared)
+    report["mme_mcq_direct_shared_videos"] = shared
+    print(f"  mme_mcq_direct_shared_video_count={len(shared)}")
+    if shared and getattr(args, "disjoint_direct_from_mcq", False):
+        sh = set(shared)
+        before = len(direct)
+        direct = [d for d in direct if canonical_video_id(d["video_id"]) not in sh]
+        report["dropped_direct_shared_with_mcq"] = before - len(direct)
+        print(f"  --disjoint-direct-from-mcq: dropped {before - len(direct)} direct items on shared videos")
     save_manifest(mcq, root / MCQ_OUT)
     _write_jsonl(direct, root / DIRECT_OUT)
     report.update({"mcq_questions": len(mcq), "direct_items": len(direct),
@@ -450,6 +483,9 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--skip-download", action="store_true",
                     help="never download archives; build manifests from annotations on disk")
     ap.add_argument("--offline-annotations", action="store_true", help="never download annotation files either")
+    ap.add_argument("--disjoint-direct-from-mcq", action="store_true",
+                    help="drop direct-recognition items whose video is also used by the MME MCQ holdout "
+                         "(default: keep them; the overlap is always reported)")
     ap.add_argument("--require-videos", action="store_true",
                     help="drop questions whose video is missing (default unless --skip-download)")
     return ap.parse_args(argv)
@@ -474,6 +510,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     out = {"data_root": str(root), "datasets": names, "prior_manifests": prior_counts,
            "banned_prior_videos": len(banned), "max_duration_s": args.max_duration,
            "free_gb_after": round(free_gb(root), 2), "per_dataset": reports}
+    mme = reports.get("mme_videoocr")
+    if isinstance(mme, dict) and "mme_mcq_direct_shared_video_count" in mme:
+        out["mme_mcq_direct_shared_video_count"] = mme["mme_mcq_direct_shared_video_count"]
+        out["mme_mcq_direct_shared_videos"] = mme["mme_mcq_direct_shared_videos"]
     (root / REPORT_OUT).write_text(json.dumps(out, indent=2), encoding="utf-8")
     print(json.dumps({k: (v.get("mcq_questions", v.get("questions")) if isinstance(v, dict) else v)
                       for k, v in reports.items()}))

@@ -48,6 +48,8 @@ __all__ = [
     "run_taylor_intervention_validation",
     "mrope_position_ids_from_coords",
     "sort_visual_tokens_raster",
+    "region_mask_to_native_visual_keep_mask",
+    "reorder_sparse_region_tokens_for_hf_scaffold",
     "Qwen3VLTaylorOracle",
     "SCORING_PROTOCOLS",
     "DEFAULT_SCORING_PROTOCOL",
@@ -509,6 +511,8 @@ def mrope_position_ids_from_coords(
     visual_mask: Tensor,
     coords_tyx: Tensor,
     tokens_per_region: int = 4,
+    *,
+    fixed_grid_thw: tuple[int, int, int] | Sequence[int] | Tensor | None = None,
 ) -> Tensor:
     """3D M-RoPE position ids for a prompt whose visual tokens are region-major foveal tokens.
 
@@ -520,11 +524,21 @@ def mrope_position_ids_from_coords(
     a dense grid - but valid for any sparse subset and any token order.  Text after the block
     resumes at ``s + max(extent_t, extent_h, extent_w)``.
 
+    By default the extents are those of the *selected* tokens, so a sparse subset that omits the
+    last frame (or the bottom / right border) pulls the following text positions earlier than
+    the dense prompt.  ``fixed_grid_thw = (T_grid, H_merged, W_merged)`` pins the extents to the
+    full candidate grid (merged-token units): text then resumes at
+    ``s + max(T_grid, H_merged, W_merged, extent_t, extent_h, extent_w)`` - exactly where the
+    dense prompt resumes - for any sparse subset.
+
     Args:
         visual_mask: ``[B, L]`` bool, exactly one contiguous block of
             ``K * tokens_per_region`` visual positions per row (or none).
         coords_tyx: ``[K, 3]`` or ``[B, K, 3]`` ``(t, region_row, region_col)``.
         tokens_per_region: merged tokens per region (a square number).
+        fixed_grid_thw: optional full candidate grid ``(T_grid, H_merged, W_merged)`` (merged
+            tokens) that fixes the text resume offset; ``None`` (default) keeps the legacy
+            selected-extent behaviour bit-for-bit.
 
     Returns:
         ``[3, B, L]`` long position ids.
@@ -536,6 +550,13 @@ def mrope_position_ids_from_coords(
     side = int(round(math.sqrt(tokens_per_region)))
     if side * side != tokens_per_region:
         raise ValueError(f"tokens_per_region must be a square number, got {tokens_per_region}")
+    fixed_extent: int | None = None
+    if fixed_grid_thw is not None:
+        grid = [int(v) for v in (fixed_grid_thw.flatten().tolist() if isinstance(fixed_grid_thw, Tensor)
+                                 else fixed_grid_thw)]
+        if len(grid) != 3:
+            raise ValueError(f"fixed_grid_thw must be (T_grid, H_merged, W_merged), got {fixed_grid_thw!r}")
+        fixed_extent = max(grid)
     coords = coords_tyx.to(device).long()
     if coords.dim() == 2:
         coords = coords.unsqueeze(0).expand(B, -1, -1)
@@ -558,7 +579,12 @@ def mrope_position_ids_from_coords(
         pos[0, b, start:end] = start + tt[b]
         pos[1, b, start:end] = start + yy[b]
         pos[2, b, start:end] = start + xx[b]
-        extent = int(max(tt[b].max(), yy[b].max(), xx[b].max())) + 1
+        if fixed_extent is None:
+            extent = int(max(tt[b].max(), yy[b].max(), xx[b].max())) + 1
+        else:
+            extent = max(
+                fixed_extent, int(tt[b].max()) + 1, int(yy[b].max()) + 1, int(xx[b].max()) + 1
+            )
         resume = start + extent
         pos[:, b, end:] = resume + torch.arange(L - end, device=device)
     return pos
@@ -602,6 +628,99 @@ def sort_visual_tokens_raster(
     key = tt * (max_y * max_x) + yy * max_x + xx
     perm = torch.argsort(key, stable=True)
     return perm, token_coords[perm]
+
+
+def region_mask_to_native_visual_keep_mask(
+    region_mask: Tensor,
+    grid_h: int,
+    grid_w: int,
+    tokens_per_region: int = 4,
+) -> Tensor:
+    """Region keep-mask -> keep-mask over HF's native video visual tokens (raster order).
+
+    HF Qwen3-VL emits the merged tokens of a video in ``(t, y, x)`` raster order over the merged
+    grid ``[T_g, grid_h * side, grid_w * side]`` (``side = sqrt(tokens_per_region)``).  Region
+    ``(t, gy, gx)`` owns the ``side x side`` merged tokens ``(t, gy * side + jy, gx * side + jx)``.
+
+    Args:
+        region_mask: ``[T_g, grid_h * grid_w]`` or ``[T_g, grid_h, grid_w]`` (bool / 0-1).
+        grid_h, grid_w: region grid.
+        tokens_per_region: merged tokens per region (a square number).
+
+    Returns:
+        ``[T_g * (grid_h * side) * (grid_w * side)]`` bool on ``region_mask.device`` (pass as
+        ``keep_visual_mask`` to :meth:`Qwen3VLTaylorOracle.score_mcq_from_hf_scaffold`);
+        ``keep.sum() == region_mask.sum() * tokens_per_region``.
+    """
+    side = int(round(math.sqrt(tokens_per_region)))
+    if side * side != tokens_per_region:
+        raise ValueError(f"tokens_per_region must be a square number, got {tokens_per_region}")
+    gh, gw = int(grid_h), int(grid_w)
+    if region_mask.dim() == 3:
+        if tuple(region_mask.shape[1:]) != (gh, gw):
+            raise ValueError(f"region_mask [T_g, H, W] must have H, W = {gh}, {gw}, got {tuple(region_mask.shape)}")
+    elif region_mask.dim() == 2:
+        if region_mask.shape[1] != gh * gw:
+            raise ValueError(f"region_mask [T_g, R] must have R = {gh * gw}, got {tuple(region_mask.shape)}")
+    else:
+        raise ValueError(f"region_mask must be [T_g, R] or [T_g, H, W], got {tuple(region_mask.shape)}")
+    rm = region_mask.bool().reshape(region_mask.shape[0], gh, gw)
+    keep = rm.repeat_interleave(side, dim=1).repeat_interleave(side, dim=2)
+    return keep.reshape(-1)
+
+
+def reorder_sparse_region_tokens_for_hf_scaffold(
+    region_tokens: Tensor,
+    deepstack_tokens: Sequence[Tensor] | None,
+    coords_tyx: Tensor,
+    tokens_per_region: int = 4,
+) -> tuple[Tensor, list[Tensor] | None]:
+    """Region-major sparse foveal tokens -> HF native raster order (scaffold visual slots).
+
+    Flattens ``K`` selected regions of ``tokens_per_region`` merged tokens each and permutes them
+    with :func:`sort_visual_tokens_raster`, giving the order of the ``True`` entries of
+    :func:`region_mask_to_native_visual_keep_mask` - i.e. the kept visual slots of a sparsified HF
+    scaffold.
+
+    Args:
+        region_tokens: ``[1, K, tpr, D]`` or ``[K, tpr, D]``.
+        deepstack_tokens: ``None`` or a list of tensors shaped like ``region_tokens``.
+        coords_tyx: ``[1, K, 3]`` or ``[K, 3]`` ``(t, gy, gx)`` of each region.
+        tokens_per_region: merged tokens per region (a square number).
+
+    Returns:
+        ``(vis [K * tpr, D], deepstack list of [K * tpr, D] | None)``.
+    """
+    coords = coords_tyx
+    if coords.dim() == 3:
+        if coords.shape[0] != 1:
+            raise ValueError(f"coords_tyx must be [K, 3] or [1, K, 3], got {tuple(coords.shape)}")
+        coords = coords[0]
+    if coords.dim() != 2 or coords.shape[-1] != 3:
+        raise ValueError(f"coords_tyx must be [K, 3] or [1, K, 3], got {tuple(coords_tyx.shape)}")
+    K = int(coords.shape[0])
+    n = K * int(tokens_per_region)
+
+    def flat(x: Tensor, name: str) -> Tensor:
+        if x.dim() == 4:
+            if x.shape[0] != 1:
+                raise ValueError(f"{name} must be [1, K, tpr, D] or [K, tpr, D], got {tuple(x.shape)}")
+            x = x[0]
+        if x.dim() != 3 or x.shape[0] != K or x.shape[1] != tokens_per_region:
+            raise ValueError(
+                f"{name} must be [K={K}, tpr={tokens_per_region}, D] (optionally with a leading 1), got {tuple(x.shape)}"
+            )
+        return x.reshape(n, x.shape[-1])
+
+    vis = flat(region_tokens, "region_tokens")
+    ds = [flat(d, "deepstack_tokens[i]") for d in deepstack_tokens] if deepstack_tokens else None
+    if n == 0:
+        return vis, ds
+    perm, _ = sort_visual_tokens_raster(coords, tokens_per_region)
+    vis = vis[perm.to(vis.device)]
+    if ds is not None:
+        ds = [d[perm.to(d.device)] for d in ds]
+    return vis, ds
 
 
 # --------------------------------------------------------------------------------------
@@ -832,12 +951,18 @@ class Qwen3VLTaylorOracle:  # pragma: no cover - needs transformers + a model do
         grid_thw: Tensor | None = None,
         coords_tyx: Tensor | None = None,
         tokens_per_region: int = 4,
+        fixed_grid_thw: tuple[int, int, int] | None = None,
     ) -> Tensor | None:
-        """``[3, B, L]`` M-RoPE positions, or ``None`` (1D text positions) when unavailable."""
+        """``[3, B, L]`` M-RoPE positions, or ``None`` (1D text positions) when unavailable.
+
+        ``fixed_grid_thw`` (coords path only): see :func:`mrope_position_ids_from_coords`.
+        """
         if not bool(visual_mask.any()):
             return None
         if coords_tyx is not None:
-            return mrope_position_ids_from_coords(visual_mask, coords_tyx, tokens_per_region)
+            return mrope_position_ids_from_coords(
+                visual_mask, coords_tyx, tokens_per_region, fixed_grid_thw=fixed_grid_thw
+            )
         inner = getattr(self.model, "model", None)
         get_rope_index = getattr(inner, "get_rope_index", None)
         if grid_thw is None or get_rope_index is None:
@@ -978,6 +1103,7 @@ class Qwen3VLTaylorOracle:  # pragma: no cover - needs transformers + a model do
         scoring_protocol: str = DEFAULT_SCORING_PROTOCOL,
         verify_tokenization: bool = True,
         fp32_head: bool = False,
+        fixed_grid_thw: tuple[int, int, int] | None = None,
     ) -> dict[str, Any]:
         """Score multiple-choice answers by exact conditional log-likelihood of their letter.
 
@@ -998,11 +1124,16 @@ class Qwen3VLTaylorOracle:  # pragma: no cover - needs transformers + a model do
         permutation: the tokens are used in the given order with M-RoPE positions taken directly
         from the per-token coordinates.
 
+        ``fixed_grid_thw = (T_grid, H_merged, W_merged)`` (with ``coords_tyx``) makes the text after
+        the visual block resume at the full candidate grid's offset even when the sparse selection
+        omits the last frame / border rows (:func:`mrope_position_ids_from_coords`).
+
         Returns:
             ``{"letters", "logprobs", "pred_idx", "pred_letter", "margin", "num_visual_tokens",
             "scoring_protocol", "candidate_prob_mass", "centered_logprobs", "is_tie",
-            "tied_indices", "candidate_token_ids"}`` where ``margin`` is top-1 minus top-2
-            log-probability (``inf`` for a single choice).
+            "tied_indices", "candidate_token_ids", "total_seq_len"}`` where ``margin`` is top-1
+            minus top-2 log-probability (``inf`` for a single choice) and ``total_seq_len`` the
+            prompt length (incl. the assistant prefix, excl. candidate tokens).
         """
         self.load()
         if foveal_tokens is None:
@@ -1010,13 +1141,15 @@ class Qwen3VLTaylorOracle:  # pragma: no cover - needs transformers + a model do
         ctx = self._custom_mcq_context(
             question, choices, foveal_tokens, deepstack_tokens, grid_thw=grid_thw, coords_tyx=coords_tyx,
             text_only=text_only, tokens_per_region=tokens_per_region, raster_order=raster_order,
-            scoring_protocol=scoring_protocol,
+            scoring_protocol=scoring_protocol, fixed_grid_thw=fixed_grid_thw,
         )
         cand_ids = self._candidate_ids(ctx["prefix_text"], ctx["candidates"], scoring_protocol, verify_tokenization)
         scores = self._score_candidates(ctx["run"], ctx["prefix_ids"], cand_ids, fp32_head=fp32_head)
-        return self._mcq_result(
+        res = self._mcq_result(
             ctx["letters"], scores, ctx["n_vis"], scoring_protocol=scoring_protocol, candidate_token_ids=cand_ids
         )
+        res["total_seq_len"] = int(ctx["prefix_ids"].shape[1])
+        return res
 
     # ------------------------------------------------------------ MCQ helpers
     def _mcq_text(self, question: str | None, choices: Sequence[str] | None) -> tuple[list[str], str]:
@@ -1041,6 +1174,7 @@ class Qwen3VLTaylorOracle:  # pragma: no cover - needs transformers + a model do
         tokens_per_region: int,
         raster_order: bool,
         scoring_protocol: str,
+        fixed_grid_thw: tuple[int, int, int] | None = None,
     ) -> dict[str, Any]:
         """Prompt ids + a ``run(ids) -> hidden`` closure for the custom (pre-expanded pad) path.
 
@@ -1069,7 +1203,7 @@ class Qwen3VLTaylorOracle:  # pragma: no cover - needs transformers + a model do
             m[:, : vmask.shape[1]] = vmask
             pos = self.position_ids(
                 ids, m, grid_thw=grid_thw if use_vis else None, coords_tyx=pos_coords if use_vis else None,
-                tokens_per_region=pos_tpr,
+                tokens_per_region=pos_tpr, fixed_grid_thw=fixed_grid_thw,
             )
             emb = self._embed(ids, m, vis)
             return self._hidden_states(emb, torch.ones_like(ids), pos, m, ds)
@@ -1355,7 +1489,8 @@ class Qwen3VLTaylorOracle:  # pragma: no cover - needs transformers + a model do
 
         Returns:
             Same schema as :meth:`score_mcq_choices`; ``num_visual_tokens`` counts the
-            processor's expanded image / video pad tokens.
+            processor's expanded image / video pad tokens and ``total_seq_len`` is the
+            processor prompt length.
         """
         sc = self.prepare_native_hf_mcq_inputs(
             frames, question, choices, timestamps_sec=timestamps_sec, fps=fps, native_video_mode=native_video_mode,
@@ -1398,10 +1533,12 @@ class Qwen3VLTaylorOracle:  # pragma: no cover - needs transformers + a model do
                 lg = logits_for(list(t), len(t) + 1)[: len(t)]
                 logp = torch.log_softmax(lg, -1)
                 scores.append(float(logp[torch.arange(len(t)), torch.tensor(list(t), device=logp.device)].sum()))
-        return self._mcq_result(
+        res = self._mcq_result(
             sc["letters"], scores, sc["num_visual_tokens"], scoring_protocol=scoring_protocol,
             candidate_token_ids=cand_ids,
         )
+        res["total_seq_len"] = int(ids.shape[1])
+        return res
 
     # --------------------------------------- scaffold-preserving custom scoring
     @torch.no_grad()
@@ -1511,8 +1648,9 @@ class Qwen3VLTaylorOracle:  # pragma: no cover - needs transformers + a model do
         n_full, n_vis = int(keep.numel()), int(visual_mask.sum())
         vis = _flatten_visual(visual_embeds)
         ds = [_flatten_visual(d) for d in deepstack_embeds] if deepstack_embeds else None
-        if vis.shape[0] == n_full and n_vis != n_full:  # full-length features: select the kept ones
-            vis = vis[keep.to(vis.device)]
+        if n_vis != n_full:  # full-length features (main and / or DeepStack): select the kept ones
+            if vis.shape[0] == n_full:
+                vis = vis[keep.to(vis.device)]
             if ds is not None:
                 ds = [d[keep.to(d.device)] if d.shape[0] == n_full else d for d in ds]
         if vis.shape[0] != n_vis:
@@ -1563,18 +1701,26 @@ class Qwen3VLTaylorOracle:  # pragma: no cover - needs transformers + a model do
           token are preserved.  ``visual_embeds`` may hold either the kept tokens only or all
           ``N_vis`` tokens (then the kept ones are selected).  All-``True`` == Stage 3 bit-for-bit.
 
+        Partial masks may drop whole temporal groups (first, intermediate or final) or every
+        visual token: the text continuing after the visual blocks keeps its dense HF positions, so
+        the last prompt token holds ``position_ids.max()`` and continuation tokens resume exactly
+        where the dense scaffold would.
+
         Returns:
-            Same schema as :meth:`score_mcq_choices` (``num_visual_tokens`` = retained tokens).
+            Same schema as :meth:`score_mcq_choices` (``num_visual_tokens`` = retained tokens,
+            ``total_seq_len`` = sparsified prompt length ``L - dropped visual tokens``).
         """
         self.load()
         run, prefix_ids, n_vis = self._scaffold_runner(scaffold, visual_embeds, deepstack_embeds, keep_visual_mask)
         cand_ids = [list(t) for t in scaffold["candidate_token_ids"]]
         scores = self._score_candidates(run, prefix_ids, cand_ids, fp32_head=fp32_head)
-        return self._mcq_result(
+        res = self._mcq_result(
             list(scaffold["letters"]), scores, n_vis,
             scoring_protocol=scaffold.get("scoring_protocol", DEFAULT_SCORING_PROTOCOL),
             candidate_token_ids=cand_ids,
         )
+        res["total_seq_len"] = int(prefix_ids.shape[1])
+        return res
 
     # ------------------------------------------------------------ generation
     def _stop_token_ids(self) -> set[int]:
@@ -1625,6 +1771,7 @@ class Qwen3VLTaylorOracle:  # pragma: no cover - needs transformers + a model do
         max_new_tokens: int = 16,
         scaffold: Mapping[str, Any] | None = None,
         keep_visual_mask: Tensor | None = None,
+        fixed_grid_thw: tuple[int, int, int] | None = None,
     ) -> dict[str, Any]:
         """Greedy-decode an answer under the same prompt + visual conditioning as the scorers.
 
@@ -1634,7 +1781,8 @@ class Qwen3VLTaylorOracle:  # pragma: no cover - needs transformers + a model do
           :meth:`extract_hf_visual_features` when ``foveal_tokens`` is ``None``) and optional
           ``keep_visual_mask`` - exactly the conditioning of :meth:`score_mcq_from_hf_scaffold`.
         * otherwise: the custom pre-expanded-pad prompt of :meth:`score_mcq_choices` with the
-          ``scoring_protocol`` prefix (default ``"no_prefix"``: the assistant turn is empty).
+          ``scoring_protocol`` prefix (default ``"no_prefix"``: the assistant turn is empty);
+          ``fixed_grid_thw`` as in :meth:`score_mcq_choices`.
 
         The first valid choice letter is extracted from ``"Answer: X"``, a leading standalone
         letter, or the first standalone valid letter.
@@ -1654,7 +1802,7 @@ class Qwen3VLTaylorOracle:  # pragma: no cover - needs transformers + a model do
             ctx = self._custom_mcq_context(
                 question, choices, foveal_tokens, deepstack_tokens, grid_thw=None, coords_tyx=coords_tyx,
                 text_only=text_only, tokens_per_region=tokens_per_region, raster_order=True,
-                scoring_protocol=scoring_protocol,
+                scoring_protocol=scoring_protocol, fixed_grid_thw=fixed_grid_thw,
             )
             run, prefix_ids = ctx["run"], ctx["prefix_ids"]
             protocol = scoring_protocol

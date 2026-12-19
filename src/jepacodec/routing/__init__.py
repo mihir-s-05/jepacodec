@@ -2,6 +2,7 @@
 
 from .mask_policies import (
     MASK_POLICIES,
+    aggregate_temporal_pairs,
     chunk_rank,
     compute_mask_diagnostics,
     coverage_cells_valid,
@@ -9,6 +10,7 @@ from .mask_policies import (
     mask_center_prior_independent,
     mask_contiguous_blocks,
     mask_disjoint_blocks,
+    mask_matched_quota_disjoint_blocks,
     mask_regular_lattice,
     mask_sobel_b,
     mask_sobel_b_blocks,
@@ -57,6 +59,8 @@ __all__ = [
     "mask_spatially_shuffled",
     "mask_translated_coherent",
     "mask_blended_semantic_sobel",
+    "mask_matched_quota_disjoint_blocks",
+    "aggregate_temporal_pairs",
     "pack_mask_hex",
     "unpack_mask_hex",
     "compute_mask_diagnostics",

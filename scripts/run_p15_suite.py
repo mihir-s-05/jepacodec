@@ -61,7 +61,6 @@ Examples::
 from __future__ import annotations
 
 import argparse
-import copy
 import hashlib
 import inspect
 import json
@@ -70,7 +69,8 @@ import re
 import statistics
 import sys
 import time
-from dataclasses import dataclass, field
+import unicodedata
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Callable, Sequence
@@ -102,7 +102,9 @@ from jepacodec.routing.mask_policies import (  # noqa: E402
     mask_blended_semantic_sobel,
     mask_center_prior_independent,
     mask_contiguous_blocks,
+    aggregate_temporal_pairs,
     mask_disjoint_blocks,
+    mask_matched_quota_disjoint_blocks,
     mask_regular_lattice,
     mask_sobel_b,
     mask_sobel_b_blocks,
@@ -175,6 +177,42 @@ BATCH4_ARMS: tuple[str, ...] = (
     "dense_full", "temporal_stride_p0", "rect_dense_t4", "rect_dense_t8", "spatial_downsample_rect",
     "uniform_valid", "sobel_b", "sobel_outlier_r025", "dinov2_lam100",
 )
+PRE_E_ARMS: tuple[str, ...] = (
+    "dense_gather_regular_lattice_valid", "sparse_encode_regular_lattice_valid",
+    "dense_gather_regular_lattice_valid_p1", "sparse_encode_regular_lattice_valid_p1",
+)
+PRE_E_PARTIAL_MASKS: tuple[str, ...] = ("irregular", "empty_mid_group", "empty_last_group")
+E1_POLICIES: tuple[str, ...] = (*UNIFORM_VALID_SEEDS, "regular_lattice_valid", "sobel_outlier_r025", "sobel_b")
+E1_ARMS: tuple[str, ...] = (
+    "text_only", "dense_full", "rect_dense_t4",
+    *(f"{m}_{p}" for p in E1_POLICIES for m in ("dense_gather", "sparse_encode")),
+    "sobel_b_spatially_shuffled", "sobel_b_translated",
+)
+E2_ARMS: tuple[str, ...] = (
+    "text_only", "dense_full", "rect_dense_t4", *UNIFORM_VALID_SEEDS, "regular_lattice_valid", "sobel_outlier_r025",
+    "sobel_b",
+)
+MQ_TILES_SEEDS = tuple(f"sobel_b_blocks_matched_quota_tiles_s{i}" for i in range(3))
+MQ_CELLS_SEEDS = tuple(f"sobel_b_matched_quota_cells_s{i}" for i in range(3))
+DISJOINT_SEEDS = tuple(f"disjoint_blocks_valid_s{i}" for i in range(3))
+E3_ARMS_SMALL: tuple[str, ...] = (
+    "text_only", "dense_full", "rect_dense_t4", "rect_dense_t8", *UNIFORM_VALID_SEEDS, "regular_lattice_valid",
+    "sobel_b", "sobel_outlier_r025", "sobel_b_blocks", *MQ_TILES_SEEDS,
+)
+E3_ARMS_MID: tuple[str, ...] = (
+    *UNIFORM_VALID_SEEDS, "regular_lattice_valid", *DISJOINT_SEEDS, "sobel_b", "sobel_b_blocks", *MQ_TILES_SEEDS,
+)
+E3_ARMS_LARGE: tuple[str, ...] = (*UNIFORM_VALID_SEEDS, "regular_lattice_valid", "sobel_b", *MQ_CELLS_SEEDS)
+E3_TASKS: tuple[str, ...] = ("object_shuffle", "action_count")
+E3_SEEDED_AVGS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("uniform_valid_avg", UNIFORM_VALID_SEEDS), ("disjoint_blocks_valid_avg", DISJOINT_SEEDS),
+    ("sobel_b_blocks_matched_quota_tiles_avg", MQ_TILES_SEEDS), ("sobel_b_matched_quota_cells_avg", MQ_CELLS_SEEDS),
+)
+E4_POLICIES: tuple[str, ...] = (*UNIFORM_VALID_SEEDS, "regular_lattice_valid", "sobel_outlier_r025", "sobel_b")
+E4_DENSE_SUB_ARM = "dense_native_16f_valid"
+E4_ARMS: tuple[str, ...] = (
+    E4_DENSE_SUB_ARM, *(f"{m}_native_{p}" for p in E4_POLICIES for m in ("dense_gather", "sparse_encode")),
+)
 B4_SCENARIOS: tuple[str, ...] = ("gpu_resident", "host_resident", "file_to_answer")
 B4_STAGES: tuple[str, ...] = (
     "decode_ms", "transfer_ms", "sensor_ms", "peripheral_ms", "router_ms", "select_pack_ms", "vision_ms", "llm_ms",
@@ -183,7 +221,7 @@ B4_STAGES: tuple[str, ...] = (
 SPRINT_DEFAULT_ARMS: dict[str, tuple[str, ...]] = {
     "a": SPRINT_A_ARMS, "b": SPRINT_B_ARMS, "c": SPRINT_C_ARMS, "d": SPRINT_D_POLICIES, "f": SPRINT_F_ARMS,
     "batch0": BATCH0_ARMS, "batch1": BATCH1_ARMS, "batch2": BATCH2_ARMS, "batch3": BATCH3_POLICIES,
-    "batch4": BATCH4_ARMS,
+    "batch4": BATCH4_ARMS, "pre_e": PRE_E_ARMS, "e1": E1_ARMS, "e2": E2_ARMS, "e3": E3_ARMS_SMALL, "e4": E4_ARMS,
 }
 ANCHOR_ARM = "sobel_outlier_r025"
 STRIDE_PHASE_ARMS = tuple(f"temporal_stride_p{p}" for p in range(4))
@@ -222,6 +260,7 @@ class ArmSpec:
     k_override: int | None = None
     fullclip: bool = False
     rect_T: int = 0  # rect_dense: number of padding-free frames decoded
+    lattice_phase: int | None = None  # regular_lattice_valid_p<N>: explicit lattice phase
 
     @property
     def signals(self) -> tuple[str, ...]:
@@ -253,7 +292,23 @@ def parse_arm(name: str) -> ArmSpec:
     for prefix, enc in (("dense_gather_", "gather"), ("sparse_encode_", "sparse")):
         if n.startswith(prefix):
             base, encode = n[len(prefix):], enc
+    if n == E4_DENSE_SUB_ARM:  # e4: dense native video on T // 2 frames, every valid region kept
+        return ArmSpec(n, "native_dense_sub", policy="all_valid", mask_key="all_valid")
+    if base.startswith("native_") and n != base:  # e4: {dense_gather,sparse_encode}_native_<policy>
+        inner = parse_arm(base[len("native_"):])
+        if inner.kind != "routed" or inner.name.startswith(("dense_gather_", "sparse_encode_")):
+            raise ValueError(f"unknown arm {name!r}")
+        return replace(inner, name=n, kind="native_routed", encode=encode)
     kw: dict[str, Any] = {"kind": "routed", "encode": encode, "mask_key": base}
+    m = re.fullmatch(r"regular_lattice_valid_p(\d+)", base)
+    if m:
+        return ArmSpec(n, policy="lattice", lattice_phase=int(m.group(1)), **kw)
+    m = re.fullmatch(r"(sobel_b_blocks_matched_quota_tiles|sobel_b_matched_quota_cells|sobel_b_spatially_shuffled|"
+                     r"sobel_b_translated)(?:_s(\d+))?", base)
+    if m:
+        pol = {"sobel_b_blocks_matched_quota_tiles": "sobel_b_mq_tiles", "sobel_b_matched_quota_cells": "sobel_b_mq_cells",
+               "sobel_b_spatially_shuffled": "sobel_b_shuffled", "sobel_b_translated": "sobel_b_translated"}[m.group(1)]
+        return ArmSpec(n, policy=pol, signal="mc", seed_idx=int(m.group(2) or 0), **kw)
     m = re.fullmatch(r"uniform_s(\d+)", base)
     if m:
         return ArmSpec(n, policy="uniform", seed_idx=int(m.group(1)), use_valid=False, **kw)
@@ -269,8 +324,6 @@ def parse_arm(name: str) -> ArmSpec:
         "sobel_spatially_shuffled": dict(policy="shuffled", signal="mc"),
         "sobel_translated": dict(policy="translated", signal="mc"),
         # P1.6 Sobel-B controls / ablations (count-preserving controls are built on the sobel_b mask)
-        "sobel_b_spatially_shuffled": dict(policy="sobel_b_shuffled", signal="mc"),
-        "sobel_b_translated": dict(policy="sobel_b_translated", signal="mc"),
         "sobel_b_raw_diff": dict(policy="sobel_b", signal="raw"),
         "sobel_b_uncomp_diff": dict(policy="sobel_b", signal="uncomp"),
         "sobel_b_blocks": dict(policy="sobel_b_blocks", signal="mc"),
@@ -380,6 +433,46 @@ def _call_supported(fn: Callable[..., Any], *args: Any, **kwargs: Any) -> Any:
     return fn(*args, **{k: v for k, v in kwargs.items() if k in params})
 
 
+def _local_region_mask_to_native_visual_keep_mask(region_mask: Tensor, grid_h: int, grid_w: int,
+                                                  tokens_per_region: int = 4) -> Tensor:
+    """``[T_g, R]`` region mask -> keep mask over HF native raster visual tokens ``(t, y, x)``."""
+    side = int(round(math.sqrt(tokens_per_region)))
+    rm = region_mask.bool().reshape(region_mask.shape[0], int(grid_h), int(grid_w))
+    return rm.repeat_interleave(side, dim=1).repeat_interleave(side, dim=2).reshape(-1)
+
+
+def _local_reorder_sparse_region_tokens_for_hf_scaffold(
+        region_tokens: Tensor, deepstack_tokens: Sequence[Tensor] | None, coords_tyx: Tensor,
+        tokens_per_region: int = 4) -> tuple[Tensor, list[Tensor] | None]:
+    """Region-major ``[K, tpr, D]`` tokens -> ``[K * tpr, D]`` in HF native raster order."""
+    from jepacodec.oracle.taylor import sort_visual_tokens_raster  # noqa: PLC0415
+
+    coords = coords_tyx[0] if coords_tyx.dim() == 3 else coords_tyx
+    vis = region_tokens.reshape(-1, region_tokens.shape[-1])
+    ds = [d.reshape(-1, d.shape[-1]) for d in deepstack_tokens] if deepstack_tokens else None
+    if vis.shape[0] == 0:
+        return vis, ds
+    perm, _ = sort_visual_tokens_raster(coords, tokens_per_region)
+    return vis[perm.to(vis.device)], ([d[perm.to(d.device)] for d in ds] if ds else None)
+
+
+try:  # prefer the oracle's implementations (identical semantics) when this checkout has them
+    from jepacodec.oracle.taylor import region_mask_to_native_visual_keep_mask  # noqa: E402
+except ImportError:  # pragma: no cover - older oracle
+    region_mask_to_native_visual_keep_mask = _local_region_mask_to_native_visual_keep_mask
+try:
+    from jepacodec.oracle.taylor import reorder_sparse_region_tokens_for_hf_scaffold  # noqa: E402
+except ImportError:  # pragma: no cover - older oracle
+    reorder_sparse_region_tokens_for_hf_scaffold = _local_reorder_sparse_region_tokens_for_hf_scaffold
+
+
+def _raster_to_regions(tokens: Tensor, G: int, gh: int, gw: int, side: int) -> Tensor:
+    """HF native raster tokens ``[G * gh*side * gw*side, D]`` -> region-major ``[G, R, tpr, D]``."""
+    D = tokens.shape[-1]
+    x = tokens.reshape(G, gh, side, gw, side, D).permute(0, 1, 3, 2, 4, 5)
+    return x.reshape(G, gh * gw, side * side, D)
+
+
 def _to_logits(out: Any) -> Tensor:
     if isinstance(out, dict):
         out = out.get("logprobs", out.get("scores", out.get("choice_logits")))
@@ -394,6 +487,106 @@ def containment_match(answer: str, prediction: str) -> bool:
     """MME-VideoOCR ``containment_match``: normalised ground truth contained in the prediction."""
     a, p = normalize_answer(answer), normalize_answer(prediction)
     return bool(a) and a in p
+
+
+# -- Unicode-aware direct-recognition metrics (P1.7) --------------------------------------
+# ``normalize_answer`` / ``containment_match`` above are the benchmark-compatible (ASCII-only,
+# unbounded substring) scorers and stay untouched. The metrics below keep every Unicode letter /
+# digit / combining mark (CJK, accented, Cyrillic, ...), so non-Latin answers are no longer
+# normalised away to the empty string.
+
+# Scripts written without spaces between words: no word boundary is enforced next to them.
+_UNSPACED_RANGES: tuple[tuple[int, int], ...] = (
+    (0x0E00, 0x0EFF),  # Thai, Lao
+    (0x0F00, 0x0FFF),  # Tibetan
+    (0x1000, 0x109F),  # Myanmar
+    (0x1100, 0x11FF),  # Hangul Jamo
+    (0x1780, 0x17FF),  # Khmer
+    (0x2E80, 0x10FFFF),  # CJK radicals / ideographs, kana, Hangul syllables, ... (and everything above)
+)
+
+
+def _is_word_char(c: str) -> bool:
+    return unicodedata.category(c)[0] in "LNM"
+
+
+def _is_spaced_word_char(c: str) -> bool:
+    """A word character of a space-delimited script (Latin, digits, Greek, Cyrillic, Arabic,
+    Devanagari, ...): adjacent such characters glue a match into a longer word."""
+    if not _is_word_char(c):
+        return False
+    o = ord(c)
+    return not any(lo <= o <= hi for lo, hi in _UNSPACED_RANGES)
+
+
+def unicode_normalize_answer(text: str) -> str:
+    """NFKC + casefold; every character that is not a Unicode letter / digit / combining mark
+    (punctuation, symbols, ``_``, whitespace) becomes a separator; whitespace collapsed."""
+    s = unicodedata.normalize("NFKC", str(text)).casefold()
+    s = "".join(c if _is_word_char(c) else " " for c in s)
+    return " ".join(s.split())
+
+
+def unicode_exact_match(gold: str, pred: str) -> bool:
+    g = unicode_normalize_answer(gold)
+    return bool(g) and g == unicode_normalize_answer(pred)
+
+
+def boundary_containment_match(gold: str, pred: str) -> bool:
+    """Containment on :func:`unicode_normalize_answer` with word boundaries.
+
+    An occurrence of the gold string only counts if it is not glued to a neighbouring word
+    character of a *space-delimited* script: ``"12"`` does not match ``"3124"`` and ``"a"`` does
+    not match ``"apple"``, but ``"12"`` matches ``"the answer is 12."`` and ``"12/24"``. Scripts
+    written without spaces (CJK ideographs, kana, Hangul, Thai, ...) impose no boundary on either
+    side, so ``"东京"`` matches ``"在东京塔"`` and ``"12"`` matches ``"答案是12"``. This is the
+    ``(?<!\\w)g(?!\\w)`` rule of ``re.UNICODE`` restricted to space-delimited scripts.
+    """
+    g, p = unicode_normalize_answer(gold), unicode_normalize_answer(pred)
+    if not g:
+        return False
+    i = p.find(g)
+    while i >= 0:
+        before = p[i - 1] if i > 0 else ""
+        after = p[i + len(g)] if i + len(g) < len(p) else ""
+        ok_l = not (before and _is_spaced_word_char(g[0]) and _is_spaced_word_char(before))
+        ok_r = not (after and _is_spaced_word_char(g[-1]) and _is_spaced_word_char(after))
+        if ok_l and ok_r:
+            return True
+        i = p.find(g, i + 1)
+    return False
+
+
+def char_edit_similarity(gold: str, pred: str) -> float:
+    """``1 - Levenshtein(g, p) / max(len(g), len(p))`` on :func:`unicode_normalize_answer`
+    (``1.0`` if both are empty, ``0.0`` if exactly one is)."""
+    g, p = unicode_normalize_answer(gold), unicode_normalize_answer(pred)
+    if not g and not p:
+        return 1.0
+    if not g or not p:
+        return 0.0
+    prev = list(range(len(p) + 1))
+    for i, cg in enumerate(g, 1):
+        cur = [i] + [0] * len(p)
+        for j, cp in enumerate(p, 1):
+            cur[j] = min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (cg != cp))
+        prev = cur
+    return 1.0 - prev[-1] / max(len(g), len(p))
+
+
+DIRECT_METRICS: tuple[str, ...] = ("boundary_correct", "correct", "unicode_exact", "char_edit_sim")
+
+
+def direct_metrics(answers: Sequence[str], pred_text: str | None) -> dict[str, Any]:
+    """Every direct-recognition metric of one prediction against all accepted answers."""
+    pred = pred_text or ""
+    return {
+        "correct": any(containment_match(a, pred) for a in answers),
+        "boundary_correct": any(boundary_containment_match(a, pred) for a in answers),
+        "unicode_exact": any(unicode_exact_match(a, pred) for a in answers),
+        "char_edit_sim": max((char_edit_similarity(a, pred) for a in answers), default=0.0),
+        "is_empty_pred": not bool(unicode_normalize_answer(pred)),
+    }
 
 
 def _accepts(fn: Callable[..., Any], name: str) -> bool:
@@ -897,10 +1090,18 @@ class StubBackend:
         bundle, _, _ = self.encode_video(frames.to(self.device), native=True)
         return self.scorer.score(ex.question, ex.choices, bundle.tokens, scoring_protocol)
 
+    def generate_text_detailed(self, ex: Any, tokens: Tensor | None, coords: Tensor | None = None,
+                               deepstack: Sequence[Tensor] | None = None, tokens_per_region: int | None = None,
+                               max_new_tokens: int = 32) -> dict[str, Any]:
+        """``{"text", "num_generated_tokens", "hit_max_tokens"}`` (stub: one whitespace token per word)."""
+        del coords, deepstack, tokens_per_region
+        text = self.scorer.generate(ex.question, tokens)
+        n = len(text.split())
+        return {"text": text, "num_generated_tokens": n, "hit_max_tokens": n >= max_new_tokens}
+
     def generate_text(self, ex: Any, tokens: Tensor | None, coords: Tensor | None = None,
                       deepstack: Sequence[Tensor] | None = None, tokens_per_region: int | None = None) -> str:
-        del coords, deepstack, tokens_per_region
-        return self.scorer.generate(ex.question, tokens)
+        return self.generate_text_detailed(ex, tokens, coords, deepstack, tokens_per_region)["text"]
 
     def generate_mcq_answer(self, ex: Any, tokens: Tensor | None, coords: Tensor | None = None,
                             deepstack: Sequence[Tensor] | None = None, tokens_per_region: int | None = None
@@ -933,6 +1134,92 @@ class StubBackend:
         o4 = self.vit_video(fr[None], t_idx, r_idx, **self._sparse_kw)
         out["stage4_fullkeep_sparse"] = self.scorer.score(q, ch, o4.region_tokens[0], p)
         return out
+
+    # -- native video mode on temporal groups (pre_e integrity, e4) ----------------------
+    def _stub_seq_len(self, ex: Any, n_vis: int, groups: int) -> int:
+        """Stub prompt length: words of question + options, visual tokens and, per temporal group,
+        a ``<t seconds>`` timestamp + ``<|vision_start|>`` / ``<|vision_end|>`` delimiters."""
+        text = " ".join([ex.question, *[str(c) for c in ex.choices]])
+        return len([w for w in re.split(r"\W+", text) if w]) + int(n_vis) + 3 * int(groups)
+
+    @torch.no_grad()
+    def _native_dense_regions(self, frames: Tensor) -> VisualBundle:
+        """Dense native-video tower -> region-major ``[G, R, tpr, D]`` (+ DeepStack)."""
+        out = self.vit_video.forward_dense(frames[None])
+        G, R = self.vit_video.num_time_slots(frames.shape[0]), self.vit_video.num_regions
+        tpr = out.region_tokens.shape[-2]
+        ds = [d[0].reshape(G, R, tpr, -1) for d in out.deepstack_tokens] if out.deepstack_tokens else None
+        return VisualBundle(out.region_tokens[0].reshape(G, R, tpr, -1), ds)
+
+    @torch.no_grad()
+    def native_partial_mask_check(self, ex: Any, frames: Tensor, timestamps: Sequence[float] | None,
+                                  masks: dict[str, Tensor], scoring_protocol: str | None = None) -> dict[str, Any]:
+        """Per partial ``[G, R]`` mask: full native features + raster keep-mask vs an explicit region
+        gather re-ordered to raster (stub: features from :meth:`_native_dense_regions`)."""
+        del timestamps
+        fr = frames.to(self.device).float()
+        reg = self._native_dense_regions(fr)
+        G, R, tpr, _ = reg.tokens.shape
+        side = int(round(math.sqrt(tpr)))
+        full = reg.tokens.reshape(G, self.grid, self.grid, side, side, -1).permute(0, 1, 3, 2, 4, 5).reshape(
+            -1, reg.tokens.shape[-1])  # HF-like raster order
+        out: dict[str, Any] = {}
+        for name, m in masks.items():
+            keep = region_mask_to_native_visual_keep_mask(m, self.grid, self.grid, tpr).to(full.device)
+            a = full[keep]
+            b, _ = reorder_sparse_region_tokens_for_hf_scaffold(reg.tokens[m.to(reg.tokens.device)], None,
+                                                                _coords(m, self.grid).to(full.device), tpr)
+            la = self.scorer.score(ex.question, ex.choices, a, scoring_protocol)
+            lb = self.scorer.score(ex.question, ex.choices, b, scoring_protocol)
+            out[name] = _partial_check_row(a, b, la, lb, m, keep)
+        return out
+
+    @torch.no_grad()
+    def native_video_score(self, ex: Any, frames: Tensor, timestamps: Sequence[float] | None, mask: Tensor,
+                           encode: str, scoring_protocol: str | None = None, cache: "VideoCache | None" = None,
+                           frames_key: Any = (), mask_key: Any = None) -> dict[str, Any]:
+        """Score an MCQ on the ``[G, R]`` temporal-group mask in native video mode.
+
+        ``encode="gather"``: dense native tower, selected regions gathered; ``"sparse"``: ONE packed
+        sparse forward of the selected ``(group, region)`` slots (+ retention vs the dense tokens).
+        Tokens are re-ordered to native raster order before scoring."""
+        del timestamps
+        cache = cache or VideoCache("-", enabled=False)
+        dev, g = self.device, self.grid
+        fr = frames.to(dev).float()
+        dense, dense_ms = cache.memo(("native_dense", frames_key), lambda: timed(dev, lambda: self._native_dense_regions(fr)))
+        G, R, tpr, _ = dense.tokens.shape
+        m = mask.bool().cpu()
+        res: dict[str, Any] = {}
+        if encode == "gather":
+            md = m.to(dense.tokens.device)
+            bundle, vision_ms = VisualBundle(dense.tokens[md], [d[md] for d in dense.deepstack] if dense.deepstack else None), dense_ms
+        else:
+            def run_sp() -> VisualBundle:
+                t_idx, r_idx = m.nonzero(as_tuple=True)
+                enc = self.vit_video(fr[None], t_idx[None].to(dev), r_idx[None].to(dev), **self._sparse_kw)
+                return VisualBundle(enc.region_tokens[0], [d[0] for d in enc.deepstack_tokens] if enc.deepstack_tokens else None)
+
+            if mask_key is not None:
+                bundle, vision_ms = cache.memo(("native_sparse", frames_key, mask_key), lambda: timed(dev, run_sp))
+            else:
+                bundle, vision_ms = timed(dev, run_sp)
+            res.update(retention_metrics(bundle, dense, m))
+        vis, _ = reorder_sparse_region_tokens_for_hf_scaffold(bundle.tokens, bundle.deepstack, _coords(m, g).to(dev), tpr)
+        logits, llm_ms = timed(dev, lambda: self.scorer.score(ex.question, ex.choices, vis, scoring_protocol))
+        res.update({"logits": logits, **build_score_meta(logits, scoring_protocol, mass_logprobs=self.scorer.mass_logprobs(logits)),
+                    "num_visual_tokens": int(vis.shape[0]), "total_seq_len": self._stub_seq_len(ex, vis.shape[0], G),
+                    "vision_ms": vision_ms, "llm_ms": llm_ms, "num_time_groups": G})
+        return res
+
+
+def _partial_check_row(a: Tensor, b: Tensor, la: Any, lb: Any, mask: Tensor, keep: Tensor) -> dict[str, Any]:
+    la, lb = _to_logits(la).double(), _to_logits(lb).double()
+    feat = float((a.float() - b.float().to(a.device)).abs().max()) if a.numel() and a.shape == b.shape else (
+        0.0 if a.shape == b.shape else float("inf"))
+    return {"n_regions": int(mask.sum()), "n_tokens": int(keep.sum()), "groups_empty": int((mask.sum(1) == 0).sum()),
+            "max_abs_diff": feat, "max_abs_dlogit": float((la - lb).abs().max()),
+            "agree": int(la.argmax()) == int(lb.argmax())}
 
 
 class Qwen3VLBackend(StubBackend):  # pragma: no cover - needs HF weights + a GPU
@@ -976,13 +1263,15 @@ class Qwen3VLBackend(StubBackend):  # pragma: no cover - needs HF weights + a GP
 
     def score_detailed(self, ex: Any, tokens: Tensor | None, coords: Tensor | None = None,
                        deepstack: Sequence[Tensor] | None = None, tokens_per_region: int | None = None,
-                       grid_thw: Tensor | None = None, scoring_protocol: str | None = None) -> dict[str, Any]:
+                       grid_thw: Tensor | None = None, scoring_protocol: str | None = None,
+                       fixed_grid_thw: Sequence[int] | None = None) -> dict[str, Any]:
         fn = self.oracle.score_mcq_choices
         proto = scoring_protocol or DEFAULT_SCORING_PROTOCOL
+        kw: dict[str, Any] = {} if fixed_grid_thw is None or tokens is None else {"fixed_grid_thw": tuple(fixed_grid_thw)}
         out = _call_supported(
             fn, question=ex.question, choices=list(ex.choices), visual_tokens=tokens,
             deepstack_tokens=deepstack, coords_tyx=coords, text_only=tokens is None,
-            tokens_per_region=tokens_per_region or self.tokens_per_region, scoring_protocol=proto,
+            tokens_per_region=tokens_per_region or self.tokens_per_region, scoring_protocol=proto, **kw,
         )
         logits = _to_logits(out)
         applied = proto if _accepts(fn, "scoring_protocol") else "oracle_default"
@@ -1091,11 +1380,19 @@ class Qwen3VLBackend(StubBackend):  # pragma: no cover - needs HF weights + a GP
         stage("stage4_fullkeep_sparse", lambda: ours(True))
         return out
 
-    @torch.no_grad()
     def generate_text(self, ex: Any, tokens: Tensor | None, coords: Tensor | None = None,
                       deepstack: Sequence[Tensor] | None = None, tokens_per_region: int | None = None,
                       max_new_tokens: int = 32) -> str:
-        """Greedy decoding with the same native conditioning as ``score_mcq_choices`` (no KV cache)."""
+        return self.generate_text_detailed(ex, tokens, coords, deepstack, tokens_per_region, max_new_tokens)["text"]
+
+    @torch.no_grad()
+    def generate_text_detailed(self, ex: Any, tokens: Tensor | None, coords: Tensor | None = None,
+                               deepstack: Sequence[Tensor] | None = None, tokens_per_region: int | None = None,
+                               max_new_tokens: int = 32, *, use_kv_cache: bool = True) -> dict[str, Any]:
+        """Greedy decoding with the same native conditioning as ``score_mcq_choices`` (KV-cached on
+        ``language_model`` when available, with exact uncached fallback) -> ``{"text",
+        "num_generated_tokens", "hit_max_tokens"}`` (``hit_max_tokens``: no EOS within
+        ``max_new_tokens``, i.e. the answer may be truncated)."""
         from jepacodec.oracle.taylor import sort_visual_tokens_raster  # noqa: PLC0415
 
         o = self.oracle
@@ -1114,6 +1411,51 @@ class Qwen3VLBackend(StubBackend):  # pragma: no cover - needs HF weights + a GP
         tok = o.processor.tokenizer
         eos = {tok.convert_tokens_to_ids("<|im_end|>"), tok.eos_token_id}
         new: list[int] = []
+        stopped = False
+
+        lm = getattr(getattr(o.model, "model", None), "language_model", None) if use_kv_cache else None
+        if lm is not None and max_new_tokens > 0:
+            lm_params = inspect.signature(lm.forward).parameters
+            if "use_cache" in lm_params and "past_key_values" in lm_params:
+                pos0 = o.position_ids(ids, vmask, coords_tyx=pos_coords if vis is not None else None,
+                                      tokens_per_region=pos_tpr)
+                emb0 = o._embed(ids, vmask, vis)
+                attn = torch.ones_like(ids)
+                kw: dict[str, Any] = {"inputs_embeds": emb0, "attention_mask": attn, "use_cache": True}
+                if pos0 is not None:
+                    kw["position_ids"] = pos0
+                if ds and "deepstack_visual_embeds" in lm_params and bool(vmask.any()):
+                    kw["visual_pos_masks"] = vmask
+                    kw["deepstack_visual_embeds"] = [d.to(emb0.device, emb0.dtype) for d in ds]
+                out = lm(**kw)
+                past = getattr(out, "past_key_values", None)
+                if past is not None:
+                    nxt = int(o._logits_at(out.last_hidden_state, torch.tensor([ids.shape[1] - 1], device=o.device))[0, 0].argmax())
+                    next_pos_val = int(pos0.max().item()) + 1 if pos0 is not None else int(ids.shape[1])
+                    embed_tok = o.model.get_input_embeddings()
+                    for step in range(max_new_tokens):
+                        if nxt in eos:
+                            stopped = True
+                            break
+                        new.append(nxt)
+                        if step + 1 >= max_new_tokens:
+                            break
+                        step_id = torch.tensor([[nxt]], device=o.device, dtype=ids.dtype)
+                        attn = torch.cat([attn, torch.ones((1, 1), device=o.device, dtype=attn.dtype)], dim=1)
+                        step_kw: dict[str, Any] = {
+                            "inputs_embeds": embed_tok(step_id), "attention_mask": attn,
+                            "past_key_values": past, "use_cache": True,
+                        }
+                        if pos0 is not None:
+                            step_kw["position_ids"] = torch.full((pos0.shape[0], 1, 1), next_pos_val,
+                                                                 dtype=pos0.dtype, device=o.device)
+                        out = lm(**step_kw)
+                        past = out.past_key_values
+                        next_pos_val += 1
+                        nxt = int(o._logits_at(out.last_hidden_state, torch.tensor([0], device=o.device))[0, 0].argmax())
+                    return {"text": tok.decode(new, skip_special_tokens=True), "num_generated_tokens": len(new),
+                            "hit_max_tokens": not stopped and len(new) >= max_new_tokens}
+
         for _ in range(max_new_tokens):
             m = torch.zeros_like(ids, dtype=torch.bool)
             m[:, : vmask.shape[1]] = vmask
@@ -1121,10 +1463,97 @@ class Qwen3VLBackend(StubBackend):  # pragma: no cover - needs HF weights + a GP
             hidden = o._hidden_states(o._embed(ids, m, vis), torch.ones_like(ids), pos, m, ds)
             nxt = int(o._logits_at(hidden, torch.tensor([ids.shape[1] - 1], device=o.device))[0, 0].argmax())
             if nxt in eos:
+                stopped = True
                 break
             new.append(nxt)
             ids = torch.cat([ids, torch.tensor([[nxt]], device=o.device)], dim=1)
-        return tok.decode(new, skip_special_tokens=True)
+        return {"text": tok.decode(new, skip_special_tokens=True), "num_generated_tokens": len(new),
+                "hit_max_tokens": not stopped and len(new) >= max_new_tokens}
+
+    # -- native video mode on the Stage 4 HF scaffold (pre_e integrity, e4) --------------
+    def _native_scaffold(self, ex: Any, frames: Tensor, timestamps: Sequence[float] | None,
+                         scoring_protocol: str | None) -> dict[str, Any]:
+        return _call_supported(self.oracle.prepare_native_hf_mcq_inputs, frames.float().cpu(), ex.question,
+                               list(ex.choices), fps=2.0, timestamps_sec=list(timestamps) if timestamps else None,
+                               scoring_protocol=scoring_protocol or DEFAULT_SCORING_PROTOCOL, native_video_mode=True)
+
+    def _hf_feats_flat(self, inputs: dict[str, Any]) -> tuple[Tensor, list[Tensor] | None]:
+        vis, ds = self._unpack_hf_features(self.oracle.extract_hf_visual_features(inputs))
+        return vis.reshape(-1, vis.shape[-1]), ([d.reshape(-1, d.shape[-1]) for d in ds] if ds else None)
+
+    @torch.no_grad()
+    def native_partial_mask_check(self, ex: Any, frames: Tensor, timestamps: Sequence[float] | None,
+                                  masks: dict[str, Tensor], scoring_protocol: str | None = None) -> dict[str, Any]:
+        """HF features + ``keep_visual_mask`` vs explicitly gathered (region-major -> raster) features,
+        both scored through :meth:`score_mcq_from_hf_scaffold` with the same keep mask."""
+        o, g, tpr = self.oracle, self.grid, self.tokens_per_region
+        side = int(round(math.sqrt(tpr)))
+        inputs = self._native_scaffold(ex, frames, timestamps, scoring_protocol)
+        vis, ds = self._hf_feats_flat(inputs)
+        out: dict[str, Any] = {}
+        for name, m in masks.items():
+            G = int(m.shape[0])
+            keep = region_mask_to_native_visual_keep_mask(m, g, g, tpr).to(vis.device)
+            md = m.bool().to(vis.device)
+            reg = _raster_to_regions(vis, G, g, g, side)[md]
+            reg_ds = [_raster_to_regions(d, G, g, g, side)[md.to(d.device)] for d in ds] if ds else None
+            b, b_ds = reorder_sparse_region_tokens_for_hf_scaffold(reg, reg_ds, _coords(m.cpu(), g).to(vis.device), tpr)
+            la = o.score_mcq_from_hf_scaffold(inputs, vis, ds, keep_visual_mask=keep)
+            lb = o.score_mcq_from_hf_scaffold(inputs, b, b_ds, keep_visual_mask=keep)
+            out[name] = _partial_check_row(vis[keep], b, la, lb, m, keep)
+        return out
+
+    @torch.no_grad()
+    def native_video_score(self, ex: Any, frames: Tensor, timestamps: Sequence[float] | None, mask: Tensor,
+                           encode: str, scoring_protocol: str | None = None, cache: "VideoCache | None" = None,
+                           frames_key: Any = (), mask_key: Any = None) -> dict[str, Any]:
+        """Stage 4 HF native-video scaffold (real timestamps), built once per (video, question):
+        ``gather`` = HF visual features + region keep mask; ``sparse`` = our packed sparse
+        ``vit_video`` forward of the selected ``(group, region)`` slots re-ordered to raster."""
+        cache = cache or VideoCache("-", enabled=False)
+        o, dev, g, tpr = self.oracle, self.device, self.grid, self.tokens_per_region
+        proto = scoring_protocol or DEFAULT_SCORING_PROTOCOL
+        inputs = cache.memo(("native_scaffold", frames_key, ex.example_id, proto),
+                            lambda: self._native_scaffold(ex, frames, timestamps, proto))
+        (full, full_ds), feat_ms = cache.memo(("native_hf_feats", frames_key),
+                                              lambda: timed(dev, lambda: self._hf_feats_flat(inputs)))
+        m = mask.bool().cpu()
+        G = int(m.shape[0])
+        keep = region_mask_to_native_visual_keep_mask(m, g, g, tpr).to(full.device)
+        res: dict[str, Any] = {}
+        if encode == "gather":
+            vis, ds, vision_ms = full, full_ds, feat_ms
+        else:
+            def run_sp() -> tuple[Tensor, list[Tensor] | None]:
+                fr = frames.to(dev).float()[None]
+                t_idx, r_idx = m.nonzero(as_tuple=True)
+                enc = self.vit_video(fr, t_idx[None].to(dev), r_idx[None].to(dev), **self._sparse_kw)
+                return reorder_sparse_region_tokens_for_hf_scaffold(enc.region_tokens, enc.deepstack_tokens,
+                                                                    enc.coords_tyx, tpr)
+
+            if mask_key is not None:
+                (vis, ds), vision_ms = cache.memo(("native_sparse", frames_key, mask_key), lambda: timed(dev, run_sp))
+            else:
+                (vis, ds), vision_ms = timed(dev, run_sp)
+            ref = full[keep].float()
+            sp = vis.float().to(ref.device)
+            res.update({
+                "region_cos": float(F.cosine_similarity(sp, ref, dim=-1).mean()),
+                "region_rel_l2": float(((sp - ref).norm(dim=-1) / (ref.norm(dim=-1) + 1e-8)).mean()),
+                "region_norm_ratio": float((sp.norm(dim=-1) / (ref.norm(dim=-1) + 1e-8)).mean()),
+                "deepstack_cos": float(torch.stack([F.cosine_similarity(s.float().to(ref.device), d[keep].float(), dim=-1).mean()
+                                                    for s, d in zip(ds, full_ds)]).mean()) if ds and full_ds else None,
+            })
+        out, llm_ms = timed(dev, lambda: o.score_mcq_from_hf_scaffold(inputs, vis, ds, keep_visual_mask=keep))
+        logits = _to_logits(out)
+        n_kept = int(keep.sum())
+        total = int(inputs["input_ids"].shape[-1]) - int(inputs["num_visual_tokens"]) + n_kept
+        if isinstance(out, dict) and out.get("total_seq_len") is not None:
+            total = int(out["total_seq_len"])
+        res.update({"logits": logits, **build_score_meta(logits, proto, out if isinstance(out, dict) else None),
+                    "num_visual_tokens": n_kept, "total_seq_len": total, "vision_ms": vision_ms, "llm_ms": llm_ms,
+                    "num_time_groups": G})
+        return res
 
 
 def build_backend(args: argparse.Namespace, device: torch.device) -> StubBackend:
@@ -1386,7 +1815,8 @@ class Context:
         if p == "uniform":
             return mask_uniform(Tc, R, k, seed=seed, valid_mask=valid)
         if p == "lattice":
-            return mask_regular_lattice(Tc, g, g, k, phase=phase, valid_mask=valid)
+            lp = phase if spec.lattice_phase is None else spec.lattice_phase
+            return mask_regular_lattice(Tc, g, g, k, phase=lp, valid_mask=valid)
         if p == "blocks":
             return mask_contiguous_blocks(Tc, g, g, k, block_h=2, block_w=2, seed=seed, valid_mask=valid)
         if p == "disjoint":
@@ -1398,6 +1828,15 @@ class Context:
             return mask_sobel_b(s, k, valid_mask=valid)
         if p == "sobel_b_blocks":
             return mask_sobel_b_blocks(s, k, 2, 2, valid, grid_h=g, grid_w=g)
+        if p == "sobel_b_mq_tiles":  # random disjoint 2x2 tiles at sobel_b_blocks' exact per-frame counts
+            ref = mask_sobel_b_blocks(s, k, 2, 2, valid, grid_h=g, grid_w=g)
+            return mask_matched_quota_disjoint_blocks(
+                ref, grid_h=g, grid_w=g, block_h=2, block_w=2,
+                seed=_stable_seed(self.video_id, c0, "matched_quota_tiles", spec.seed_idx), valid_mask=valid)
+        if p == "sobel_b_mq_cells":  # random cells at sobel_b's exact per-frame counts
+            ref = mask_sobel_b(s, k, valid_mask=valid)
+            return mask_spatially_shuffled(ref, seed=_stable_seed(self.video_id, c0, "matched_quota_cells", spec.seed_idx),
+                                           valid_mask=valid)
         if p in ("sobel_b_shuffled", "sobel_b_translated"):  # exact sobel_b per-frame counts
             m = mask_sobel_b(s, k, valid_mask=valid)
             if p == "sobel_b_shuffled":
@@ -1454,6 +1893,30 @@ class Context:
                    "routing_scope": "fullclip" if fullclip else f"chunk{C}"}
 
 
+class GroupContext(Context):
+    """Routing on the ``[ceil(T / 2), R]`` temporal-group grid of Qwen3-VL native video mode.
+
+    Signals are computed per frame on the parent ``T``-frame :class:`Context` (e.g. GPU Sobel on all
+    ``T`` source frames) and pair-aggregated with :func:`aggregate_temporal_pairs` (``mode="max"``),
+    so group ``g`` scores frames ``(2g, 2g + 1)``; every mask policy then runs unchanged on the
+    group grid (``geo.T = T_groups``, chunks of ``geo.chunk`` groups)."""
+
+    def __init__(self, parent: Context, geo: Geometry) -> None:
+        super().__init__(parent.backend, parent.args, parent.periph, geo, parent.clip, parent.video_id,
+                         VideoCache(parent.video_id))
+        self.parent = parent
+
+    def frames(self) -> Tensor:
+        return self.parent.frames()
+
+    def signal(self, name: str) -> tuple[Tensor, dict[str, float]]:
+        def agg() -> tuple[Tensor, dict[str, float]]:
+            sig, costs = self.parent.signal(name)
+            return aggregate_temporal_pairs(sig, mode="max"), dict(costs)
+
+        return self.cache.memo(("group_sig", name), agg)
+
+
 # --------------------------------------------------------------------------------------
 # Records
 # --------------------------------------------------------------------------------------
@@ -1479,10 +1942,12 @@ def flop_fields(counts: Sequence[float], geo: Geometry, chunk: int | None = None
 def make_record(ex: Any, arm: str, sprint: str, logits: Tensor | None, pred_text: str | None, counts: Sequence[float],
                 n_tokens: int, diag: dict[str, Any], stages: dict[str, float], geo: Geometry,
                 extra: dict[str, Any] | None = None, flop_chunk: int | None = None) -> dict[str, Any]:
+    dm: dict[str, Any] = {}
     if is_direct(ex):
         pred_idx, margin, choice_logits = -1, None, []
         answers = [ex.answer_text] + [str(a) for a in ex.metadata.get("answer_alternatives", [])]
-        correct = any(containment_match(a, pred_text or "") for a in answers)
+        dm = direct_metrics(answers, pred_text)
+        correct = dm["correct"]  # benchmark-compatible (ASCII-normalised, unbounded) containment
     else:
         scores = logits.float().cpu()  # type: ignore[union-attr]
         pred_idx = int(scores.argmax())
@@ -1503,7 +1968,9 @@ def make_record(ex: Any, arm: str, sprint: str, logits: Tensor | None, pred_text
         "peak_vram_mb": float(stages.get("peak_vram_mb", 0.0)),
     }
     if is_direct(ex):
-        rec.update({"eval_method": "containment_match", "pred_text": pred_text, "answer_text": ex.answer_text})
+        rec.update({"eval_method": "containment_match", "pred_text": pred_text, "answer_text": ex.answer_text, **dm,
+                    "hit_max_tokens": bool((extra or {}).get("hit_max_tokens", False)),
+                    "num_generated_tokens": int((extra or {}).get("num_generated_tokens", 0))})
     rec.update(_jsonable(diag))
     rec["counts_per_frame"] = [_num(float(c)) for c in counts]
     rec.update(_jsonable(extra or {}))
@@ -1601,7 +2068,7 @@ def _rect_parts(coords: Tensor, T_frames: int, tpr: int) -> tuple[list[float], T
     return counts, full, hm, wm
 
 
-RETENTION_SPRINTS = ("c", "batch1")
+RETENTION_SPRINTS = ("c", "batch1", "pre_e", "e1", "e4")
 
 
 def run_arm(spec: ArmSpec, ex: Any, ctx: Context, sprint: str, extra: dict[str, Any] | None = None,
@@ -1623,12 +2090,25 @@ def run_arm(spec: ArmSpec, ex: Any, ctx: Context, sprint: str, extra: dict[str, 
 
     def llm(tokens: Tensor | None, coords: Tensor | None, ds: list[Tensor] | None, tpr: int | None = None) -> tuple[Tensor | None, str | None]:
         if is_direct(ex):
-            txt, ms = timed(dev, lambda: b.generate_text(ex, tokens, coords, ds, tpr))
+            gen_d = getattr(b, "generate_text_detailed", None)
+            if gen_d is not None:
+                gd, ms = timed(dev, lambda: gen_d(ex, tokens, coords, ds, tpr))
+                txt = str(gd.get("text", ""))
+                info["num_generated_tokens"] = int(gd.get("num_generated_tokens", 0))
+                info["hit_max_tokens"] = bool(gd.get("hit_max_tokens", False))
+            else:  # pragma: no cover - minimal backends
+                txt, ms = timed(dev, lambda: b.generate_text(ex, tokens, coords, ds, tpr))
             st["llm_ms"] = ms
             return None, txt
         detailed = getattr(b, "score_detailed", None)
+        fixed: dict[str, Any] = {}
+        if getattr(args, "fixed_mrope_extent", False) and tokens is not None and tpr is None:
+            side = int(round(math.sqrt(geo.tpr)))
+            fixed = {"fixed_grid_thw": (geo.T, geo.grid * side, geo.grid * side)}
+            info["fixed_grid_thw"] = list(fixed["fixed_grid_thw"])
         if detailed is not None:
-            out, ms = timed(dev, lambda: detailed(ex, tokens, coords, ds, tokens_per_region=tpr, scoring_protocol=proto))
+            out, ms = timed(dev, lambda: _call_supported(detailed, ex, tokens, coords, ds, tokens_per_region=tpr,
+                                                         scoring_protocol=proto, **fixed))
             s = out.pop("logits")
             info.update(out)
         else:  # pragma: no cover - minimal backends
@@ -1771,17 +2251,23 @@ def _by_arm(records: Sequence[dict[str, Any]]) -> dict[str, dict[str, dict[str, 
     return out
 
 
-def compare(by_arm: dict[str, dict[str, dict[str, Any]]], a: str, b: str, question: str, n_boot: int, seed: int) -> dict[str, Any] | None:
+def compare(by_arm: dict[str, dict[str, dict[str, Any]]], a: str, b: str, question: str, n_boot: int, seed: int,
+            metric: str = "correct") -> dict[str, Any] | None:
+    """Paired, video-clustered bootstrap of ``metric(a) - metric(b)`` (default: accuracy)."""
     if a not in by_arm or b not in by_arm or a == b:
         return None
-    common = sorted(set(by_arm[a]) & set(by_arm[b]))
+    common = sorted(e for e in set(by_arm[a]) & set(by_arm[b])
+                    if by_arm[a][e].get(metric) is not None and by_arm[b][e].get(metric) is not None)
     if not common:
         return None
-    vals = {e: (str(by_arm[a][e]["video_id"]), float(by_arm[a][e]["correct"]) - float(by_arm[b][e]["correct"])) for e in common}
+    vals = {e: (str(by_arm[a][e]["video_id"]), float(by_arm[a][e][metric]) - float(by_arm[b][e][metric])) for e in common}
     ci = cluster_bootstrap(vals, n_boot, seed)
-    acc_a = statistics.fmean(float(by_arm[a][e]["correct"]) for e in common)
-    acc_b = statistics.fmean(float(by_arm[b][e]["correct"]) for e in common)
-    return {"a": a, "b": b, "question": question, "acc_a": acc_a, "acc_b": acc_b, **ci}
+    acc_a = statistics.fmean(float(by_arm[a][e][metric]) for e in common)
+    acc_b = statistics.fmean(float(by_arm[b][e][metric]) for e in common)
+    out = {"a": a, "b": b, "question": question, "acc_a": acc_a, "acc_b": acc_b, **ci}
+    if metric != "correct":
+        out["metric"] = metric
+    return out
 
 
 def did(by_arm: dict[str, dict[str, dict[str, Any]]], policy: str, base: str, n_boot: int, seed: int) -> dict[str, Any] | None:
@@ -1819,6 +2305,9 @@ ROW_KEYS = (
     ("vision_ms", "vision_ms"), ("llm_ms", "llm_ms"), ("wall_ms", "wall_clock_ms"),
     ("region_cos", "region_cos"), ("region_cos_centered", "region_cos_centered"), ("region_rel_l2", "region_rel_l2"),
     ("region_norm_ratio", "region_norm_ratio"), ("deepstack_cos", "deepstack_cos"),
+    ("boundary_acc", "boundary_correct"), ("unicode_exact_acc", "unicode_exact"), ("char_edit_sim", "char_edit_sim"),
+    ("empty_pred_rate", "is_empty_pred"), ("hit_max_tokens_rate", "hit_max_tokens"),
+    ("total_seq_len", "total_seq_len"),
 )
 
 
@@ -1840,7 +2329,8 @@ def arm_rows(records: Sequence[dict[str, Any]], arms: Sequence[str]) -> list[dic
 
 AVG_KEYS = ("correct", "margin", "fractional_correct", "selected_tokens", "padding_fraction", "mean_selected_neighbors",
             "center_cell_fraction", "num_connected_components", "region_cos", "region_cos_centered", "region_rel_l2",
-            "region_norm_ratio")
+            "region_norm_ratio", "boundary_correct", "unicode_exact", "char_edit_sim", "is_empty_pred", "hit_max_tokens",
+            "total_seq_len")
 
 
 def average_arms(records: Sequence[dict[str, Any]], members: Sequence[str], label: str) -> list[dict[str, Any]]:
@@ -1899,7 +2389,7 @@ CMP_COLS = (("A", "a"), ("B", "b"), ("Question", "question"), ("Acc A", "acc_a")
 
 def resolve_arms(sprint: str, arms_arg: str | None) -> list[str]:
     arms = [a.strip() for a in arms_arg.split(",") if a.strip()] if arms_arg else list(SPRINT_DEFAULT_ARMS[sprint])
-    if sprint in ("c", "batch1"):  # bare policies expand to both decomposition arms
+    if sprint in ("c", "batch1", "pre_e"):  # bare policies expand to both decomposition arms
         out: list[str] = []
         for a in arms:
             out += [a] if a.startswith(("dense_gather_", "sparse_encode_")) else [f"dense_gather_{a}", f"sparse_encode_{a}"]
@@ -1912,17 +2402,33 @@ def resolve_arms(sprint: str, arms_arg: str | None) -> list[str]:
 def evaluate_items(sprint: str, items: Sequence[Item], arms: Sequence[str], backend: StubBackend,
                    args: argparse.Namespace, periph: Peripherals, out_f: Any, T: int | None = None,
                    fullclip: bool | None = None, k_total: int | None = None, label: Callable[[str], str] | None = None,
-                   extra: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+                   extra: dict[str, Any] | None = None,
+                   existing: dict[tuple[str, str], dict[str, Any]] | None = None) -> list[dict[str, Any]]:
     geo = make_geometry(args, backend, T)
     specs = [parse_arm(a) for a in arms]
     rect_tpf = geo.budget_tokens // geo.T if any(s.kind == "spatial_downsample_rect" for s in specs) else None
     records: list[dict[str, Any]] = []
     for group in group_by_video(items):
+        if existing is not None:
+            needed = [(it, spec, label(spec.name) if label else spec.name)
+                      for it in group for spec in specs
+                      if (str(it.ex.example_id), label(spec.name) if label else spec.name) not in existing]
+            if not needed:
+                for it in group:
+                    for spec in specs:
+                        lbl = label(spec.name) if label else spec.name
+                        records.append(existing[(str(it.ex.example_id), lbl)])
+                continue
         clip = load_clip(group[0].src, geo.T, args, rect_tpf)
         cache = VideoCache(group[0].ex.video_id)
         ctx = Context(backend, args, periph, geo, clip, group[0].ex.video_id, cache)
         for it in group:
             for spec in specs:
+                lbl = label(spec.name) if label else spec.name
+                key = (str(it.ex.example_id), lbl)
+                if existing is not None and key in existing:
+                    records.append(existing[key])
+                    continue
                 rec = run_arm(spec, it.ex, ctx, sprint, extra=extra, fullclip=fullclip, k_total=k_total,
                               arm_label=label(spec.name) if label else None)
                 out_f.write(json.dumps(rec, sort_keys=True) + "\n")
@@ -2188,8 +2694,11 @@ def run_sprint_f(args: argparse.Namespace, backend: StubBackend, items: Sequence
 # --------------------------------------------------------------------------------------
 
 
+E_SPRINTS: tuple[str, ...] = ("pre_e", "e1", "e2", "e3", "e4")
+
+
 def _stem(sprint: str) -> str:
-    return sprint if sprint.startswith("batch") else f"sprint_{sprint}"
+    return sprint if sprint.startswith("batch") or sprint in E_SPRINTS else f"sprint_{sprint}"
 
 
 def _restrict(by_arm: dict[str, dict[str, dict[str, Any]]], ids: set[str]) -> dict[str, dict[str, dict[str, Any]]]:
@@ -2217,8 +2726,33 @@ DID_COLS = (("Name", "name"), ("Policy", "policy"), ("Base", "base"), ("DiD acc"
             ("CI hi", "ci95_hi"), ("DiD margin", "did_margin"), ("Videos", "n_videos"), ("Q", "n_questions"))
 
 
-def _write_records(path: Path) -> Any:
-    return path.open("w", encoding="utf-8", newline="\n")
+def _write_records(path: Path, append: bool = False) -> Any:
+    return path.open("a" if append else "w", encoding="utf-8", newline="\n")
+
+
+def _prepare_resume(path: Path, resume: bool) -> dict[tuple[str, str], dict[str, Any]] | None:
+    """When ``resume=True`` and ``path`` exists, load valid JSONL lines (dropping any truncated tail)
+    and rewrite ``path`` cleanly so new records can be appended safely."""
+    if not resume or not path.exists():
+        return None
+    existing: dict[tuple[str, str], dict[str, Any]] = {}
+    kept: list[str] = []
+    with path.open("r", encoding="utf-8") as f:
+        for line in f:
+            s = line.strip()
+            if not s:
+                continue
+            try:
+                rec = json.loads(s)
+            except json.JSONDecodeError:
+                continue
+            key = (str(rec["example_id"]), str(rec["arm"]))
+            if key not in existing:
+                existing[key] = rec
+                kept.append(json.dumps(rec, sort_keys=True))
+    path.write_text("\n".join(kept) + ("\n" if kept else ""), encoding="utf-8", newline="\n")
+    print(f"  [resume] loaded {len(existing)} existing records from {path}", flush=True)
+    return existing
 
 
 # -- batch0: evaluation integrity + 4-stage parity -----------------------------------------
@@ -2383,8 +2917,9 @@ def run_batch1(args: argparse.Namespace, backend: StubBackend, items: Sequence[I
     arms = resolve_arms("batch1", args.arms)
     periph = Peripherals(backend, args)
     path = out_dir / "batch1_records.jsonl"
-    with _write_records(path) as f:
-        records = evaluate_items("batch1", items, arms, backend, args, periph, f)
+    existing = _prepare_resume(path, bool(getattr(args, "resume", False)))
+    with _write_records(path, append=existing is not None) as f:
+        records = evaluate_items("batch1", items, arms, backend, args, periph, f, existing=existing)
     avg: list[dict[str, Any]] = []
     for enc in ("dense_gather", "sparse_encode"):
         avg += average_arms(records, [f"{enc}_{p}" for p in UNIFORM_ALL_SEEDS], f"{enc}_uniform_all_avg")
@@ -2466,8 +3001,9 @@ def run_batch2(args: argparse.Namespace, backend: StubBackend, items: Sequence[I
     arms = resolve_arms("batch2", args.arms)
     periph = Peripherals(backend, args)
     path = out_dir / "batch2_records.jsonl"
-    with _write_records(path) as f:
-        records = evaluate_items("batch2", items, arms, backend, args, periph, f)
+    existing = _prepare_resume(path, bool(getattr(args, "resume", False)))
+    with _write_records(path, append=existing is not None) as f:
+        records = evaluate_items("batch2", items, arms, backend, args, periph, f, existing=existing)
     avg = phase_averaged_stride(records) + average_arms(records, UNIFORM_VALID_SEEDS, UNIFORM_VALID_AVG_ARM)
     allr = records + avg
     by_arm = _by_arm(allr)
@@ -2521,14 +3057,16 @@ def run_batch3(args: argparse.Namespace, backend: StubBackend, items: Sequence[I
     frame_counts = [int(x) for x in args.frame_counts.split(",") if x.strip()]
     periph = Peripherals(backend, args)
     path = out_dir / "batch3_records.jsonl"
+    existing = _prepare_resume(path, bool(getattr(args, "resume", False)))
     records: list[dict[str, Any]] = []
     R = args.grid * args.grid
-    with _write_records(path) as f:
+    with _write_records(path, append=existing is not None) as f:
         for T in frame_counts:
             k = min(args.fixed_regions, T * R)
             records += evaluate_items("batch3", items, policies, backend, args, periph, f, T=T, fullclip=True, k_total=k,
                                       label=lambda a, T=T: f"{a}@T{T:02d}",
-                                      extra={"keep_ratio": k / (T * R), "fixed_regions": args.fixed_regions})
+                                      extra={"keep_ratio": k / (T * R), "fixed_regions": args.fixed_regions},
+                                      existing=existing)
     for r in records:
         r["policy_base"] = r["arm"].split("@")[0]
     avg: list[dict[str, Any]] = []
@@ -2657,6 +3195,490 @@ def run_batch4(args: argparse.Namespace, backend: StubBackend, items: Sequence[I
     return out
 
 
+# --------------------------------------------------------------------------------------
+# P1.7 Sprint E drivers (pre_e, e1 - e4)
+# --------------------------------------------------------------------------------------
+
+
+E_INTERACTIONS: tuple[tuple[str, str, str], ...] = (
+    ("I_MAD", "sobel_outlier_r025", "uniform_valid_avg"),
+    ("I_lattice", "regular_lattice_valid", "uniform_valid_avg"),
+    ("I_MAD_minus_I_lattice", "sobel_outlier_r025", "regular_lattice_valid"),  # = L(MAD) - L(lattice)
+    ("I_sobel_b", "sobel_b", "uniform_valid_avg"),
+)
+PRE_E_INTERACTIONS: tuple[tuple[str, str, str], ...] = (
+    *E_INTERACTIONS[:3], ("I_lattice_p1", "regular_lattice_valid_p1", "uniform_valid_avg"),
+)
+PRE_E_PRIOR_ARMS: tuple[str, ...] = tuple(
+    f"{m}_{p}" for p in (*UNIFORM_VALID_SEEDS, "sobel_outlier_r025") for m in ("dense_gather", "sparse_encode"))
+
+
+def _read_records(path: str | Path) -> list[dict[str, Any]]:
+    out = []
+    with Path(path).open("r", encoding="utf-8") as f:
+        for line in f:
+            if line.strip():
+                try:
+                    out.append(json.loads(line))
+                except json.JSONDecodeError:
+                    continue
+    return out
+
+
+def _evaluate_resumable(sprint: str, args: argparse.Namespace, backend: StubBackend, items: Sequence[Item],
+                        arms: Sequence[str], path: Path, **kw: Any) -> list[dict[str, Any]]:
+    """``evaluate_items`` into ``path`` with ``--resume`` support (already-written pairs are reused)."""
+    periph = Peripherals(backend, args)
+    existing = _prepare_resume(path, bool(getattr(args, "resume", False)))
+    with _write_records(path, append=existing is not None) as f:
+        return evaluate_items(sprint, items, arms, backend, args, periph, f, existing=existing, **kw)
+
+
+def _uniform_avgs(records: Sequence[dict[str, Any]], prefix: str = "") -> list[dict[str, Any]]:
+    """``{dense_gather,sparse_encode}_<prefix>uniform_valid_avg`` 3-seed pseudo-arms."""
+    out: list[dict[str, Any]] = []
+    for enc in ("dense_gather", "sparse_encode"):
+        out += average_arms(records, [f"{enc}_{prefix}{p}" for p in UNIFORM_VALID_SEEDS],
+                            f"{enc}_{prefix}uniform_valid_avg")
+    return out
+
+
+def _interactions(by_arm: dict[str, dict[str, dict[str, Any]]], table: Sequence[tuple[str, str, str]],
+                  args: argparse.Namespace, prefix: str = "") -> list[dict[str, Any]]:
+    return [{"name": name, **d} for name, pol, base in table
+            if (d := did(by_arm, f"{prefix}{pol}", f"{prefix}{base}", args.n_boot, args.seed))]
+
+
+def _losses(by_arm: dict[str, dict[str, dict[str, Any]]], policies: Sequence[str], args: argparse.Namespace
+            ) -> list[dict[str, Any]]:
+    return [c for p in dict.fromkeys(policies)
+            if (c := compare(by_arm, f"sparse_encode_{p}", f"dense_gather_{p}", f"L({p})", args.n_boot, args.seed))]
+
+
+def _cmp_all(by_arm: dict[str, dict[str, dict[str, Any]]], pairs: Sequence[tuple[str, str, str]],
+             args: argparse.Namespace, metric: str = "correct") -> list[dict[str, Any]]:
+    return [c for a, b, q in pairs if (c := compare(by_arm, a, b, q, args.n_boot, args.seed, metric=metric))]
+
+
+RET_COLS = (("Arm", "arm"), ("N", "n"), ("Acc", "acc"), ("Margin", "margin"), ("Tok", "tokens"),
+            ("Pad", "padding_fraction"), ("cos", "region_cos"), ("cos ctr", "region_cos_centered"),
+            ("rel L2", "region_rel_l2"), ("norm ratio", "region_norm_ratio"), ("DeepStack cos", "deepstack_cos"))
+
+
+# -- pre_e: lattice decomposition + partial-mask Stage 4 integrity ----------------------------
+
+
+def partial_group_masks(G: int, R: int, seed: int = 0) -> dict[str, Tensor]:
+    """The 3 partial ``[G, R]`` masks of the native-video integrity check: ``irregular`` (uneven
+    per-group counts, every group non-empty), and the same with the middle / last group emptied."""
+    g = torch.Generator().manual_seed(int(seed))
+    dens = torch.linspace(0.1, 0.5, max(G, 1))[:G, None]
+    irregular = torch.rand(G, R, generator=g) < dens
+    irregular[torch.arange(G), torch.arange(G) % R] = True
+    mid, last = irregular.clone(), irregular.clone()
+    mid[G // 2] = False
+    last[G - 1] = False
+    return {"irregular": irregular, "empty_mid_group": mid, "empty_last_group": last}
+
+
+def native_partial_mask_integrity(args: argparse.Namespace, backend: StubBackend, items: Sequence[Item]
+                                  ) -> dict[str, Any]:
+    """Stage 4 native-video integrity on partial masks: ``full_features + keep_visual_mask`` must
+    equal ``explicit_gather_features`` (``max_abs_diff`` of features / logits, top-1 agreement)."""
+    mcq = [it for it in items if not is_direct(it.ex)]
+    n = min(int(args.parity_examples), len(mcq))
+    geo = make_geometry(args, backend)
+    G = -(-geo.T // 2)
+    rows: list[dict[str, Any]] = []
+    errors: list[dict[str, Any]] = []
+    clips: dict[str, Clip] = {}
+    for it in mcq[:n]:
+        vid = it.ex.video_id
+        if vid not in clips:
+            clips.clear()
+            clips[vid] = load_clip(it.src, geo.T, args, None)
+        clip = clips[vid]
+        masks = partial_group_masks(G, geo.R, _stable_seed(args.seed, vid, "pre_e_partial"))
+        try:
+            res = backend.native_partial_mask_check(it.ex, _to_float(clip.frames).to(backend.device), clip.timestamps,
+                                                    masks, args.scoring_protocol)
+        except Exception as e:  # noqa: BLE001 - reported, not fatal
+            errors.append({"example_id": it.ex.example_id, "error": f"{type(e).__name__}: {e}"})
+            continue
+        for name, r in res.items():
+            rows.append({"example_id": it.ex.example_id, "video_id": vid, "mask": name, **r})
+    per_mask = []
+    for name in PRE_E_PARTIAL_MASKS:
+        rs = [r for r in rows if r["mask"] == name]
+        if rs:
+            per_mask.append({"mask": name, "n": len(rs), "max_abs_diff": max(r["max_abs_diff"] for r in rs),
+                             "max_abs_dlogit": max(r["max_abs_dlogit"] for r in rs),
+                             "agree_rate": statistics.fmean(float(r["agree"]) for r in rs),
+                             "mean_tokens": statistics.fmean(r["n_tokens"] for r in rs),
+                             "groups_empty": max(r["groups_empty"] for r in rs)})
+    return {"n_examples": n, "num_time_groups": G, "native_video_mode": True, "per_mask": per_mask,
+            "max_abs_diff": max((r["max_abs_diff"] for r in rows), default=None),
+            "agree_rate": statistics.fmean(float(r["agree"]) for r in rows) if rows else None,
+            "rows": rows, "errors": errors}
+
+
+def run_pre_e(args: argparse.Namespace, backend: StubBackend, items: Sequence[Item], out_dir: Path) -> dict[str, Any]:
+    arms = resolve_arms("pre_e", args.arms)
+    path = out_dir / "pre_e_records.jsonl"
+    records = _evaluate_resumable("pre_e", args, backend, items, arms, path)
+    prior: list[dict[str, Any]] = []
+    if args.prior_batch1_records:  # archived Batch 1 uniform_valid seeds + MAD on the same questions
+        cur = {(str(r["example_id"]), r["arm"]) for r in records}
+        prior = [r for r in _read_records(args.prior_batch1_records)
+                 if r.get("arm") in PRE_E_PRIOR_ARMS and (str(r["example_id"]), r["arm"]) not in cur]
+    prior_avg = _uniform_avgs(prior)
+    allr = prior + prior_avg + records
+    by_arm = _by_arm(allr)
+    policies = [parse_arm(a).mask_key for a in arms if parse_arm(a).kind == "routed"]
+    if prior:
+        policies += ["uniform_valid_avg", "sobel_outlier_r025"]
+    losses = _losses(by_arm, policies, args)
+    inter = _interactions(by_arm, PRE_E_INTERACTIONS, args)
+    integrity = native_partial_mask_integrity(args, backend, items)
+    names = list(arms) + sorted({r["arm"] for r in prior + prior_avg} - set(arms))
+    rows = arm_rows(allr, names)
+    summary = {"sprint": "pre_e", "backend": backend.name, "n_examples": len(items), "arms": arms, "rows": rows,
+               "losses": losses, "interactions": inter, "prior_batch1_records": args.prior_batch1_records,
+               "prior_records_used": len(prior), "native_integrity": integrity,
+               "manifest": args.manifest or "synthetic", "geometry": make_geometry(args, backend).__dict__}
+    md = "\n\n".join([
+        markdown_table(rows, RET_COLS, "Pre-Sprint-E lattice arms (+ archived Batch 1 controls) and retention"),
+        markdown_table(losses, CMP_COLS, "L(P) = Acc(sparse_encode, P) - Acc(dense_gather, P)"),
+        markdown_table(inter, DID_COLS, "Interactions vs archived Batch 1 (needs --prior-batch1-records)"),
+        markdown_table(integrity["per_mask"], (("Mask", "mask"), ("N", "n"), ("Max |dfeat|", "max_abs_diff"),
+                                               ("Max |dlogit|", "max_abs_dlogit"), ("Agree", "agree_rate"),
+                                               ("Mean tok", "mean_tokens"), ("Empty groups", "groups_empty")),
+                       f"Partial-mask Stage 4 native-video integrity (keep mask vs explicit gather, "
+                       f"n={integrity['n_examples']}, {len(integrity['errors'])} errors)"),
+    ])
+    return finish(summary, md, records, path, out_dir, "pre_e")
+
+
+# -- e1: fresh MME MCQ confirmation -----------------------------------------------------------
+
+
+def run_e1(args: argparse.Namespace, backend: StubBackend, items: Sequence[Item], out_dir: Path) -> dict[str, Any]:
+    arms = resolve_arms("e1", args.arms)
+    path = out_dir / "e1_records.jsonl"
+    records = _evaluate_resumable("e1", args, backend, items, arms, path)
+    avg = _uniform_avgs(records)
+    allr = records + avg
+    by_arm = _by_arm(allr)
+    losses = _losses(by_arm, [*E1_POLICIES, "uniform_valid_avg"], args)
+    inter = _interactions(by_arm, E_INTERACTIONS, args)
+    pairs: list[tuple[str, str, str]] = []
+    for enc in ("dense_gather", "sparse_encode"):
+        for p in ("uniform_valid_avg", "regular_lattice_valid", "sobel_outlier_r025", "sobel_b"):
+            for ref in ("rect_dense_t4", "dense_full"):
+                pairs.append((f"{enc}_{p}", ref, f"{enc} {p} vs {ref}"))
+        for p in ("regular_lattice_valid", "sobel_outlier_r025", "sobel_b"):
+            pairs.append((f"{enc}_{p}", f"{enc}_uniform_valid_avg", f"{enc} {p} vs uniform_valid_avg"))
+    pairs += [("sparse_encode_sobel_b", "sobel_b_spatially_shuffled", "Sobel-B placement (per-frame counts fixed)"),
+              ("sparse_encode_sobel_b", "sobel_b_translated", "Sobel-B content alignment (shape + counts fixed)")]
+    comparisons = _cmp_all(by_arm, pairs, args)
+    names = list(arms) + sorted({r["arm"] for r in avg})
+    rows = arm_rows(allr, names)
+    summary = {"sprint": "e1", "backend": backend.name, "n_examples": len(items), "arms": arms, "rows": rows,
+               "losses": losses, "interactions": inter, "comparisons": comparisons,
+               "per_task": per_task_rows(allr, names), "manifest": args.manifest or "synthetic",
+               "geometry": make_geometry(args, backend).__dict__}
+    md = "\n\n".join([
+        markdown_table(rows, RET_COLS, "Sprint E1 arms (+ 3-seed uniform_valid averages) and retention"),
+        markdown_table(losses, CMP_COLS, "L(P) = Acc(sparse_encode, P) - Acc(dense_gather, P)"),
+        markdown_table(inter, DID_COLS, "Interactions I = L(P) - L(base)"),
+        markdown_table(comparisons, CMP_COLS, "Paired bootstrap (resampled by video_id)"),
+        markdown_table(summary["per_task"], TASK_COLS, "Per-task accuracy"),
+    ])
+    return finish(summary, md, records, path, out_dir, "e1")
+
+
+# -- e2: fresh MME direct OCR recognition ---------------------------------------------------
+
+
+E2_SYNTH_ANSWERS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("12", ()), ("STOP", ("stop sign",)), ("东京", ()), ("Café 3", ("cafe 3",)), ("EXIT 24", ()),
+)
+
+
+def synthetic_direct_items(n: int, seed: int) -> list[Item]:
+    """Offline direct-recognition stand-ins (realistic OCR strings incl. digits, CJK, accents) on the
+    synthetic clips, so ``--sprint e2 --dry-run-stub`` exercises the open-ended generation path."""
+    srcs = list({it.src.video_id: it.src for it in synthetic_items(max(1, n), seed)}.values())
+    out: list[Item] = []
+    for i in range(n):
+        ans, alts = E2_SYNTH_ANSWERS[i % len(E2_SYNTH_ANSWERS)]
+        src = srcs[(i // 2) % len(srcs)]
+        q = f"What text is written on the sign? It reads {ans} or nothing"
+        ex = DirectExample(f"synthetic_direct:{i:03d}", "synthetic", "synthetic_direct_ocr", src.video_id, "", q, ans,
+                           split="dev", metadata={"synthetic": True, "answer_alternatives": list(alts)})
+        out.append(Item(ex, src))
+    return _group_videos_adjacent(out)
+
+
+E2_COLS = (("Arm", "arm"), ("N", "n"), ("Bound acc", "boundary_acc"), ("Contain acc", "acc"),
+           ("Uni exact", "unicode_exact_acc"), ("Edit sim", "char_edit_sim"), ("Empty", "empty_pred_rate"),
+           ("Hit max", "hit_max_tokens_rate"), ("Tok", "tokens"), ("Wall ms", "wall_ms"))
+
+
+def run_e2(args: argparse.Namespace, backend: StubBackend, items: Sequence[Item], out_dir: Path) -> dict[str, Any]:
+    direct = [it for it in items if is_direct(it.ex)]
+    if direct and len(direct) < len(items):
+        print(f"  [e2] keeping the {len(direct)} direct-recognition items ({len(items) - len(direct)} MCQ dropped)")
+        items = direct
+    arms = resolve_arms("e2", args.arms)
+    path = out_dir / "e2_records.jsonl"
+    records = _evaluate_resumable("e2", args, backend, items, arms, path)
+    avg = average_arms(records, UNIFORM_VALID_SEEDS, UNIFORM_VALID_AVG_ARM)
+    allr = records + avg
+    by_arm = _by_arm(allr)
+    comparisons: list[dict[str, Any]] = []
+    for metric in DIRECT_METRICS:
+        pairs = [(a, b, f"{metric}: {a} vs {b}") for a in ("sobel_outlier_r025", "sobel_b", "regular_lattice_valid")
+                 for b in (UNIFORM_VALID_AVG_ARM, "rect_dense_t4")]
+        comparisons += _cmp_all(by_arm, pairs, args, metric=metric)
+    names = list(arms) + ([UNIFORM_VALID_AVG_ARM] if avg else [])
+    rows = arm_rows(allr, names)
+    summary = {"sprint": "e2", "backend": backend.name, "n_examples": len(items), "arms": arms, "rows": rows,
+               "metrics": list(DIRECT_METRICS), "comparisons": comparisons, "per_task": per_task_rows(allr, names),
+               "manifest": args.manifest or "synthetic", "geometry": make_geometry(args, backend).__dict__}
+    md = "\n\n".join([
+        markdown_table(rows, E2_COLS, "Sprint E2 direct recognition (boundary / containment / exact / edit similarity)"),
+        markdown_table(comparisons, (("Metric", "metric"),) + CMP_COLS, "Paired bootstrap per metric (by video_id)"),
+    ])
+    return finish(summary, md, records, path, out_dir, "e2")
+
+
+# -- e3: fresh MVBench dynamics holdout --------------------------------------------------------
+
+
+def e3_arm_sets(frame_counts: Sequence[int], arms_arg: str | None) -> dict[int, list[str]]:
+    """Per-T arms: smallest T -> :data:`E3_ARMS_SMALL`, largest T (3+ counts) -> :data:`E3_ARMS_LARGE`,
+    others -> :data:`E3_ARMS_MID`; ``--arms`` applies the same list to every T."""
+    fcs = sorted(frame_counts)
+    out: dict[int, list[str]] = {}
+    for i, T in enumerate(fcs):
+        if arms_arg:
+            arms = [a.strip() for a in arms_arg.split(",") if a.strip()]
+        elif i == 0:
+            arms = list(E3_ARMS_SMALL)
+        elif i == len(fcs) - 1 and len(fcs) >= 3:
+            arms = list(E3_ARMS_LARGE)
+        else:
+            arms = list(E3_ARMS_MID)
+        for a in arms:
+            parse_arm(a)
+        out[T] = arms
+    return out
+
+
+def matched_quota_audit(records: Sequence[dict[str, Any]], frame_counts: Sequence[int]) -> list[dict[str, Any]]:
+    """Per (T, control): fraction of questions whose matched-quota mask has the reference's exact
+    per-frame counts and attention FLOPs (must be 1.0)."""
+    by_arm = _by_arm(records)
+    out = []
+    for T in frame_counts:
+        for seeds, ref in ((MQ_TILES_SEEDS, "sobel_b_blocks"), (MQ_CELLS_SEEDS, "sobel_b")):
+            r_arm = f"{ref}@T{T:02d}"
+            for s in seeds:
+                a = f"{s}@T{T:02d}"
+                if a not in by_arm or r_arm not in by_arm:
+                    continue
+                common = sorted(set(by_arm[a]) & set(by_arm[r_arm]))
+                if not common:
+                    continue
+                cnt = [by_arm[a][e]["counts_per_frame"] == by_arm[r_arm][e]["counts_per_frame"] for e in common]
+                fl = [math.isclose(float(by_arm[a][e]["actual_attn_gflops"]), float(by_arm[r_arm][e]["actual_attn_gflops"]),
+                                   rel_tol=1e-9, abs_tol=1e-12) for e in common]
+                out.append({"arm": a, "reference": r_arm, "n": len(common), "counts_match": statistics.fmean(map(float, cnt)),
+                            "flops_match": statistics.fmean(map(float, fl))})
+    return out
+
+
+E3_COMPARISONS: tuple[tuple[str, str, str], ...] = (
+    ("sobel_b", "uniform_valid_avg", "Sobel-B vs multi-seed uniform_valid"),
+    ("sobel_b", "regular_lattice_valid", "Sobel-B vs lattice"),
+    ("sobel_outlier_r025", "uniform_valid_avg", "MAD vs uniform_valid"),
+    ("regular_lattice_valid", "uniform_valid_avg", "lattice vs random"),
+    ("sobel_b", "rect_dense_t4", "Sobel-B vs rect_dense_t4"),
+    ("sobel_b", "rect_dense_t8", "Sobel-B vs rect_dense_t8"),
+    ("sobel_b", "dense_full", "Sobel-B vs dense_full"),
+    ("sobel_b_blocks", "sobel_b", "content-driven coherence"),
+    ("sobel_b_blocks", "sobel_b_blocks_matched_quota_tiles_avg", "Sobel tiles vs random tiles at matched per-frame quota"),
+    ("sobel_b_blocks_matched_quota_tiles_avg", "disjoint_blocks_valid_avg", "Sobel per-frame allocation (random tiles)"),
+    ("disjoint_blocks_valid_avg", "uniform_valid_avg", "coherence at equal marginals"),
+    ("sobel_b", "sobel_b_matched_quota_cells_avg", "Sobel placement vs random cells at matched per-frame quota"),
+    ("sobel_b_matched_quota_cells_avg", "uniform_valid_avg", "Sobel per-frame allocation (random cells)"),
+)
+
+
+def run_e3(args: argparse.Namespace, backend: StubBackend, items: Sequence[Item], out_dir: Path) -> dict[str, Any]:
+    frame_counts = sorted(int(x) for x in args.frame_counts.split(",") if x.strip())
+    arm_sets = e3_arm_sets(frame_counts, args.arms)
+    path = out_dir / "e3_records.jsonl"
+    periph = Peripherals(backend, args)
+    existing = _prepare_resume(path, bool(getattr(args, "resume", False)))
+    R = args.grid * args.grid
+    records: list[dict[str, Any]] = []
+    routing: dict[int, str] = {}
+    with _write_records(path, append=existing is not None) as f:
+        for i, T in enumerate(frame_counts):
+            if i == 0:  # standard protocol: chunked routing at --keep
+                geo = make_geometry(args, backend, T)
+                kw: dict[str, Any] = {"extra": {"keep_ratio": geo.k_total / (T * R), "e3_routing": "chunked"}}
+                routing[T] = f"chunked K={geo.k_chunk}/chunk of {geo.chunk}"
+            else:  # full-clip, fixed region budget
+                k = min(args.fixed_regions, T * R)
+                kw = {"fullclip": True, "k_total": k,
+                      "extra": {"keep_ratio": k / (T * R), "fixed_regions": args.fixed_regions, "e3_routing": "fullclip"}}
+                routing[T] = f"fullclip K={k}"
+            records += evaluate_items("e3", items, arm_sets[T], backend, args, periph, f, T=T,
+                                      label=lambda a, T=T: f"{a}@T{T:02d}", existing=existing, **kw)
+    for r in records:
+        r["policy_base"] = r["arm"].split("@")[0]
+    avg: list[dict[str, Any]] = []
+    for T in frame_counts:
+        for name, members in E3_SEEDED_AVGS:
+            avg += average_arms(records, [f"{m}@T{T:02d}" for m in members], f"{name}@T{T:02d}")
+    allr = records + avg
+    by_arm = _by_arm(allr)
+    comparisons = [c for T in frame_counts for a, b, q in E3_COMPARISONS
+                   if (c := compare(by_arm, f"{a}@T{T:02d}", f"{b}@T{T:02d}", f"T={T}: {q}", args.n_boot, args.seed))]
+    audit = matched_quota_audit(records, frame_counts)
+    arm_order = [f"{a}@T{T:02d}" for T in frame_counts for a in arm_sets[T] + [n for n, _ in E3_SEEDED_AVGS]]
+    rows = arm_rows(allr, arm_order)
+    for row in rows:
+        row["num_frames"] = int(row["arm"].split("@T")[1])
+    per_task = per_task_rows(allr, arm_order)
+    summary = {"sprint": "e3", "backend": backend.name, "n_examples": len(items), "arm_sets": arm_sets,
+               "frame_counts": frame_counts, "fixed_regions": args.fixed_regions, "routing": routing, "rows": rows,
+               "comparisons": comparisons, "matched_quota_audit": audit, "per_task": per_task,
+               "manifest": args.manifest or "synthetic"}
+    md = "\n\n".join([
+        markdown_table(rows, (("Arm", "arm"), ("T", "num_frames"), ("N", "n"), ("Acc", "acc"), ("Margin", "margin"),
+                              ("Tok", "tokens"), ("Pad", "padding_fraction"), ("Nbrs", "mean_neighbors"),
+                              ("Components", "components"), ("Attn GF", "attn_gflops"), ("Wall ms", "wall_ms")),
+                       f"Sprint E3 MVBench dynamics ({', '.join(f'T={t}: {r}' for t, r in routing.items())})"),
+        markdown_table(audit, (("Control", "arm"), ("Reference", "reference"), ("N", "n"), ("Counts match", "counts_match"),
+                               ("FLOPs match", "flops_match")), "Matched-quota controls: per-frame count / FLOP audit"),
+        markdown_table(comparisons, CMP_COLS, "Paired bootstrap (resampled by video_id)"),
+        markdown_table(per_task, TASK_COLS, "Per-task accuracy"),
+    ])
+    return finish(summary, md, records, path, out_dir, "e3")
+
+
+# -- e4: native-video bridge on the Stage 4 HF scaffold ---------------------------------------
+
+
+def run_native_arm(spec: ArmSpec, ex: Any, ctx: Context, gctx: GroupContext, label: str,
+                   proto: str) -> dict[str, Any]:
+    """One e4 arm: route on the ``[T_groups, R]`` group grid (or keep every valid region of a
+    ``T // 2``-frame subsample) and score through :meth:`native_video_score`."""
+    b, clip, g, R = ctx.backend, ctx.clip, ctx.geo.grid, ctx.geo.R
+    T = ctx.geo.T
+    st: dict[str, float] = {"decode_ms": clip.decode_ms}
+    info: dict[str, Any] = {"native_video_mode": True}
+    _reset_peak(b.device)
+    if spec.kind == "native_dense_sub":
+        idx = list(range(0, T, 2))[: max(1, T // 2)]
+        frames, st["transfer_ms"] = ctx.frames_subset(idx)
+        ts = [clip.timestamps[i] for i in idx] if clip.timestamps else None
+        Gs = -(-len(idx) // 2)
+        mask = clip.valid.bool().reshape(1, R).expand(Gs, R).clone()
+        geo = make_geometry(ctx.args, b, Gs)
+        res = b.native_video_score(ex, frames, ts, mask, "gather", proto, ctx.cache, ("sub", tuple(idx)))
+        info.update({"policy": "all_valid", "encode": "gather", "native_frames": idx, "native_num_frames": len(idx)})
+    else:
+        mask, rinfo = gctx.mask(replace(spec, kind="routed"))
+        st.update({k: rinfo.pop(k) for k in ("sensor_ms", "peripheral_ms", "router_ms")})
+        frames = ctx.frames()
+        st["transfer_ms"] = ctx.frames_transfer_ms
+        geo = gctx.geo
+        res = b.native_video_score(ex, frames, clip.timestamps or None, mask, spec.encode, proto, ctx.cache,
+                                   ("full",), mask_key=spec.mask_key)
+        info.update(rinfo)
+        info.update({"policy": spec.mask_key, "encode": spec.encode, "native_num_frames": T,
+                     "group_signal_aggregation": "max"})
+    logits = res.pop("logits")
+    st["vision_ms"], st["llm_ms"] = res.pop("vision_ms"), res.pop("llm_ms")
+    st["peak_vram_mb"] = _peak_mb(b.device)
+    info.update(res)
+    info["keep_ratio_groups"] = float(mask.sum()) / float(mask.numel())
+    rec = make_record(ex, label, "e4", logits, None, mask.sum(1).tolist(), int(res["num_visual_tokens"]),
+                      _diag(mask, g, g, clip.valid), st, geo, info)
+    rec["num_frames"] = int(info["native_num_frames"])
+    return rec
+
+
+def run_e4(args: argparse.Namespace, backend: StubBackend, items: Sequence[Item], out_dir: Path) -> dict[str, Any]:
+    arms = resolve_arms("e4", args.arms)
+    specs = [parse_arm(a) for a in arms]
+    bad = [s.name for s in specs if s.kind not in ("native_dense_sub", "native_routed")]
+    if bad:
+        raise SystemExit(f"--sprint e4 only runs native arms ({E4_DENSE_SUB_ARM}, "
+                         f"{{dense_gather,sparse_encode}}_native_<policy>), got {bad}")
+    mcq = [it for it in items if not is_direct(it.ex)]
+    T = args.num_frames
+    G = -(-T // 2)
+    geo_T, geo_G = make_geometry(args, backend, T), make_geometry(args, backend, G)
+    periph = Peripherals(backend, args)
+    path = out_dir / "e4_records.jsonl"
+    existing = _prepare_resume(path, bool(getattr(args, "resume", False)))
+    records: list[dict[str, Any]] = []
+    with _write_records(path, append=existing is not None) as f:
+        for group in group_by_video(mcq):
+            keys = [(str(it.ex.example_id), s.name) for it in group for s in specs]
+            if existing is not None and all(k in existing for k in keys):
+                records += [existing[k] for k in keys]
+                continue
+            vid = group[0].ex.video_id
+            clip = load_clip(group[0].src, T, args, None)
+            ctx = Context(backend, args, periph, geo_T, clip, vid, VideoCache(vid))
+            gctx = GroupContext(ctx, geo_G)
+            for it in group:
+                for spec in specs:
+                    key = (str(it.ex.example_id), spec.name)
+                    if existing is not None and key in existing:
+                        records.append(existing[key])
+                        continue
+                    rec = run_native_arm(spec, it.ex, ctx, gctx, spec.name, args.scoring_protocol)
+                    f.write(json.dumps(rec, sort_keys=True) + "\n")
+                    records.append(rec)
+            f.flush()
+            del ctx, gctx, clip
+    avg = _uniform_avgs(records, prefix="native_")
+    allr = records + avg
+    by_arm = _by_arm(allr)
+    losses = _losses(by_arm, [f"native_{p}" for p in (*E4_POLICIES, "uniform_valid_avg")], args)
+    inter = _interactions(by_arm, E_INTERACTIONS, args, prefix="native_")
+    pairs = [(f"{enc}_native_{p}", E4_DENSE_SUB_ARM, f"{enc} native {p} vs {E4_DENSE_SUB_ARM}")
+             for enc in ("dense_gather", "sparse_encode")
+             for p in ("uniform_valid_avg", "regular_lattice_valid", "sobel_outlier_r025", "sobel_b")]
+    comparisons = _cmp_all(by_arm, pairs, args)
+    names = list(arms) + sorted({r["arm"] for r in avg})
+    rows = arm_rows(allr, names)
+    summary = {"sprint": "e4", "backend": backend.name, "n_examples": len(mcq), "arms": arms, "num_frames": T,
+               "num_time_groups": G, "k_total_groups": geo_G.k_total, "k_chunk_groups": geo_G.k_chunk,
+               "group_chunk": geo_G.chunk, "rows": rows, "losses": losses, "interactions": inter,
+               "comparisons": comparisons, "per_task": per_task_rows(allr, names),
+               "manifest": args.manifest or "synthetic"}
+    cols = (("Arm", "arm"), ("N", "n"), ("Acc", "acc"), ("Margin", "margin"), ("Tok", "tokens"),
+            ("Seq len", "total_seq_len"), ("Regions", "regions"), ("cos", "region_cos"), ("Vision ms", "vision_ms"),
+            ("LLM ms", "llm_ms"))
+    md = "\n\n".join([
+        markdown_table(rows, cols, f"Sprint E4 native-video bridge (T={T} frames -> {G} temporal groups, "
+                                   f"K={geo_G.k_total} regions, K={geo_G.k_chunk}/chunk of {geo_G.chunk} groups)"),
+        markdown_table(losses, CMP_COLS, "L(P) = Acc(sparse_encode_native, P) - Acc(dense_gather_native, P)"),
+        markdown_table(inter, DID_COLS, "Native-video interactions I = L(P) - L(base)"),
+        markdown_table(comparisons, CMP_COLS, "Paired bootstrap (resampled by video_id)"),
+    ])
+    return finish(summary, md, records, path, out_dir, "e4")
+
+
 def finish(summary: dict[str, Any], md: str, records: Sequence[dict[str, Any]], path: Path, out_dir: Path,
            sprint: str) -> dict[str, Any]:
     js = out_dir / f"{_stem(sprint)}_summary.json"
@@ -2675,8 +3697,8 @@ def finish(summary: dict[str, Any], md: str, records: Sequence[dict[str, Any]], 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--sprint", choices=("a", "b", "c", "d", "f", "batch0", "batch1", "batch2", "batch3", "batch4"),
-                    required=True)
+    ap.add_argument("--sprint", choices=("a", "b", "c", "d", "f", "batch0", "batch1", "batch2", "batch3", "batch4",
+                                         *E_SPRINTS), required=True)
     ap.add_argument("--manifest", default=None, help="JSONL manifest; omit for synthetic clips")
     ap.add_argument("--tasks", default=None, help="comma-separated task filter")
     ap.add_argument("--max-examples", type=int, default=None,
@@ -2690,7 +3712,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
                     help="treat every manifest item as open-ended containment_match (auto-detected otherwise)")
     ap.add_argument("--model-id", default=None)
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
-    ap.add_argument("--num-frames", type=int, default=16)
+    ap.add_argument("--num-frames", type=int, default=None, help="default 16 (e4: 32, 16 with --dry-run-stub)")
     ap.add_argument("--chunk-frames", type=int, default=8)
     ap.add_argument("--native-size", type=int, default=None, help="default 512 (128 with --dry-run-stub)")
     ap.add_argument("--patch-size", type=int, default=None, help="default 16 (8 with --dry-run-stub)")
@@ -2698,7 +3720,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--keep", type=float, default=0.25)
     ap.add_argument("--max-per-frame", type=int, default=None, help="per-frame cap for outlier / blended routers")
     ap.add_argument("--frame-counts", default=None,
-                    help='sprint d: default "4,8,16,32,64" ("4,8,16" stub); batch3: "16,32,64" ("8,16" stub)')
+                    help='sprint d: default "4,8,16,32,64" ("4,8,16" stub); batch3 / e3: "16,32,64" ("8,16" stub)')
     ap.add_argument("--fixed-regions", type=int, default=256, help="sprint d fixed region budget (256 x 4 = 1,024 tok)")
     ap.add_argument("--parity-examples", type=int, default=None, help="sprint d; default 32 (4 stub)")
     ap.add_argument("--warmup", type=int, default=3)
@@ -2710,20 +3732,31 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--n-boot", type=int, default=2000)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out-dir", default=None, help="default results/p15_sprint_<x>")
+    ap.add_argument("--resume", action="store_true",
+                    help="skip already-written (example_id, arm) pairs (batch1/2/3, pre_e, e1-e4)")
+    ap.add_argument("--fixed-mrope-extent", action="store_true",
+                    help="pin the M-RoPE text resume offset to the full candidate grid (T, grid*side, grid*side) "
+                         "when scoring custom visual tokens (no-op if the oracle does not support it)")
+    ap.add_argument("--prior-batch1-records", default=None,
+                    help="pre_e: archived batch1_records.jsonl (uniform_valid_s0..s2 + sobel_outlier_r025) for "
+                         "I_lattice = L(lattice) - L(U_valid) and I_MAD - I_lattice")
     ap.add_argument("--verbose", action="store_true")
     args = ap.parse_args(argv)
     stub = args.dry_run_stub
     if stub:
         args.backend = "stub"
-    b3 = args.sprint == "batch3"
+    b3 = args.sprint in ("batch3", "e3")
+    e4 = args.sprint == "e4"
     for name, real, dry in (("max_examples", 64 if args.sprint == "batch0" else 48, 4), ("native_size", 512, 128),
+                            ("num_frames", 32 if e4 else 16, 16),
                             ("patch_size", 16, 8),
                             ("frame_counts", "16,32,64" if b3 else "4,8,16,32,64", "8,16" if b3 else "4,8,16"),
                             ("parity_examples", 32, 4)):
         if getattr(args, name) is None:
             setattr(args, name, dry if stub else real)
     if args.out_dir is None:
-        args.out_dir = f"results/p16_{args.sprint}" if args.sprint.startswith("batch") else f"results/p15_sprint_{args.sprint}"
+        args.out_dir = (f"results/p16_{args.sprint}" if args.sprint.startswith("batch")
+                        else f"results/p17_{args.sprint}" if args.sprint in E_SPRINTS else f"results/p15_sprint_{args.sprint}")
     if args.num_frames % min(args.chunk_frames, args.num_frames) or args.grid % 2:
         raise SystemExit("--num-frames must be a multiple of --chunk-frames and --grid even")
     return args
@@ -2736,7 +3769,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
     t0 = time.perf_counter()
     backend = build_backend(args, device)
-    items = load_items(args, pool=args.sprint == "batch0")
+    if args.sprint == "e2" and not args.manifest and args.dry_run_stub:
+        items = synthetic_direct_items(args.max_examples, args.seed)
+    else:
+        items = load_items(args, pool=args.sprint == "batch0")
     geo = make_geometry(args, backend)
     print(f"sprint={args.sprint} backend={backend.name} device={device} items={len(items)} "
           f"source={args.manifest or 'synthetic'} T={args.num_frames}@{args.native_size}px "
@@ -2750,7 +3786,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             run_sprint_f(args, backend, items, out_dir)
         else:
             {"batch0": run_batch0, "batch1": run_batch1, "batch2": run_batch2, "batch3": run_batch3,
-             "batch4": run_batch4}[args.sprint](args, backend, items, out_dir)
+             "batch4": run_batch4, "pre_e": run_pre_e, "e1": run_e1, "e2": run_e2, "e3": run_e3,
+             "e4": run_e4}[args.sprint](args, backend, items, out_dir)
     print(f"done in {time.perf_counter() - t0:.2f}s")
     return 0
 

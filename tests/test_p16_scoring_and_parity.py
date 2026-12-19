@@ -242,7 +242,8 @@ Q, CHOICES = "What is shown in the clip?", ["a cat", "a dog", "a car", "a tree"]
 
 
 def _check_rich(res: dict, protocol: str, n_choices: int = 4) -> None:
-    assert set(res) == RICH_KEYS
+    assert set(res) == RICH_KEYS | {"total_seq_len"}
+    assert isinstance(res["total_seq_len"], int) and res["total_seq_len"] > 0
     assert res["scoring_protocol"] == protocol
     lp = res["logprobs"]
     assert len(lp) == n_choices and all(math.isfinite(x) and x <= 0 for x in lp)

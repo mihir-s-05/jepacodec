@@ -39,6 +39,8 @@ __all__ = [
     "mask_spatially_shuffled",
     "mask_translated_coherent",
     "mask_blended_semantic_sobel",
+    "mask_matched_quota_disjoint_blocks",
+    "aggregate_temporal_pairs",
     "pack_mask_hex",
     "unpack_mask_hex",
     "compute_mask_diagnostics",
@@ -815,6 +817,80 @@ def mask_translated_coherent(
     return out.to(ref_mask.device)
 
 
+def mask_matched_quota_disjoint_blocks(
+    ref_mask: Tensor,
+    grid_h: int = 8,
+    grid_w: int = 8,
+    block_h: int = 2,
+    block_w: int = 2,
+    seed: int = 0,
+    valid_mask: Tensor | None = None,
+) -> Tensor:
+    """Random disjoint ``bh x bw`` tiles at **exactly** ``ref_mask``'s per-frame counts.
+
+    The spatial-coherence control for a content-routed mask (e.g. ``sobel_b_blocks``): frame
+    ``t`` gets ``q_t = ref_mask[t].sum()`` cells, so the total count, the per-frame counts, the
+    non-empty-frame count and therefore the (chunk-local) attention FLOPs all match the reference;
+    only *which* tiles are kept is randomised.
+
+    Per frame with ``q_t > 0``: the disjoint tiling of :func:`mask_disjoint_blocks` (aligned to the
+    valid bounding box) is formed and its fully-valid tiles are shuffled with a local
+    ``torch.Generator`` seeded by ``seed``. Whole tiles are taken while ``remaining >= bh * bw``; any remainder (``q_t`` not a multiple of ``bh * bw``, or
+    tiles exhausted) is filled from the frame's unused valid cells in seeded random order, and only
+    spills into padding cells when ``q_t`` exceeds the frame's valid capacity. Every valid cell of a
+    tile-aligned valid area therefore has the same inclusion marginal across seeds.
+    """
+    T, R = _check_scores(ref_mask)
+    if grid_h * grid_w != R:
+        raise ValueError(f"grid {grid_h}x{grid_w} != R={R}")
+    bh, bw = _block_size(block_h, block_w, grid_h, grid_w)
+    tile_n = bh * bw
+    g = torch.Generator().manual_seed(int(seed))
+    valid = _valid_tr(valid_mask, T, R)
+    quotas = [int(c) for c in ref_mask.bool().sum(1).tolist()]
+    out = torch.zeros(T, R, dtype=torch.bool)
+    for t in range(T):
+        q = quotas[t]
+        if q <= 0:
+            continue
+        vrow = _valid_row(valid, t, R)
+        full = _disjoint_tiles(vrow, grid_h, grid_w, bh, bw)
+        chosen: list[int] = []
+        chosen_set: set[int] = set()
+        for ti in torch.randperm(len(full), generator=g).tolist() if full else []:
+            if q - len(chosen) < tile_n:
+                break
+            _topup(chosen, chosen_set, q, full[ti])
+        if len(chosen) < q:  # remainder: unused valid cells (seeded), then padding only past capacity
+            _topup(chosen, chosen_set, q, _valid_first_order(t, R, valid, torch.randperm(R, generator=g).tolist()))
+        out[t, torch.tensor(chosen, dtype=torch.long)] = True
+    assert out.sum(1).tolist() == quotas
+    return out.to(ref_mask.device)
+
+
+def aggregate_temporal_pairs(scores: Tensor, mode: str = "max") -> Tensor:
+    """Per-frame scores ``[T, R]`` (or ``[B, T, R]``) -> per temporal group ``[ceil(T/2), R]``.
+
+    Matches Qwen3-VL ``native_video_mode`` temporal patching: group ``g`` covers frames
+    ``(2g, 2g + 1)``; an odd ``T`` is padded by repeating the last frame. ``mode`` is ``"max"``
+    (default) or ``"mean"``.
+    """
+    if mode not in ("max", "mean"):
+        raise ValueError(f"mode must be 'max' or 'mean', got {mode!r}")
+    if scores.dim() not in (2, 3):
+        raise ValueError(f"scores must be [T, R] or [B, T, R], got {tuple(scores.shape)}")
+    x = scores if scores.dim() == 3 else scores[None]
+    if x.shape[1] % 2:
+        x = torch.cat([x, x[:, -1:]], 1)
+    B, T2, R = x.shape
+    pairs = x.reshape(B, T2 // 2, 2, R)
+    if mode == "max":
+        out = pairs.amax(2)
+    else:
+        out = pairs.mean(2) if pairs.is_floating_point() else pairs.float().mean(2)
+    return out if scores.dim() == 3 else out[0]
+
+
 def mask_blended_semantic_sobel(
     sobel: Tensor,
     semantic: Tensor,
@@ -982,4 +1058,5 @@ MASK_POLICIES: tuple[str, ...] = (
     "spatially_shuffled",
     "translated_coherent",
     "blended_semantic_sobel",
+    "matched_quota_disjoint_blocks",
 )

@@ -1,0 +1,138 @@
+{
+  "data_root": "/home/ubuntu/data",
+  "datasets": [
+    "mme_videoocr",
+    "mvbench"
+  ],
+  "prior_manifests": {
+    "/home/ubuntu/data/manifest_dev.jsonl": 175,
+    "/home/ubuntu/data/manifest_eval.jsonl": 1200
+  },
+  "banned_prior_videos": 1178,
+  "max_duration_s": 60.0,
+  "free_gb_after": 81.86,
+  "per_dataset": {
+    "mme_videoocr": {
+      "videos_needed": 647,
+      "build": {
+        "annotations": 2000,
+        "banned_videos": 1178,
+        "dropped_long_or_unknown": 74,
+        "dropped_prior_video": 158,
+        "dropped_invalid": 0,
+        "dropped_other_task": 194,
+        "mcq_questions": 544,
+        "direct_items": 230,
+        "mcq_tasks": [
+          "AIGC_video",
+          "adversarial_video",
+          "complex_reasoning",
+          "mathematical_formula_parsing",
+          "multi_hop_needle_in_a_haystack",
+          "named_entity_recognition",
+          "scrolling_text_comprehension",
+          "subtitle_based_video_understanding",
+          "table_parsing"
+        ],
+        "direct_tasks": [
+          "handwriting_recognition",
+          "text_recognition_at_specific_location",
+          "text_recognition_of_specific_attribute"
+        ],
+        "mcq_videos": 496,
+        "direct_videos": 163
+      },
+      "download_s": 425.3,
+      "unmatched_in_archive": [],
+      "extract": {
+        "extracted": 647,
+        "already_present": 0,
+        "bytes": 2966123015
+      },
+      "zip_deleted": true,
+      "dropped_missing_video": {
+        "mcq": 0,
+        "direct": 0
+      },
+      "mme_mcq_direct_shared_video_count": 12,
+      "mme_mcq_direct_shared_videos": [
+        "mme_videoocr:102",
+        "mme_videoocr:125",
+        "mme_videoocr:132",
+        "mme_videoocr:261",
+        "mme_videoocr:32",
+        "mme_videoocr:43",
+        "mme_videoocr:73",
+        "mme_videoocr:836",
+        "mme_videoocr:858",
+        "mme_videoocr:912",
+        "mme_videoocr:946",
+        "mme_videoocr:961"
+      ],
+      "mcq_questions": 544,
+      "direct_items": 230,
+      "mcq_tasks": [
+        "AIGC_video",
+        "adversarial_video",
+        "complex_reasoning",
+        "mathematical_formula_parsing",
+        "multi_hop_needle_in_a_haystack",
+        "named_entity_recognition",
+        "scrolling_text_comprehension",
+        "subtitle_based_video_understanding",
+        "table_parsing"
+      ],
+      "direct_tasks": [
+        "handwriting_recognition",
+        "text_recognition_at_specific_location",
+        "text_recognition_of_specific_attribute"
+      ]
+    },
+    "mvbench": {
+      "build": {
+        "skipped_invalid": 0,
+        "dropped_prior_video": 0,
+        "questions": 400,
+        "per_task": {
+          "object_shuffle": 200,
+          "action_count": 200
+        }
+      },
+      "archives": {
+        "perception.zip": {
+          "videos_needed": 400,
+          "missing_before": 400,
+          "download_s": 237.3,
+          "unmatched_in_archive": [],
+          "extract": {
+            "extracted": 400,
+            "already_present": 0,
+            "bytes": 5288874803
+          },
+          "zip_deleted": true
+        }
+      },
+      "dropped_missing_video": 0,
+      "questions": 400,
+      "per_task": {
+        "object_shuffle": 200,
+        "action_count": 200
+      }
+    }
+  },
+  "mme_mcq_direct_shared_video_count": 12,
+  "mme_mcq_direct_shared_videos": [
+    "mme_videoocr:102",
+    "mme_videoocr:125",
+    "mme_videoocr:132",
+    "mme_videoocr:261",
+    "mme_videoocr:32",
+    "mme_videoocr:43",
+    "mme_videoocr:73",
+    "mme_videoocr:836",
+    "mme_videoocr:858",
+    "mme_videoocr:912",
+    "mme_videoocr:946",
+    "mme_videoocr:961"
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "frozen_utc": "2026-12-18T22:37:10Z",
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+  "python": "3.12.3",
+  "torch": "2.11.0+cu128",
+  "transformers": "5.27.1",
+  "code_hashes": {
+    "src/jepacodec/oracle/taylor.py": "701533bc754961e7ca7e1553abd3560fc69dd32bb378376e65bcf6a7512d9740",
+    "src/jepacodec/routing/mask_policies.py": "3f3b26e2d4a3467cbef5e63be7edd667f941777e8f8520d242e82b04d2095289",
+    "scripts/run_p15_suite.py": "4c95466e6dcc5d38ed7d532bcd339af9174a52a663c1056e98c67f5912e6deda",
+    "scripts/stage_p15_holdout.py": "6f17ff13d19c20559b952ab1a993e3570fc5c7fdf65c78504298f8b309062be7"
+  },
+  "manifest_hashes": {
+    "manifest_holdout_mme_direct.jsonl": "082819afb4667cc2e16949952785a9f8e07d29e75cf10d7906fc2b3930b261ac",
+    "manifest_holdout_mme_mcq.jsonl": "d3da0bc06a4d164bd73098a50841d780a300d35b2f7f9fa27df3a87397c789f7",
+    "manifest_holdout_mvbench_dyn.jsonl": "182faf998f3bef18d0e43cdcec115f607c42e91375c559b92d4a5723e8d46779"
+  },
+  "pre_e_summary_sha256": "6bed9823c87db58b20dcca64d4ff567ea65237510cb98015d97b9a0c3aafb050",
+  "seed": 0,
+  "n_boot": 20000,
+  "scoring_protocol": "answer_colon_space"
+}
