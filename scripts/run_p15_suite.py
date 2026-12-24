@@ -1092,9 +1092,9 @@ class StubBackend:
 
     def generate_text_detailed(self, ex: Any, tokens: Tensor | None, coords: Tensor | None = None,
                                deepstack: Sequence[Tensor] | None = None, tokens_per_region: int | None = None,
-                               max_new_tokens: int = 32) -> dict[str, Any]:
+                               max_new_tokens: int = 32, *, fixed_grid_thw: Sequence[int] | None = None) -> dict[str, Any]:
         """``{"text", "num_generated_tokens", "hit_max_tokens"}`` (stub: one whitespace token per word)."""
-        del coords, deepstack, tokens_per_region
+        del coords, deepstack, tokens_per_region, fixed_grid_thw
         text = self.scorer.generate(ex.question, tokens)
         n = len(text.split())
         return {"text": text, "num_generated_tokens": n, "hit_max_tokens": n >= max_new_tokens}
@@ -1388,7 +1388,8 @@ class Qwen3VLBackend(StubBackend):  # pragma: no cover - needs HF weights + a GP
     @torch.no_grad()
     def generate_text_detailed(self, ex: Any, tokens: Tensor | None, coords: Tensor | None = None,
                                deepstack: Sequence[Tensor] | None = None, tokens_per_region: int | None = None,
-                               max_new_tokens: int = 32, *, use_kv_cache: bool = True) -> dict[str, Any]:
+                               max_new_tokens: int = 32, *, use_kv_cache: bool = True,
+                               fixed_grid_thw: Sequence[int] | None = None) -> dict[str, Any]:
         """Greedy decoding with the same native conditioning as ``score_mcq_choices`` (KV-cached on
         ``language_model`` when available, with exact uncached fallback) -> ``{"text",
         "num_generated_tokens", "hit_max_tokens"}`` (``hit_max_tokens``: no EOS within
@@ -1413,12 +1414,15 @@ class Qwen3VLBackend(StubBackend):  # pragma: no cover - needs HF weights + a GP
         new: list[int] = []
         stopped = False
 
+        fixed_kw: dict[str, Any] = (
+            {"fixed_grid_thw": tuple(fixed_grid_thw)} if fixed_grid_thw is not None and vis is not None else {}
+        )
         lm = getattr(getattr(o.model, "model", None), "language_model", None) if use_kv_cache else None
         if lm is not None and max_new_tokens > 0:
             lm_params = inspect.signature(lm.forward).parameters
             if "use_cache" in lm_params and "past_key_values" in lm_params:
                 pos0 = o.position_ids(ids, vmask, coords_tyx=pos_coords if vis is not None else None,
-                                      tokens_per_region=pos_tpr)
+                                      tokens_per_region=pos_tpr, **fixed_kw)
                 emb0 = o._embed(ids, vmask, vis)
                 attn = torch.ones_like(ids)
                 kw: dict[str, Any] = {"inputs_embeds": emb0, "attention_mask": attn, "use_cache": True}
@@ -1459,7 +1463,8 @@ class Qwen3VLBackend(StubBackend):  # pragma: no cover - needs HF weights + a GP
         for _ in range(max_new_tokens):
             m = torch.zeros_like(ids, dtype=torch.bool)
             m[:, : vmask.shape[1]] = vmask
-            pos = o.position_ids(ids, m, coords_tyx=pos_coords if vis is not None else None, tokens_per_region=pos_tpr)
+            pos = o.position_ids(ids, m, coords_tyx=pos_coords if vis is not None else None, tokens_per_region=pos_tpr,
+                                 **fixed_kw)
             hidden = o._hidden_states(o._embed(ids, m, vis), torch.ones_like(ids), pos, m, ds)
             nxt = int(o._logits_at(hidden, torch.tensor([ids.shape[1] - 1], device=o.device))[0, 0].argmax())
             if nxt in eos:

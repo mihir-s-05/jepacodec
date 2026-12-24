@@ -413,7 +413,12 @@ def _probe_pyav(path: str) -> tuple[int, float]:
         fps = float(s.average_rate or 0.0) or 25.0
         total = int(s.frames or 0)
         if total <= 0 and s.duration is not None and s.time_base is not None:
-            total = int(float(s.duration * s.time_base) * fps)
+            total = int(round(float(s.duration * s.time_base) * fps))
+        if total <= 0 and c.duration:
+            total = int(round(c.duration / 1e6 * fps))
+        if total <= 0:
+            # Sequential decode fallback for clips (e.g. webm / ssv2) lacking header frame counts.
+            total = sum(1 for _ in c.decode(s))
     if total <= 0:
         raise RuntimeError("unknown frame count")
     return total, fps

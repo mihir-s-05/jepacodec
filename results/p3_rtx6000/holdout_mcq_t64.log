@@ -1,0 +1,177 @@
+Loading weights:   0%|          | 0/713 [00:00<?, ?it/s]Loading weights:  99%|█████████▊| 704/713 [00:00<00:00, 7029.46it/s]Loading weights: 100%|██████████| 713/713 [00:00<00:00, 7079.56it/s]
+Loading weights:   0%|          | 0/223 [00:00<?, ?it/s]Loading weights: 100%|██████████| 223/223 [00:00<00:00, 6081.27it/s]
+[10/253 videos] records=108 (+108 new) elapsed=35.5s
+[20/253 videos] records=207 (+207 new) elapsed=60.1s
+[30/253 videos] records=315 (+315 new) elapsed=81.1s
+[40/253 videos] records=405 (+405 new) elapsed=114.4s
+[50/253 videos] records=513 (+513 new) elapsed=137.2s
+[60/253 videos] records=612 (+612 new) elapsed=158.6s
+[70/253 videos] records=720 (+720 new) elapsed=181.2s
+[80/253 videos] records=819 (+819 new) elapsed=202.1s
+[90/253 videos] records=927 (+927 new) elapsed=225.9s
+[100/253 videos] records=1026 (+1026 new) elapsed=247.0s
+[110/253 videos] records=1134 (+1134 new) elapsed=269.1s
+[120/253 videos] records=1242 (+1242 new) elapsed=291.3s
+[130/253 videos] records=1341 (+1341 new) elapsed=312.0s
+[140/253 videos] records=1449 (+1449 new) elapsed=335.0s
+[150/253 videos] records=1557 (+1557 new) elapsed=357.5s
+[160/253 videos] records=1665 (+1665 new) elapsed=387.7s
+[170/253 videos] records=1764 (+1764 new) elapsed=422.4s
+[180/253 videos] records=1854 (+1854 new) elapsed=465.8s
+[190/253 videos] records=1944 (+1944 new) elapsed=515.0s
+[200/253 videos] records=2034 (+2034 new) elapsed=536.7s
+[210/253 videos] records=2124 (+2124 new) elapsed=573.3s
+[220/253 videos] records=2214 (+2214 new) elapsed=624.6s
+[230/253 videos] records=2304 (+2304 new) elapsed=663.5s
+[240/253 videos] records=2394 (+2394 new) elapsed=685.5s
+[250/253 videos] records=2484 (+2484 new) elapsed=701.3s
+[253/253 videos] records=2511 (+2511 new) elapsed=706.1s
+# Phase 3 Long-Video Foveation Evaluation (qwen3vl, T=64, K=256)
+
+- items: 279 / videos: 253; direct=False; wall_s=706.1
+
+## Arms
+
+| Arm | N | Tokens | correct | frontend ms | llm ms | wall ms | attn ent | attn peak | uniq frames |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| rect_dense_t4 | 279 | 1013 | 0.427 | 27.2 | 57.4 | 84.6 | - | - | - |
+| rect_dense_t16_lo | 279 | 982 | 0.455 | 31.3 | 55.8 | 87.0 | - | - | - |
+| dense_t16 | 279 | 4096 | 0.487 | 94.1 | 173.3 | 267.5 | - | - | - |
+| sparse_sobel_b_t64 | 279 | 1024 | 0.473 | 81.0 | 56.6 | 138.1 | - | - | 32.0 |
+| coarse_scout_t64 | 279 | 486 | 0.323 | 34.0 | 49.9 | 84.3 | 0.904 | 31.69 | - |
+| hybrid_mem_delta_t64 | 279 | 1024 | 0.434 | 170.3 | 56.7 | 227.4 | - | - | 30.1 |
+| scout_zoom_bu50_t64 | 279 | 1024 | 0.491 | 256.0 | 55.7 | 312.2 | 0.904 | 31.69 | 37.8 |
+| scout_zoom_td100_t64 | 279 | 1024 | 0.462 | 167.4 | 55.5 | 222.7 | 0.904 | 31.69 | 38.3 |
+| scout_kf_t64 | 279 | 1024 | 0.462 | 145.0 | 54.7 | 199.8 | 0.904 | 31.69 | 6.9 |
+
+## Paired video-clustered bootstrap (correct, A - B)
+
+| A | B | Mean A | Mean B | Diff | CI95 | P(<=0) | V | Q |
+|---|---|---:|---:|---:|---|---:|---:|---:|
+| hybrid_mem_delta_t64 | rect_dense_t4 | 0.434 | 0.427 | +0.007 | [-0.051, +0.059] | 0.416 | 253 | 279 |
+| hybrid_mem_delta_t64 | rect_dense_t16_lo | 0.434 | 0.455 | -0.022 | [-0.072, +0.029] | 0.818 | 253 | 279 |
+| hybrid_mem_delta_t64 | sparse_sobel_b_t64 | 0.434 | 0.473 | -0.039 | [-0.083, +0.004] | 0.970 | 253 | 279 |
+| hybrid_mem_delta_t64 | dense_t16 | 0.434 | 0.487 | -0.054 | [-0.105, -0.004] | 0.983 | 253 | 279 |
+| scout_zoom_bu50_t64 | rect_dense_t4 | 0.491 | 0.427 | +0.065 | [+0.000, +0.128] | 0.030 | 253 | 279 |
+| scout_zoom_bu50_t64 | sparse_sobel_b_t64 | 0.491 | 0.473 | +0.018 | [-0.032, +0.067] | 0.267 | 253 | 279 |
+| scout_zoom_bu50_t64 | coarse_scout_t64 | 0.491 | 0.323 | +0.168 | [+0.103, +0.236] | 0.000 | 253 | 279 |
+| scout_zoom_bu50_t64 | hybrid_mem_delta_t64 | 0.491 | 0.434 | +0.057 | [+0.011, +0.101] | 0.009 | 253 | 279 |
+| scout_zoom_bu50_t64 | dense_t16 | 0.491 | 0.487 | +0.004 | [-0.046, +0.058] | 0.471 | 253 | 279 |
+| scout_zoom_td100_t64 | rect_dense_t4 | 0.462 | 0.427 | +0.036 | [-0.026, +0.098] | 0.137 | 253 | 279 |
+| scout_zoom_td100_t64 | sparse_sobel_b_t64 | 0.462 | 0.473 | -0.011 | [-0.058, +0.042] | 0.692 | 253 | 279 |
+| scout_zoom_td100_t64 | coarse_scout_t64 | 0.462 | 0.323 | +0.140 | [+0.080, +0.205] | 0.000 | 253 | 279 |
+| scout_zoom_td100_t64 | scout_kf_t64 | 0.462 | 0.462 | +0.000 | [-0.047, +0.049] | 0.521 | 253 | 279 |
+| scout_zoom_td100_t64 | dense_t16 | 0.462 | 0.487 | -0.025 | [-0.078, +0.028] | 0.826 | 253 | 279 |
+| scout_kf_t64 | rect_dense_t4 | 0.462 | 0.427 | +0.036 | [-0.022, +0.093] | 0.122 | 253 | 279 |
+| scout_kf_t64 | sparse_sobel_b_t64 | 0.462 | 0.473 | -0.011 | [-0.061, +0.039] | 0.691 | 253 | 279 |
+| scout_kf_t64 | dense_t16 | 0.462 | 0.487 | -0.025 | [-0.074, +0.022] | 0.847 | 253 | 279 |
+| coarse_scout_t64 | rect_dense_t4 | 0.323 | 0.427 | -0.104 | [-0.175, -0.036] | 0.999 | 253 | 279 |
+| coarse_scout_t64 | dense_t16 | 0.323 | 0.487 | -0.165 | [-0.230, -0.097] | 1.000 | 253 | 279 |
+| dense_t16 | rect_dense_t4 | 0.487 | 0.427 | +0.061 | [+0.007, +0.111] | 0.014 | 253 | 279 |
+
+## Per-task (correct)
+
+| Task | N | rect_dense_t4 | rect_dense_t16_lo | dense_t16 | sparse_sobel_b_t64 | coarse_scout_t64 | hybrid_mem_delta_t64 | scout_zoom_bu50_t64 | scout_zoom_td100_t64 | scout_kf_t64 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| multi_hop_needle_in_a_haystack | 100 | 0.260 | 0.210 | 0.180 | 0.220 | 0.220 | 0.130 | 0.220 | 0.230 | 0.170 |
+| scrolling_text_comprehension | 50 | 0.580 | 0.560 | 0.600 | 0.540 | 0.360 | 0.580 | 0.620 | 0.620 | 0.660 |
+| subtitle_based_video_understanding | 79 | 0.582 | 0.785 | 0.810 | 0.797 | 0.519 | 0.747 | 0.797 | 0.747 | 0.759 |
+| table_parsing | 50 | 0.360 | 0.320 | 0.480 | 0.400 | 0.180 | 0.400 | 0.420 | 0.320 | 0.380 |
+
+Loading weights:   0%|          | 0/713 [00:00<?, ?it/s]Loading weights:  78%|███████▊  | 558/713 [00:00<00:00, 5570.51it/s]Loading weights: 100%|██████████| 713/713 [00:00<00:00, 5674.37it/s]
+Loading weights:   0%|          | 0/223 [00:00<?, ?it/s]Loading weights: 100%|██████████| 223/223 [00:00<00:00, 7736.20it/s]
+[10/253 videos] records=2535 (+24 new) elapsed=25.0s
+[20/253 videos] records=2557 (+46 new) elapsed=39.6s
+[30/253 videos] records=2581 (+70 new) elapsed=49.8s
+[40/253 videos] records=2601 (+90 new) elapsed=74.2s
+[50/253 videos] records=2625 (+114 new) elapsed=86.0s
+[60/253 videos] records=2647 (+136 new) elapsed=97.0s
+[70/253 videos] records=2671 (+160 new) elapsed=108.9s
+[80/253 videos] records=2693 (+182 new) elapsed=119.5s
+[90/253 videos] records=2717 (+206 new) elapsed=132.3s
+[100/253 videos] records=2739 (+228 new) elapsed=143.1s
+[110/253 videos] records=2763 (+252 new) elapsed=154.7s
+[120/253 videos] records=2787 (+276 new) elapsed=165.7s
+[130/253 videos] records=2809 (+298 new) elapsed=175.9s
+[140/253 videos] records=2833 (+322 new) elapsed=187.8s
+[150/253 videos] records=2857 (+346 new) elapsed=199.3s
+[160/253 videos] records=2881 (+370 new) elapsed=219.2s
+[170/253 videos] records=2903 (+392 new) elapsed=244.5s
+[180/253 videos] records=2923 (+412 new) elapsed=278.8s
+[190/253 videos] records=2943 (+432 new) elapsed=318.6s
+[200/253 videos] records=2963 (+452 new) elapsed=330.9s
+[210/253 videos] records=2983 (+472 new) elapsed=357.8s
+[220/253 videos] records=3003 (+492 new) elapsed=398.5s
+[230/253 videos] records=3023 (+512 new) elapsed=427.7s
+[240/253 videos] records=3043 (+532 new) elapsed=440.1s
+[250/253 videos] records=3063 (+552 new) elapsed=446.4s
+[253/253 videos] records=3069 (+558 new) elapsed=448.2s
+# Phase 3 Long-Video Foveation Evaluation (qwen3vl, T=64, K=256)
+
+- items: 279 / videos: 253; direct=False; wall_s=448.2
+
+## Arms
+
+| Arm | N | Tokens | correct | frontend ms | llm ms | wall ms | attn ent | attn peak | uniq frames |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| rect_dense_t4 | 279 | 1013 | 0.427 | 27.2 | 57.4 | 84.6 | - | - | - |
+| rect_dense_t16_lo | 279 | 982 | 0.455 | 31.3 | 55.8 | 87.0 | - | - | - |
+| dense_t16 | 279 | 4096 | 0.487 | 94.1 | 173.3 | 267.5 | - | - | - |
+| sparse_sobel_b_t64 | 279 | 1024 | 0.473 | 81.0 | 56.6 | 138.1 | - | - | 32.0 |
+| coarse_scout_t64 | 279 | 486 | 0.323 | 34.0 | 49.9 | 84.3 | 0.904 | 31.69 | - |
+| hybrid_mem_delta_t64 | 279 | 1024 | 0.434 | 170.3 | 56.7 | 227.4 | - | - | 30.1 |
+| scout_zoom_bu50_t64 | 279 | 1024 | 0.491 | 256.0 | 55.7 | 312.2 | 0.904 | 31.69 | 37.8 |
+| scout_zoom_sobel_bu50_t64 | 279 | 1024 | 0.444 | 176.7 | 59.3 | 235.6 | 0.904 | 31.69 | 38.8 |
+| scout_zoom_td100_t64 | 279 | 1024 | 0.462 | 167.4 | 55.5 | 222.7 | 0.904 | 31.69 | 38.3 |
+| scout_kf_t64 | 279 | 1024 | 0.462 | 145.0 | 54.7 | 199.8 | 0.904 | 31.69 | 6.9 |
+| scout_kf_bu50_t64 | 279 | 1024 | 0.480 | 173.0 | 58.5 | 231.0 | 0.904 | 31.69 | 27.3 |
+
+## Paired video-clustered bootstrap (correct, A - B)
+
+| A | B | Mean A | Mean B | Diff | CI95 | P(<=0) | V | Q |
+|---|---|---:|---:|---:|---|---:|---:|---:|
+| hybrid_mem_delta_t64 | rect_dense_t4 | 0.434 | 0.427 | +0.007 | [-0.051, +0.059] | 0.416 | 253 | 279 |
+| hybrid_mem_delta_t64 | rect_dense_t16_lo | 0.434 | 0.455 | -0.022 | [-0.072, +0.029] | 0.818 | 253 | 279 |
+| hybrid_mem_delta_t64 | sparse_sobel_b_t64 | 0.434 | 0.473 | -0.039 | [-0.083, +0.004] | 0.970 | 253 | 279 |
+| hybrid_mem_delta_t64 | dense_t16 | 0.434 | 0.487 | -0.054 | [-0.105, -0.004] | 0.983 | 253 | 279 |
+| scout_zoom_bu50_t64 | rect_dense_t4 | 0.491 | 0.427 | +0.065 | [+0.000, +0.128] | 0.030 | 253 | 279 |
+| scout_zoom_bu50_t64 | sparse_sobel_b_t64 | 0.491 | 0.473 | +0.018 | [-0.032, +0.067] | 0.267 | 253 | 279 |
+| scout_zoom_bu50_t64 | coarse_scout_t64 | 0.491 | 0.323 | +0.168 | [+0.103, +0.236] | 0.000 | 253 | 279 |
+| scout_zoom_bu50_t64 | hybrid_mem_delta_t64 | 0.491 | 0.434 | +0.057 | [+0.011, +0.101] | 0.009 | 253 | 279 |
+| scout_zoom_bu50_t64 | dense_t16 | 0.491 | 0.487 | +0.004 | [-0.046, +0.058] | 0.471 | 253 | 279 |
+| scout_zoom_sobel_bu50_t64 | rect_dense_t4 | 0.444 | 0.427 | +0.018 | [-0.042, +0.075] | 0.285 | 253 | 279 |
+| scout_zoom_sobel_bu50_t64 | rect_dense_t16_lo | 0.444 | 0.455 | -0.011 | [-0.062, +0.042] | 0.667 | 253 | 279 |
+| scout_zoom_sobel_bu50_t64 | sparse_sobel_b_t64 | 0.444 | 0.473 | -0.029 | [-0.072, +0.014] | 0.914 | 253 | 279 |
+| scout_zoom_sobel_bu50_t64 | coarse_scout_t64 | 0.444 | 0.323 | +0.122 | [+0.059, +0.186] | 0.000 | 253 | 279 |
+| scout_zoom_sobel_bu50_t64 | scout_zoom_bu50_t64 | 0.444 | 0.491 | -0.047 | [-0.086, -0.007] | 0.992 | 253 | 279 |
+| scout_zoom_sobel_bu50_t64 | scout_zoom_td100_t64 | 0.444 | 0.462 | -0.018 | [-0.061, +0.025] | 0.823 | 253 | 279 |
+| scout_zoom_sobel_bu50_t64 | dense_t16 | 0.444 | 0.487 | -0.043 | [-0.096, +0.011] | 0.956 | 253 | 279 |
+| scout_zoom_td100_t64 | rect_dense_t4 | 0.462 | 0.427 | +0.036 | [-0.026, +0.098] | 0.137 | 253 | 279 |
+| scout_zoom_td100_t64 | sparse_sobel_b_t64 | 0.462 | 0.473 | -0.011 | [-0.058, +0.042] | 0.692 | 253 | 279 |
+| scout_zoom_td100_t64 | coarse_scout_t64 | 0.462 | 0.323 | +0.140 | [+0.080, +0.205] | 0.000 | 253 | 279 |
+| scout_zoom_td100_t64 | scout_kf_t64 | 0.462 | 0.462 | +0.000 | [-0.047, +0.049] | 0.521 | 253 | 279 |
+| scout_zoom_td100_t64 | dense_t16 | 0.462 | 0.487 | -0.025 | [-0.078, +0.028] | 0.826 | 253 | 279 |
+| scout_kf_t64 | rect_dense_t4 | 0.462 | 0.427 | +0.036 | [-0.022, +0.093] | 0.122 | 253 | 279 |
+| scout_kf_t64 | sparse_sobel_b_t64 | 0.462 | 0.473 | -0.011 | [-0.061, +0.039] | 0.691 | 253 | 279 |
+| scout_kf_t64 | dense_t16 | 0.462 | 0.487 | -0.025 | [-0.074, +0.022] | 0.847 | 253 | 279 |
+| scout_kf_bu50_t64 | rect_dense_t4 | 0.480 | 0.427 | +0.054 | [-0.007, +0.112] | 0.043 | 253 | 279 |
+| scout_kf_bu50_t64 | rect_dense_t16_lo | 0.480 | 0.455 | +0.025 | [-0.022, +0.073] | 0.169 | 253 | 279 |
+| scout_kf_bu50_t64 | sparse_sobel_b_t64 | 0.480 | 0.473 | +0.007 | [-0.040, +0.057] | 0.421 | 253 | 279 |
+| scout_kf_bu50_t64 | coarse_scout_t64 | 0.480 | 0.323 | +0.158 | [+0.092, +0.223] | 0.000 | 253 | 279 |
+| scout_kf_bu50_t64 | scout_kf_t64 | 0.480 | 0.462 | +0.018 | [-0.025, +0.060] | 0.231 | 253 | 279 |
+| scout_kf_bu50_t64 | scout_zoom_bu50_t64 | 0.480 | 0.491 | -0.011 | [-0.058, +0.035] | 0.692 | 253 | 279 |
+| scout_kf_bu50_t64 | scout_zoom_sobel_bu50_t64 | 0.480 | 0.444 | +0.036 | [-0.011, +0.082] | 0.081 | 253 | 279 |
+| scout_kf_bu50_t64 | dense_t16 | 0.480 | 0.487 | -0.007 | [-0.052, +0.037] | 0.643 | 253 | 279 |
+| coarse_scout_t64 | rect_dense_t4 | 0.323 | 0.427 | -0.104 | [-0.175, -0.036] | 0.999 | 253 | 279 |
+| coarse_scout_t64 | dense_t16 | 0.323 | 0.487 | -0.165 | [-0.230, -0.097] | 1.000 | 253 | 279 |
+| dense_t16 | rect_dense_t4 | 0.487 | 0.427 | +0.061 | [+0.007, +0.111] | 0.014 | 253 | 279 |
+
+## Per-task (correct)
+
+| Task | N | rect_dense_t4 | rect_dense_t16_lo | dense_t16 | sparse_sobel_b_t64 | coarse_scout_t64 | hybrid_mem_delta_t64 | scout_zoom_bu50_t64 | scout_zoom_sobel_bu50_t64 | scout_zoom_td100_t64 | scout_kf_t64 | scout_kf_bu50_t64 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| multi_hop_needle_in_a_haystack | 100 | 0.260 | 0.210 | 0.180 | 0.220 | 0.220 | 0.130 | 0.220 | 0.140 | 0.230 | 0.170 | 0.200 |
+| scrolling_text_comprehension | 50 | 0.580 | 0.560 | 0.600 | 0.540 | 0.360 | 0.580 | 0.620 | 0.620 | 0.620 | 0.660 | 0.640 |
+| subtitle_based_video_understanding | 79 | 0.582 | 0.785 | 0.810 | 0.797 | 0.519 | 0.747 | 0.797 | 0.785 | 0.747 | 0.759 | 0.797 |
+| table_parsing | 50 | 0.360 | 0.320 | 0.480 | 0.400 | 0.180 | 0.400 | 0.420 | 0.340 | 0.320 | 0.380 | 0.380 |
+

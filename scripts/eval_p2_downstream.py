@@ -427,8 +427,9 @@ class StubFeatureBackend:
         del coords, tpr, fixed_grid_thw
         return {"logprobs": self.llm.score(item.question, item.choices, streams), "scoring_protocol": SCORING_PROTOCOL}
 
-    def generate(self, item: EvalItem, streams: Tensor, coords: Tensor, tpr: int, max_new_tokens: int) -> dict[str, Any]:
-        del coords, tpr
+    def generate(self, item: EvalItem, streams: Tensor, coords: Tensor, tpr: int, max_new_tokens: int,
+                 fixed_grid_thw: tuple[int, int, int] | None = None) -> dict[str, Any]:
+        del coords, tpr, fixed_grid_thw
         text = self.llm.generate(item.question, streams)
         n = len(text.split())
         return {"text": text, "num_generated_tokens": n, "hit_max_tokens": n >= max_new_tokens}
@@ -501,10 +502,12 @@ class QwenFeatureBackend:  # pragma: no cover - needs HF weights + a GPU
         logits = out.pop("logits")
         return {"logprobs": [float(v) for v in logits], **{k: v for k, v in out.items() if k != "logits"}}
 
-    def generate(self, item: EvalItem, streams: Tensor, coords: Tensor, tpr: int, max_new_tokens: int) -> dict[str, Any]:
+    def generate(self, item: EvalItem, streams: Tensor, coords: Tensor, tpr: int, max_new_tokens: int,
+                 fixed_grid_thw: tuple[int, int, int] | None = None) -> dict[str, Any]:
         tok, ds = self._flat(streams)
         ex = SimpleNamespace(question=item.question)
-        return self.b.generate_text_detailed(ex, tok, coords.to(self.device), ds, tpr, max_new_tokens)
+        return self.b.generate_text_detailed(ex, tok, coords.to(self.device), ds, tpr, max_new_tokens,
+                                             fixed_grid_thw=fixed_grid_thw)
 
 
 def build_backend(args: argparse.Namespace, device: torch.device) -> Any:
@@ -727,9 +730,12 @@ def build_video_arms(items: Sequence[EvalItem], arms: Sequence[str], ckpts: dict
                     dg = gather_grid_to_sparse(dense, mask.to(dense.device), g, g).permute(1, 0, 2, 3)
                     feat["feat_cos_1a"] = [_cos(rep[s], dg[s]) for s in range(rep.shape[0])]
                     feat["feat_cos_raw"] = [_cos(raw_streams[s], dg[s]) for s in range(rep.shape[0])]
-                    unobs = ~obs_g
-                    feat["feat_cos_1b"] = [_cos(rec[:, s], dense[:, s]) for s in range(rec.shape[1])]
-                    feat["feat_cos_1b_unobs"] = [_cos(rec[:, s][unobs], dense[:, s][unobs]) for s in range(rec.shape[1])]
+                    valid_g = region_mask_to_token_grid(valid.to(device), g, g)[None].expand_as(obs_g)
+                    unobs_valid = (~obs_g) & valid_g
+                    unobs_all = ~obs_g
+                    feat["feat_cos_1b"] = [_cos(rec[:, s][valid_g], dense[:, s][valid_g]) for s in range(rec.shape[1])]
+                    feat["feat_cos_1b_unobs"] = [_cos(rec[:, s][unobs_valid], dense[:, s][unobs_valid]) for s in range(rec.shape[1])]
+                    feat["feat_cos_1b_unobs_incl_pad"] = [_cos(rec[:, s][unobs_all], dense[:, s][unobs_all]) for s in range(rec.shape[1])]
                 if arm_1a(name) in want:
                     out[arm_1a(name)] = ArmInput("1A", rep, coords_obs, 4, st, name, fixed, dict(feat))
                 if arm_1b(name) in want:
@@ -762,7 +768,8 @@ def score_arm(item: EvalItem, arm: str, a: ArmInput, backend: Any, args: argpars
         rec["mask_hex"] = vinfo.get("mask_hex")
         rec["k_regions"] = vinfo.get("k_regions")
     if item.direct:
-        g, ms = timed(device, lambda: backend.generate(item, a.streams, a.coords, tpr, args.max_new_tokens))
+        g, ms = timed(device, lambda: backend.generate(item, a.streams, a.coords, tpr, args.max_new_tokens,
+                                                       a.fixed_grid_thw))
         text = str(g.get("text", ""))
         dm = p15.direct_metrics(item.answers, text)
         rec.update({"eval_method": "containment_match", "pred_text": text, "answer_text": item.answer_text,
@@ -771,6 +778,8 @@ def score_arm(item: EvalItem, arm: str, a: ArmInput, backend: Any, args: argpars
                     "is_empty_pred": bool(dm["is_empty_pred"]),
                     "num_generated_tokens": int(g.get("num_generated_tokens", 0)),
                     "hit_max_tokens": bool(g.get("hit_max_tokens", False))})
+        if a.fixed_grid_thw is not None:
+            rec["fixed_grid_thw"] = list(a.fixed_grid_thw)
     else:
         sc, ms = timed(device, lambda: backend.score(item, a.streams, a.coords, tpr, a.fixed_grid_thw))
         m = oracle_mod.mcq_metrics(sc["logprobs"], item.answer_idx)

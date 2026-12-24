@@ -1,0 +1,157 @@
+Loading weights:   0%|          | 0/713 [00:00<?, ?it/s]Loading weights:  91%|█████████ | 647/713 [00:00<00:00, 6453.40it/s]Loading weights: 100%|██████████| 713/713 [00:00<00:00, 6554.42it/s]
+Loading weights:   0%|          | 0/223 [00:00<?, ?it/s]Loading weights: 100%|██████████| 223/223 [00:00<00:00, 9473.61it/s]
+[10/163 videos] records=108 (+108 new) elapsed=65.4s
+[20/163 videos] records=225 (+225 new) elapsed=124.2s
+[30/163 videos] records=342 (+342 new) elapsed=174.1s
+[40/163 videos] records=477 (+477 new) elapsed=242.6s
+[50/163 videos] records=594 (+594 new) elapsed=302.5s
+[60/163 videos] records=711 (+711 new) elapsed=356.5s
+[70/163 videos] records=819 (+819 new) elapsed=402.6s
+[80/163 videos] records=936 (+936 new) elapsed=471.8s
+[90/163 videos] records=1053 (+1053 new) elapsed=538.0s
+[100/163 videos] records=1179 (+1179 new) elapsed=596.2s
+[110/163 videos] records=1305 (+1305 new) elapsed=655.0s
+[120/163 videos] records=1431 (+1431 new) elapsed=721.6s
+[130/163 videos] records=1593 (+1593 new) elapsed=816.1s
+[140/163 videos] records=1746 (+1746 new) elapsed=916.0s
+[150/163 videos] records=1899 (+1899 new) elapsed=1016.9s
+[160/163 videos] records=2025 (+2025 new) elapsed=1094.7s
+[163/163 videos] records=2070 (+2070 new) elapsed=1112.2s
+# Phase 3 Long-Video Foveation Evaluation (qwen3vl, T=64, K=256)
+
+- items: 230 / videos: 163; direct=True; wall_s=1112.2
+
+## Arms
+
+| Arm | N | Tokens | boundary_correct | frontend ms | llm ms | wall ms | attn ent | attn peak | uniq frames |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| rect_dense_t4 | 230 | 1008 | 0.557 | 27.3 | 186.7 | 214.3 | - | - | - |
+| rect_dense_t16_lo | 230 | 959 | 0.400 | 30.9 | 174.0 | 205.3 | - | - | - |
+| dense_t16 | 230 | 4096 | 0.596 | 93.8 | 574.1 | 667.7 | - | - | - |
+| sparse_sobel_b_t64 | 230 | 1024 | 0.370 | 88.2 | 190.0 | 279.7 | - | - | 46.9 |
+| coarse_scout_t64 | 230 | 480 | 0.143 | 34.7 | 156.6 | 191.2 | 0.873 | 22.66 | - |
+| hybrid_mem_delta_t64 | 230 | 1024 | 0.530 | 186.6 | 189.9 | 376.3 | - | - | 41.4 |
+| scout_zoom_bu50_t64 | 230 | 1024 | 0.539 | 384.0 | 189.9 | 607.0 | 0.873 | 22.66 | 45.3 |
+| scout_zoom_td100_t64 | 230 | 1024 | 0.509 | 277.8 | 189.5 | 495.0 | 0.873 | 22.66 | 44.1 |
+| scout_kf_t64 | 230 | 1024 | 0.604 | 254.3 | 189.8 | 473.2 | 0.873 | 22.66 | 8.0 |
+
+## Paired video-clustered bootstrap (boundary_correct, A - B)
+
+| A | B | Mean A | Mean B | Diff | CI95 | P(<=0) | V | Q |
+|---|---|---:|---:|---:|---|---:|---:|---:|
+| hybrid_mem_delta_t64 | rect_dense_t4 | 0.530 | 0.557 | -0.026 | [-0.093, +0.043] | 0.782 | 163 | 230 |
+| hybrid_mem_delta_t64 | rect_dense_t16_lo | 0.530 | 0.400 | +0.130 | [+0.060, +0.202] | 0.001 | 163 | 230 |
+| hybrid_mem_delta_t64 | sparse_sobel_b_t64 | 0.530 | 0.370 | +0.161 | [+0.087, +0.229] | 0.000 | 163 | 230 |
+| hybrid_mem_delta_t64 | dense_t16 | 0.530 | 0.596 | -0.065 | [-0.122, -0.009] | 0.991 | 163 | 230 |
+| scout_zoom_bu50_t64 | rect_dense_t4 | 0.539 | 0.557 | -0.017 | [-0.088, +0.058] | 0.684 | 163 | 230 |
+| scout_zoom_bu50_t64 | sparse_sobel_b_t64 | 0.539 | 0.370 | +0.170 | [+0.103, +0.235] | 0.000 | 163 | 230 |
+| scout_zoom_bu50_t64 | coarse_scout_t64 | 0.539 | 0.143 | +0.396 | [+0.326, +0.463] | 0.000 | 163 | 230 |
+| scout_zoom_bu50_t64 | hybrid_mem_delta_t64 | 0.539 | 0.530 | +0.009 | [-0.047, +0.066] | 0.409 | 163 | 230 |
+| scout_zoom_bu50_t64 | dense_t16 | 0.539 | 0.596 | -0.057 | [-0.106, -0.005] | 0.989 | 163 | 230 |
+| scout_zoom_td100_t64 | rect_dense_t4 | 0.509 | 0.557 | -0.048 | [-0.122, +0.026] | 0.888 | 163 | 230 |
+| scout_zoom_td100_t64 | sparse_sobel_b_t64 | 0.509 | 0.370 | +0.139 | [+0.078, +0.202] | 0.000 | 163 | 230 |
+| scout_zoom_td100_t64 | coarse_scout_t64 | 0.509 | 0.143 | +0.365 | [+0.296, +0.434] | 0.000 | 163 | 230 |
+| scout_zoom_td100_t64 | scout_kf_t64 | 0.509 | 0.604 | -0.096 | [-0.154, -0.038] | 1.000 | 163 | 230 |
+| scout_zoom_td100_t64 | dense_t16 | 0.509 | 0.596 | -0.087 | [-0.144, -0.030] | 1.000 | 163 | 230 |
+| scout_kf_t64 | rect_dense_t4 | 0.604 | 0.557 | +0.048 | [-0.017, +0.108] | 0.085 | 163 | 230 |
+| scout_kf_t64 | sparse_sobel_b_t64 | 0.604 | 0.370 | +0.235 | [+0.170, +0.297] | 0.000 | 163 | 230 |
+| scout_kf_t64 | dense_t16 | 0.604 | 0.596 | +0.009 | [-0.040, +0.056] | 0.394 | 163 | 230 |
+| coarse_scout_t64 | rect_dense_t4 | 0.143 | 0.557 | -0.413 | [-0.486, -0.333] | 1.000 | 163 | 230 |
+| coarse_scout_t64 | dense_t16 | 0.143 | 0.596 | -0.452 | [-0.521, -0.381] | 1.000 | 163 | 230 |
+| dense_t16 | rect_dense_t4 | 0.596 | 0.557 | +0.039 | [-0.025, +0.106] | 0.139 | 163 | 230 |
+
+## Per-task (boundary_correct)
+
+| Task | N | rect_dense_t4 | rect_dense_t16_lo | dense_t16 | sparse_sobel_b_t64 | coarse_scout_t64 | hybrid_mem_delta_t64 | scout_zoom_bu50_t64 | scout_zoom_td100_t64 | scout_kf_t64 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| handwriting_recognition | 50 | 0.560 | 0.440 | 0.580 | 0.380 | 0.160 | 0.500 | 0.380 | 0.380 | 0.580 |
+| text_recognition_at_specific_location | 113 | 0.566 | 0.345 | 0.602 | 0.319 | 0.124 | 0.549 | 0.575 | 0.540 | 0.602 |
+| text_recognition_of_specific_attribute | 67 | 0.537 | 0.463 | 0.597 | 0.448 | 0.164 | 0.522 | 0.597 | 0.552 | 0.627 |
+
+Loading weights:   0%|          | 0/713 [00:00<?, ?it/s]Loading weights:  85%|████████▍ | 604/713 [00:00<00:00, 5932.50it/s]Loading weights: 100%|██████████| 713/713 [00:00<00:00, 6064.77it/s]
+Loading weights:   0%|          | 0/223 [00:00<?, ?it/s]Loading weights: 100%|██████████| 223/223 [00:00<00:00, 5832.07it/s]
+[10/163 videos] records=2094 (+24 new) elapsed=36.5s
+[20/163 videos] records=2120 (+50 new) elapsed=62.0s
+[30/163 videos] records=2146 (+76 new) elapsed=86.0s
+[40/163 videos] records=2176 (+106 new) elapsed=112.9s
+[50/163 videos] records=2202 (+132 new) elapsed=139.2s
+[60/163 videos] records=2228 (+158 new) elapsed=164.5s
+[70/163 videos] records=2252 (+182 new) elapsed=184.0s
+[80/163 videos] records=2278 (+208 new) elapsed=226.3s
+[90/163 videos] records=2304 (+234 new) elapsed=261.6s
+[100/163 videos] records=2332 (+262 new) elapsed=284.5s
+[110/163 videos] records=2360 (+290 new) elapsed=309.3s
+[120/163 videos] records=2388 (+318 new) elapsed=337.2s
+[130/163 videos] records=2424 (+354 new) elapsed=380.5s
+[140/163 videos] records=2458 (+388 new) elapsed=438.7s
+[150/163 videos] records=2492 (+422 new) elapsed=498.0s
+[160/163 videos] records=2520 (+450 new) elapsed=539.2s
+[163/163 videos] records=2530 (+460 new) elapsed=547.6s
+# Phase 3 Long-Video Foveation Evaluation (qwen3vl, T=64, K=256)
+
+- items: 230 / videos: 163; direct=True; wall_s=547.6
+
+## Arms
+
+| Arm | N | Tokens | boundary_correct | frontend ms | llm ms | wall ms | attn ent | attn peak | uniq frames |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| rect_dense_t4 | 230 | 1008 | 0.557 | 27.3 | 186.7 | 214.3 | - | - | - |
+| rect_dense_t16_lo | 230 | 959 | 0.400 | 30.9 | 174.0 | 205.3 | - | - | - |
+| dense_t16 | 230 | 4096 | 0.596 | 93.8 | 574.1 | 667.7 | - | - | - |
+| sparse_sobel_b_t64 | 230 | 1024 | 0.370 | 88.2 | 190.0 | 279.7 | - | - | 46.9 |
+| coarse_scout_t64 | 230 | 480 | 0.143 | 34.7 | 156.6 | 191.2 | 0.873 | 22.66 | - |
+| hybrid_mem_delta_t64 | 230 | 1024 | 0.530 | 186.6 | 189.9 | 376.3 | - | - | 41.4 |
+| scout_zoom_bu50_t64 | 230 | 1024 | 0.539 | 384.0 | 189.9 | 607.0 | 0.873 | 22.66 | 45.3 |
+| scout_zoom_sobel_bu50_t64 | 230 | 1024 | 0.500 | 167.9 | 190.3 | 358.6 | 0.873 | 22.66 | 49.4 |
+| scout_zoom_td100_t64 | 230 | 1024 | 0.509 | 277.8 | 189.5 | 495.0 | 0.873 | 22.66 | 44.1 |
+| scout_kf_t64 | 230 | 1024 | 0.604 | 254.3 | 189.8 | 473.2 | 0.873 | 22.66 | 8.0 |
+| scout_kf_bu50_t64 | 230 | 1024 | 0.557 | 165.3 | 189.7 | 354.7 | 0.873 | 22.66 | 38.7 |
+
+## Paired video-clustered bootstrap (boundary_correct, A - B)
+
+| A | B | Mean A | Mean B | Diff | CI95 | P(<=0) | V | Q |
+|---|---|---:|---:|---:|---|---:|---:|---:|
+| hybrid_mem_delta_t64 | rect_dense_t4 | 0.530 | 0.557 | -0.026 | [-0.093, +0.043] | 0.782 | 163 | 230 |
+| hybrid_mem_delta_t64 | rect_dense_t16_lo | 0.530 | 0.400 | +0.130 | [+0.060, +0.202] | 0.001 | 163 | 230 |
+| hybrid_mem_delta_t64 | sparse_sobel_b_t64 | 0.530 | 0.370 | +0.161 | [+0.087, +0.229] | 0.000 | 163 | 230 |
+| hybrid_mem_delta_t64 | dense_t16 | 0.530 | 0.596 | -0.065 | [-0.122, -0.009] | 0.991 | 163 | 230 |
+| scout_zoom_bu50_t64 | rect_dense_t4 | 0.539 | 0.557 | -0.017 | [-0.088, +0.058] | 0.684 | 163 | 230 |
+| scout_zoom_bu50_t64 | sparse_sobel_b_t64 | 0.539 | 0.370 | +0.170 | [+0.103, +0.235] | 0.000 | 163 | 230 |
+| scout_zoom_bu50_t64 | coarse_scout_t64 | 0.539 | 0.143 | +0.396 | [+0.326, +0.463] | 0.000 | 163 | 230 |
+| scout_zoom_bu50_t64 | hybrid_mem_delta_t64 | 0.539 | 0.530 | +0.009 | [-0.047, +0.066] | 0.409 | 163 | 230 |
+| scout_zoom_bu50_t64 | dense_t16 | 0.539 | 0.596 | -0.057 | [-0.106, -0.005] | 0.989 | 163 | 230 |
+| scout_zoom_sobel_bu50_t64 | rect_dense_t4 | 0.500 | 0.557 | -0.057 | [-0.136, +0.026] | 0.917 | 163 | 230 |
+| scout_zoom_sobel_bu50_t64 | rect_dense_t16_lo | 0.500 | 0.400 | +0.100 | [+0.035, +0.165] | 0.002 | 163 | 230 |
+| scout_zoom_sobel_bu50_t64 | sparse_sobel_b_t64 | 0.500 | 0.370 | +0.130 | [+0.067, +0.197] | 0.000 | 163 | 230 |
+| scout_zoom_sobel_bu50_t64 | coarse_scout_t64 | 0.500 | 0.143 | +0.357 | [+0.291, +0.424] | 0.000 | 163 | 230 |
+| scout_zoom_sobel_bu50_t64 | scout_zoom_bu50_t64 | 0.500 | 0.539 | -0.039 | [-0.089, +0.013] | 0.953 | 163 | 230 |
+| scout_zoom_sobel_bu50_t64 | scout_zoom_td100_t64 | 0.500 | 0.509 | -0.009 | [-0.047, +0.031] | 0.701 | 163 | 230 |
+| scout_zoom_sobel_bu50_t64 | dense_t16 | 0.500 | 0.596 | -0.096 | [-0.154, -0.035] | 1.000 | 163 | 230 |
+| scout_zoom_td100_t64 | rect_dense_t4 | 0.509 | 0.557 | -0.048 | [-0.122, +0.026] | 0.888 | 163 | 230 |
+| scout_zoom_td100_t64 | sparse_sobel_b_t64 | 0.509 | 0.370 | +0.139 | [+0.078, +0.202] | 0.000 | 163 | 230 |
+| scout_zoom_td100_t64 | coarse_scout_t64 | 0.509 | 0.143 | +0.365 | [+0.296, +0.434] | 0.000 | 163 | 230 |
+| scout_zoom_td100_t64 | scout_kf_t64 | 0.509 | 0.604 | -0.096 | [-0.154, -0.038] | 1.000 | 163 | 230 |
+| scout_zoom_td100_t64 | dense_t16 | 0.509 | 0.596 | -0.087 | [-0.144, -0.030] | 1.000 | 163 | 230 |
+| scout_kf_t64 | rect_dense_t4 | 0.604 | 0.557 | +0.048 | [-0.017, +0.108] | 0.085 | 163 | 230 |
+| scout_kf_t64 | sparse_sobel_b_t64 | 0.604 | 0.370 | +0.235 | [+0.170, +0.297] | 0.000 | 163 | 230 |
+| scout_kf_t64 | dense_t16 | 0.604 | 0.596 | +0.009 | [-0.040, +0.056] | 0.394 | 163 | 230 |
+| scout_kf_bu50_t64 | rect_dense_t4 | 0.557 | 0.557 | +0.000 | [-0.067, +0.065] | 0.524 | 163 | 230 |
+| scout_kf_bu50_t64 | rect_dense_t16_lo | 0.557 | 0.400 | +0.157 | [+0.094, +0.215] | 0.000 | 163 | 230 |
+| scout_kf_bu50_t64 | sparse_sobel_b_t64 | 0.557 | 0.370 | +0.187 | [+0.124, +0.248] | 0.000 | 163 | 230 |
+| scout_kf_bu50_t64 | coarse_scout_t64 | 0.557 | 0.143 | +0.413 | [+0.342, +0.481] | 0.000 | 163 | 230 |
+| scout_kf_bu50_t64 | scout_kf_t64 | 0.557 | 0.604 | -0.048 | [-0.089, -0.008] | 0.991 | 163 | 230 |
+| scout_kf_bu50_t64 | scout_zoom_bu50_t64 | 0.557 | 0.539 | +0.017 | [-0.038, +0.071] | 0.284 | 163 | 230 |
+| scout_kf_bu50_t64 | scout_zoom_sobel_bu50_t64 | 0.557 | 0.500 | +0.057 | [-0.004, +0.115] | 0.040 | 163 | 230 |
+| scout_kf_bu50_t64 | dense_t16 | 0.557 | 0.596 | -0.039 | [-0.090, +0.013] | 0.938 | 163 | 230 |
+| coarse_scout_t64 | rect_dense_t4 | 0.143 | 0.557 | -0.413 | [-0.486, -0.333] | 1.000 | 163 | 230 |
+| coarse_scout_t64 | dense_t16 | 0.143 | 0.596 | -0.452 | [-0.521, -0.381] | 1.000 | 163 | 230 |
+| dense_t16 | rect_dense_t4 | 0.596 | 0.557 | +0.039 | [-0.025, +0.106] | 0.139 | 163 | 230 |
+
+## Per-task (boundary_correct)
+
+| Task | N | rect_dense_t4 | rect_dense_t16_lo | dense_t16 | sparse_sobel_b_t64 | coarse_scout_t64 | hybrid_mem_delta_t64 | scout_zoom_bu50_t64 | scout_zoom_sobel_bu50_t64 | scout_zoom_td100_t64 | scout_kf_t64 | scout_kf_bu50_t64 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| handwriting_recognition | 50 | 0.560 | 0.440 | 0.580 | 0.380 | 0.160 | 0.500 | 0.380 | 0.420 | 0.380 | 0.580 | 0.520 |
+| text_recognition_at_specific_location | 113 | 0.566 | 0.345 | 0.602 | 0.319 | 0.124 | 0.549 | 0.575 | 0.531 | 0.540 | 0.602 | 0.575 |
+| text_recognition_of_specific_attribute | 67 | 0.537 | 0.463 | 0.597 | 0.448 | 0.164 | 0.522 | 0.597 | 0.507 | 0.552 | 0.627 | 0.552 |
+
