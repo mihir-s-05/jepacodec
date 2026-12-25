@@ -24,6 +24,7 @@ valid cells strictly prioritised over padding.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from typing import Any
 
@@ -35,10 +36,12 @@ from jepacodec.routing.mask_policies import mask_sobel_b, robust_sobel_outlier
 
 __all__ = [
     "SceneMemorySignals",
+    "build_adaptive_strip_zoom_mask",
     "build_hybrid_mem_delta_mask",
     "build_retroactive_zoom_mask",
     "build_scout_keyframe_mask",
     "build_scout_kf_delta_mask",
+    "build_unified_scout_kf_mask",
     "extract_contrastive_visual_attention",
     "horizontal_neighbor_smooth",
     "select_novelty_keyframes",
@@ -615,14 +618,15 @@ def build_scout_keyframe_mask(
     k_total = int(k_total)
     dev = scout_region_scores.device
     valid = _normalize_valid_mask(valid_mask, T, R, dev)
-    v_per_frame = int(valid[0].sum().item())
+    valid_cpu = valid.detach().cpu()
+    sc_cpu = scout_region_scores.detach().cpu().float()
+    v_per_frame = int(valid_cpu[0].sum().item())
     n_kf = min(T, k_total // max(1, v_per_frame)) if v_per_frame > 0 else 0
 
     # Frame score = top-25% mean of valid cells in frame (focused on local evidence, not background avg).
-    sc = scout_region_scores.to(dev).float()
-    frame_scores = torch.empty(T, device=dev, dtype=torch.float32)
+    frame_scores = torch.empty(T, dtype=torch.float32)
     for t in range(T):
-        vals = sc[t][valid[t]]
+        vals = sc_cpu[t][valid_cpu[t]]
         k_top = max(1, vals.numel() // 4)
         frame_scores[t] = vals.topk(k_top).values.mean()
 
@@ -641,15 +645,19 @@ def build_scout_keyframe_mask(
             break
     chosen.sort()
 
-    mask = torch.zeros(T, R, dtype=torch.bool, device=dev)
+    mask_cpu = torch.zeros(T, R, dtype=torch.bool)
+    valid_counts = valid_cpu.sum(dim=1).tolist()
+    n_kf_regions = 0
     for t in chosen:
-        if int(mask.sum().item()) + int(valid[t].sum().item()) <= k_total:
-            mask[t] = valid[t]
-    rem = k_total - int(mask.sum().item())
+        if n_kf_regions + valid_counts[t] <= k_total:
+            mask_cpu[t] = valid_cpu[t]
+            n_kf_regions += valid_counts[t]
+    rem = k_total - n_kf_regions
     if rem > 0:
-        mask = mask | _select_exact_topk(sc, valid, mask, rem)
-    assert int(mask.sum().item()) == k_total
-    return mask, {"kf_frames": chosen, "n_kf_regions": int(mask.sum().item()) - rem, "unique_frames": int(mask.any(dim=1).sum().item())}
+        mask_cpu = mask_cpu | _select_exact_topk(sc_cpu, valid_cpu, mask_cpu, rem)
+    assert int(mask_cpu.sum().item()) == k_total
+    unique_frames = int(mask_cpu.any(dim=1).sum().item())
+    return mask_cpu.to(dev), {"kf_frames": chosen, "n_kf_regions": n_kf_regions, "unique_frames": unique_frames}
 
 
 @torch.no_grad()
@@ -707,6 +715,255 @@ def build_scout_kf_delta_mask(
         "n_kf_regions": n_kf_regions,
         "n_delta_regions": k_delta,
         "total_unique_frames": int(mask.any(dim=1).sum().item()),
+    }
+
+
+def _expand_coarse_scene_keys(coarse_scene_keys: Tensor, T: int, device: torch.device) -> Tensor:
+    """Expand ``[S, D]`` (``S <= T``) L2-normalized coarse scene descriptors cleanly to ``[T, D]``."""
+    if coarse_scene_keys.dim() != 2:
+        raise ValueError(f"coarse_scene_keys must be [S, D], got {tuple(coarse_scene_keys.shape)}")
+    S = int(coarse_scene_keys.shape[0])
+    if S <= 0 or S > T:
+        raise ValueError(f"coarse_scene_keys length S={S} must be in [1, T={T}]")
+    sk = F.normalize(coarse_scene_keys.to(device=device).float(), dim=-1, eps=1e-6)
+    if S < T:
+        stride = math.ceil(T / S)
+        sk = sk.repeat_interleave(stride, dim=0)[:T]
+    return sk
+
+
+@torch.no_grad()
+def build_unified_scout_kf_mask(
+    scout_region_scores: Tensor,
+    coarse_scene_keys: Tensor,
+    valid_mask: Tensor | None,
+    k_total: int,
+    *,
+    bu_kf_frac: float = 0.35,
+    grid_h: int = 8,
+    grid_w: int = 8,
+    min_frame_gap: int = 4,
+) -> tuple[Tensor, dict[str, Any]]:
+    """Zero-DINOv2 unified intact-keyframe routing combining Pass-1 global diversity and attention.
+
+    * Bottom-up (BU): picks ``n_bu_kf`` intact frames via :func:`select_novelty_keyframes` over
+      Pass-1's own ``coarse_scene_keys [S, D]`` (no DINOv2) for global scene coverage.
+    * Top-down (TD): picks the remaining ``n_td_kf`` intact frames ranked by Pass-1 attention
+      (top-25% valid cell mean per frame), enforcing ``min_frame_gap`` NMS against BOTH BU and
+      already-chosen TD frames (relaxing the gap if needed).
+    * Any remainder smaller than one full frame is filled with ``_select_exact_topk``.
+    """
+    T, R = scout_region_scores.shape
+    if R != grid_h * grid_w:
+        raise ValueError(f"R={R} != grid {grid_h}x{grid_w}")
+    k_total = int(k_total)
+    if not 1 <= k_total <= T * R:
+        raise ValueError(f"k_total must be in [1, {T * R}], got {k_total}")
+    dev = scout_region_scores.device
+    valid = _normalize_valid_mask(valid_mask, T, R, dev)
+    valid_cpu = valid.detach().cpu()
+    sc_cpu = scout_region_scores.detach().cpu().float()
+    scene_keys_T = _expand_coarse_scene_keys(coarse_scene_keys, T, dev)
+
+    v_per_frame = int(valid_cpu[0].sum().item())
+    n_total_kf = min(T, k_total // max(1, v_per_frame)) if v_per_frame > 0 else 0
+    if bu_kf_frac > 0 and n_total_kf >= 2:
+        n_bu_kf = min(n_total_kf, max(1, round(float(bu_kf_frac) * n_total_kf)))
+    else:
+        n_bu_kf = 0
+    n_td_kf = n_total_kf - n_bu_kf
+
+    bu_kfs = (
+        select_novelty_keyframes(
+            scene_keys_T,
+            None,
+            valid,
+            n_bu_kf,
+            min_frame_gap=max(int(min_frame_gap), T // (2 * max(1, n_bu_kf))),
+        )
+        if n_bu_kf > 0
+        else []
+    )
+
+    frame_scores = torch.empty(T, dtype=torch.float32)
+    for t in range(T):
+        vals = sc_cpu[t][valid_cpu[t]]
+        k_top = max(1, vals.numel() // 4)
+        frame_scores[t] = vals.topk(k_top).values.mean()
+    order = torch.argsort(frame_scores, descending=True, stable=True).tolist()
+
+    already = set(bu_kfs)
+    td_kfs: list[int] = []
+    if n_td_kf > 0:
+        gaps: list[int] = []
+        for g_val in (int(min_frame_gap), max(1, int(min_frame_gap) // 2), 1, 0):
+            if g_val not in gaps:
+                gaps.append(g_val)
+        for gap in gaps:
+            for t in order:
+                if len(td_kfs) >= n_td_kf:
+                    break
+                if t in already or t in td_kfs:
+                    continue
+                if all(abs(t - c) >= gap for c in bu_kfs) and all(abs(t - c) >= gap for c in td_kfs):
+                    td_kfs.append(t)
+            if len(td_kfs) >= n_td_kf:
+                break
+    td_kfs.sort()
+
+    kf_frames = sorted(bu_kfs + td_kfs)
+    mask_cpu = torch.zeros(T, R, dtype=torch.bool)
+    valid_counts = valid_cpu.sum(dim=1).tolist()
+    n_kf_regions = 0
+    for t in kf_frames:
+        if n_kf_regions + valid_counts[t] <= k_total:
+            mask_cpu[t] = valid_cpu[t]
+            n_kf_regions += valid_counts[t]
+    rem = k_total - n_kf_regions
+    if rem > 0:
+        mask_cpu = mask_cpu | _select_exact_topk(sc_cpu, valid_cpu, mask_cpu, rem)
+    assert int(mask_cpu.sum().item()) == k_total, f"expected {k_total}, got {int(mask_cpu.sum().item())}"
+    unique_frames = int(mask_cpu.any(dim=1).sum().item())
+    return mask_cpu.to(dev), {
+        "bu_kf_frames": bu_kfs,
+        "td_kf_frames": td_kfs,
+        "kf_frames": kf_frames,
+        "n_kf_regions": n_kf_regions,
+        "unique_frames": unique_frames,
+    }
+
+
+@torch.no_grad()
+def build_adaptive_strip_zoom_mask(
+    scout_region_scores: Tensor,
+    coarse_scene_keys: Tensor,
+    valid_mask: Tensor | None,
+    k_total: int,
+    *,
+    bu_kf_frac: float = 0.25,
+    strip_rows: int = 2,
+    grid_h: int = 8,
+    grid_w: int = 8,
+    min_frame_gap: int = 2,
+) -> tuple[Tensor, dict[str, Any]]:
+    """Zero-DINOv2 BU novelty keyframes + full-width contiguous horizontal strip zoom.
+
+    Reserves roughly ``bu_kf_frac * k_total`` regions for intact novelty keyframes from Pass-1's
+    own ``coarse_scene_keys`` and fills the remaining budget with non-overlapping full-width
+    contiguous horizontal bands (``strip_rows`` valid rows x all valid columns) scored by the
+    top-50% mean of ``scout_region_scores``, with temporal NMS between strips overlapping the
+    same vertical band. Any leftover smaller than a full strip is filled with ``_select_exact_topk``.
+    """
+    T, R = scout_region_scores.shape
+    if R != grid_h * grid_w:
+        raise ValueError(f"R={R} != grid {grid_h}x{grid_w}")
+    k_total = int(k_total)
+    if not 1 <= k_total <= T * R:
+        raise ValueError(f"k_total must be in [1, {T * R}], got {k_total}")
+    sr = int(strip_rows)
+    if not 1 <= sr <= grid_h:
+        raise ValueError(f"strip_rows must be in [1, {grid_h}], got {sr}")
+    dev = scout_region_scores.device
+    valid = _normalize_valid_mask(valid_mask, T, R, dev)
+    scene_keys_T = _expand_coarse_scene_keys(coarse_scene_keys, T, dev)
+
+    valid_cpu = valid.detach().cpu()
+    v_per_frame = int(valid_cpu[0].sum().item())
+    k_bu_target = round(float(bu_kf_frac) * k_total)
+    n_bu_kf = min(T, k_bu_target // max(1, v_per_frame)) if bu_kf_frac > 0 and v_per_frame > 0 else 0
+    if bu_kf_frac > 0 and n_bu_kf == 0 and k_total >= 2 * v_per_frame > 0:
+        n_bu_kf = 1
+
+    bu_kfs = (
+        select_novelty_keyframes(
+            scene_keys_T,
+            None,
+            valid,
+            n_bu_kf,
+            min_frame_gap=max(int(min_frame_gap), T // (2 * max(1, n_bu_kf))),
+        )
+        if n_bu_kf > 0
+        else []
+    )
+    bu_set = set(bu_kfs)
+
+    sc_cpu = scout_region_scores.detach().cpu().float()
+    sc_2d_cpu = sc_cpu.view(T, grid_h, grid_w)
+    valid_2d_cpu = valid_cpu.view(T, grid_h, grid_w)
+    mask_cpu = torch.zeros(T, R, dtype=torch.bool)
+    valid_counts = valid_cpu.sum(dim=1).tolist()
+    n_filled = 0
+    for t in bu_kfs:
+        if n_filled + valid_counts[t] <= k_total:
+            mask_cpu[t] = valid_cpu[t]
+            n_filled += valid_counts[t]
+
+    mask_2d_cpu = mask_cpu.view(T, grid_h, grid_w)
+    rem = k_total - n_filled
+
+    # Score every valid full-width contiguous horizontal strip (t, r_start) on non-BU frames (on CPU, zero CUDA syncs).
+    cands: list[tuple[float, int, int, int]] = []
+    for t in range(T):
+        if t in bu_set:
+            continue
+        for r_start in range(grid_h - sr + 1):
+            band_valid = valid_2d_cpu[t, r_start : r_start + sr]
+            if not bool(band_valid.any(dim=1).all()):
+                continue
+            col_mask = band_valid.all(dim=0)
+            n_cols = int(col_mask.sum().item())
+            if n_cols == 0 or not bool((band_valid == col_mask.unsqueeze(0)).all()):
+                continue
+            if bool(mask_2d_cpu[t, r_start : r_start + sr].any()):
+                continue
+            vals = sc_2d_cpu[t, r_start : r_start + sr][band_valid]
+            k_top = max(1, (vals.numel() + 1) // 2)
+            score = float(vals.topk(k_top).values.mean().item())
+            cands.append((score, t, r_start, int(vals.numel())))
+
+    cands.sort(key=lambda x: (-x[0], x[1], x[2]))
+    picked_strips: list[tuple[int, int]] = []
+    strip_frames: list[int] = []
+    min_strip_size = min((c[3] for c in cands), default=0)
+    if min_strip_size > 0 and rem >= min_strip_size:
+        gaps: list[int] = []
+        for g_val in (int(min_frame_gap), max(1, int(min_frame_gap) // 2), 1, 0):
+            if g_val not in gaps:
+                gaps.append(g_val)
+        for gap in gaps:
+            for _score, t, r_start, s_size in cands:
+                if rem < min_strip_size:
+                    break
+                if s_size > rem:
+                    continue
+                if bool(mask_2d_cpu[t, r_start : r_start + sr].any()):
+                    continue
+                if gap > 0 and any(
+                    abs(t - ct) < gap and max(r_start, cr) < min(r_start + sr, cr + sr)
+                    for ct, cr in picked_strips
+                ):
+                    continue
+                mask_2d_cpu[t, r_start : r_start + sr] = valid_2d_cpu[t, r_start : r_start + sr]
+                picked_strips.append((t, r_start))
+                strip_frames.append(t)
+                rem -= s_size
+            if rem < min_strip_size:
+                break
+
+    mask = mask_cpu.to(dev)
+    if rem > 0:
+        sc = scout_region_scores.to(dev).float()
+        mask = mask | _select_exact_topk(sc, valid, mask, rem)
+        unique_frames = int(mask.any(dim=1).sum().item())
+        assert int(mask.sum().item()) == k_total, f"expected {k_total}, got {int(mask.sum().item())}"
+    else:
+        unique_frames = int(mask_cpu.any(dim=1).sum().item())
+        assert int(mask_cpu.sum().item()) == k_total, f"expected {k_total}, got {int(mask_cpu.sum().item())}"
+    return mask, {
+        "bu_kf_frames": bu_kfs,
+        "n_strips": len(picked_strips),
+        "strip_frames": sorted(set(strip_frames)),
+        "unique_frames": unique_frames,
     }
 
 

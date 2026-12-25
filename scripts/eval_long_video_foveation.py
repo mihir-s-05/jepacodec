@@ -7,6 +7,7 @@ reconstruction completely.
 
 Arms (default ``T = 64``, ``K = 256`` regions = 1,024 genuine high-res Qwen3-VL tokens):
 
+* ``text_only``             text-only baseline (0 visual tokens, verifies real visual lift)
 * ``rect_dense_t4``         4 uniform intact rectangular frames (~1,008 tok, strong E2 baseline)
 * ``rect_dense_t16_lo``     16 uniform lower-res rectangular frames (~1,024 tok, 64 tok/frame)
 * ``dense_t16``             16 uniform full 512px frames (4,096 tok, 4x LLM budget ceiling ref)
@@ -21,6 +22,17 @@ Arms (default ``T = 64``, ``K = 256`` regions = 1,024 genuine high-res Qwen3-VL 
 * ``scout_zoom_td100_t64``      Arm 2 ablation: 100% Pass-1 attention retroactive ``zoom(t, r)`` (1,024 tok)
 * ``scout_kf_t64``          Arm 2 ablation: whole-frame zoom ``zoom(t)`` ranked by Pass-1 attention (1,024 tok)
 * ``scout_kf_bu50_t64``     Arm 2 (DINOv2-free unified): 50% intact Pass-1 scout keyframes + 50% ``mask_sobel_b`` foveal deltas (1,024 tok)
+* ``coarse_bu_kf``          Phase 4 ablation (DINOv2-free, sensor-free, Pass-1 LLM-free): 100% Pass-1 coarse ViT novelty keyframes (1,024 tok)
+* ``scout_unified_kf``      Phase 4 (DINOv2-free, sensor-free): Pass-1 coarse scene novelty keyframes +
+                            Pass-1 contrastive attention keyframes with joint NMS (1,024 tok)
+* ``scout_strip_zoom``      Phase 4 (DINOv2-free, sensor-free): Pass-1 coarse scene novelty keyframes +
+                            full-width contiguous horizontal strip zoom (1,024 tok)
+* ``dafs_raw_attn_kf``      Path A ablation: DAFS-style raw cross-modal attention keyframes
+                            (no ``<|vision_end|>`` sink subtraction, no BU diversity floor; 1,024 tok)
+* ``scout_unified_kf_nosink`` Path A ablation: ``scout_unified_kf`` without sink subtraction (1,024 tok)
+* ``bitstream_unified_kf``  Path A (zero-decode bitstream-gated): demux-only packet entropy selects
+                            ``--bitstream-frames`` (default T/2) decoded frames + coarse scout +
+                            unified BU/TD intact keyframes (1,024 tok)
 
 Every video is decoded ONCE at ``T`` frames; Pass 1 (``coarse_scout_t64``) extracts exact post-RoPE,
 post-GQA contrastive cross-modal attention (subtracting the causally question-blind ``<|vision_end|>``
@@ -60,14 +72,17 @@ from jepacodec.benchmarks.real_video import (  # noqa: E402
     uniform_frame_indices,
 )
 from jepacodec.routing.long_video import (  # noqa: E402
+    build_adaptive_strip_zoom_mask,
     build_hybrid_mem_delta_mask,
     build_retroactive_zoom_mask,
     build_scout_keyframe_mask,
     build_scout_kf_delta_mask,
+    build_unified_scout_kf_mask,
     extract_contrastive_visual_attention,
     upsample_scout_attention_to_regions,
 )
 from jepacodec.routing.mask_policies import mask_sobel_b, pack_mask_hex  # noqa: E402
+from jepacodec.sensors.bitstream import select_bitstream_timestamps  # noqa: E402
 from jepacodec.sensors.sobel import MotionCompensatedSobelSensor, compute_static_sobel_magnitude  # noqa: E402
 
 _SCRIPTS = Path(__file__).resolve().parent
@@ -89,6 +104,7 @@ oracle_mod = _load_script("run_p2_phase_a_oracle")
 
 SCORING_PROTOCOL = "answer_colon_space"
 DEFAULT_ARMS: tuple[str, ...] = (
+    "text_only",
     "rect_dense_t4",
     "rect_dense_t16_lo",
     "dense_t16",
@@ -100,6 +116,12 @@ DEFAULT_ARMS: tuple[str, ...] = (
     "scout_zoom_td100_t64",
     "scout_kf_t64",
     "scout_kf_bu50_t64",
+    "coarse_bu_kf",
+    "scout_unified_kf",
+    "scout_strip_zoom",
+    "dafs_raw_attn_kf",
+    "scout_unified_kf_nosink",
+    "bitstream_unified_kf",
 )
 SCOUT_ARMS: tuple[str, ...] = (
     "coarse_scout_t64",
@@ -108,6 +130,10 @@ SCOUT_ARMS: tuple[str, ...] = (
     "scout_zoom_td100_t64",
     "scout_kf_t64",
     "scout_kf_bu50_t64",
+    "scout_unified_kf",
+    "scout_strip_zoom",
+    "dafs_raw_attn_kf",
+    "scout_unified_kf_nosink",
 )
 PERIPH_ARMS: tuple[str, ...] = ("hybrid_mem_delta_t64", "scout_zoom_bu50_t64")
 STAGE_KEYS: tuple[str, ...] = (
@@ -288,6 +314,8 @@ class ScoutResult:
     n_visual_tokens: int
     mcq_out: dict[str, Any] | None = None
     gen_out: dict[str, Any] | None = None
+    coarse_scene_keys: Tensor | None = None  # [S, D] L2-normalized coarse visual descriptors
+    raw_scores_shw: Tensor | None = None  # [S, Hc, Wc] float32 raw attention map (sink_beta=0.0)
 
 
 class StubLongVideoBackend:
@@ -350,8 +378,11 @@ class StubLongVideoBackend:
     ) -> ScoutResult:
         (tok, ds, coords, (S, Hc, Wc)), sv_ms = timed(self.device, lambda: self.encode_rect(scout_rect, native_video=True))
         del ds, coords
+        coarse_keys = F.normalize(
+            tok.detach().float().reshape(S, Hc * Wc, -1).mean(dim=1), dim=-1, eps=1e-6
+        ).cpu()
         # Deterministic query-dependent attention map over [S, Hc, Wc] derived from tokens + question hash.
-        def _scout_llm() -> tuple[Tensor, dict[str, float], dict[str, Any] | None, dict[str, Any] | None]:
+        def _scout_llm() -> tuple[Tensor, Tensor, dict[str, float], dict[str, Any] | None, dict[str, Any] | None]:
             flat = tok.reshape(S * Hc * Wc, -1).float()
             g = torch.Generator(device="cpu").manual_seed(stable_seed("p3-stub-scout-q", item.question))
             q_vec = torch.randn(flat.shape[-1], generator=g, dtype=torch.float32).to(flat.device)
@@ -360,6 +391,7 @@ class StubLongVideoBackend:
             a_q = F.softmax(logits, dim=-1).view(1, 1, 1, -1)
             a_b = torch.full_like(a_q, 1.0 / max(1, flat.shape[0]))
             rel, diag = extract_contrastive_visual_attention(a_q, a_b, sink_beta=sink_beta)
+            raw_rel, _ = extract_contrastive_visual_attention(a_q, a_b, sink_beta=0.0)
             diag["attn_layers_captured"] = 1
             mcq_out = gen_out = None
             if item.direct:
@@ -370,36 +402,38 @@ class StubLongVideoBackend:
             else:
                 lp = self.scorer.score(item.question, item.choices, flat, SCORING_PROTOCOL)
                 mcq_out = {"logprobs": [float(v) for v in lp], "scoring_protocol": SCORING_PROTOCOL}
-            return rel.view(S, Hc, Wc), diag, mcq_out, gen_out
+            return rel.view(S, Hc, Wc), raw_rel.view(S, Hc, Wc), diag, mcq_out, gen_out
 
-        (scores, diag, mcq_out, gen_out), sl_ms = timed(self.device, _scout_llm)
-        return ScoutResult(scores, diag, sv_ms, sl_ms, int(S * Hc * Wc), mcq_out, gen_out)
+        (scores, raw_scores, diag, mcq_out, gen_out), sl_ms = timed(self.device, _scout_llm)
+        return ScoutResult(scores, diag, sv_ms, sl_ms, int(S * Hc * Wc), mcq_out, gen_out, coarse_keys, raw_scores)
 
     def score_mcq(
         self,
         item: Any,
-        tokens: Tensor,
+        tokens: Tensor | None,
         deepstack: list[Tensor] | None,
-        coords: Tensor,
+        coords: Tensor | None,
         tpr: int,
         fixed_grid_thw: tuple[int, int, int] | None,
     ) -> dict[str, Any]:
         del deepstack, coords, tpr, fixed_grid_thw
-        lp = self.scorer.score(item.question, item.choices, tokens.reshape(-1, tokens.shape[-1]), SCORING_PROTOCOL)
+        vis = tokens.reshape(-1, tokens.shape[-1]) if tokens is not None else None
+        lp = self.scorer.score(item.question, item.choices, vis, SCORING_PROTOCOL)
         return {"logprobs": [float(v) for v in lp], "scoring_protocol": SCORING_PROTOCOL}
 
     def generate_direct(
         self,
         item: Any,
-        tokens: Tensor,
+        tokens: Tensor | None,
         deepstack: list[Tensor] | None,
-        coords: Tensor,
+        coords: Tensor | None,
         tpr: int,
         max_new_tokens: int,
         fixed_grid_thw: tuple[int, int, int] | None,
     ) -> dict[str, Any]:
         del deepstack, coords, tpr, fixed_grid_thw
-        text = self.scorer.generate(item.question, tokens.reshape(-1, tokens.shape[-1]))
+        vis = tokens.reshape(-1, tokens.shape[-1]) if tokens is not None else None
+        text = self.scorer.generate(item.question, vis)
         n = len(text.split())
         return {"text": text, "num_generated_tokens": n, "hit_max_tokens": n >= max_new_tokens}
 
@@ -410,21 +444,15 @@ class QwenLongVideoBackend:  # pragma: no cover - GPU + HF weights
     name = "qwen3vl"
 
     def __init__(self, args: argparse.Namespace, device: torch.device) -> None:
-        from jepacodec.config import GridConfig, PeripheralConfig  # noqa: PLC0415
-        from jepacodec.peripheral.encoder import PeripheralEncoder  # noqa: PLC0415
-
         self.device = device
         self.grid = args.grid
+        self.native_size = args.native_size
+        self.patch_size = args.patch_size
         self.periph_batch = int(args.periph_chunk)
         ns = SimpleNamespace(grid=args.grid, native_size=args.native_size, patch_size=args.patch_size,
                              model_id=args.model_id)
         self.b = p15.Qwen3VLBackend(ns, device)
-        pcfg = PeripheralConfig(backbone="dinov2_vits14", embed_dim=384)
-        pgrid = GridConfig(native_size=args.native_size, peripheral_size=224, patch_size=args.patch_size,
-                           grid_h=args.grid, grid_w=args.grid)
-        self.pe = PeripheralEncoder(pcfg, pgrid).to(device).eval()
-        self.pe.load_backbone()
-        self.pe.to(device)
+        self.pe: Any = None
 
         lm = getattr(getattr(self.b.oracle.model, "model", None), "language_model", None)
         self._lm_layers = list(getattr(lm, "layers", [])) if lm is not None else []
@@ -439,6 +467,16 @@ class QwenLongVideoBackend:  # pragma: no cover - GPU + HF weights
     @torch.no_grad()
     def periph_regions(self, frames: Tensor) -> Tensor:
         """Chunked bf16 DINOv2-S/14 forward so T=64/128 is fast and keeps low peak VRAM -> ``[T, R, 384]``."""
+        if self.pe is None:
+            from jepacodec.config import GridConfig, PeripheralConfig
+            from jepacodec.peripheral.encoder import PeripheralEncoder
+
+            pcfg = PeripheralConfig(backbone="dinov2_vits14", embed_dim=384)
+            pgrid = GridConfig(native_size=self.native_size, peripheral_size=224, patch_size=self.patch_size,
+                               grid_h=self.grid, grid_w=self.grid)
+            self.pe = PeripheralEncoder(pcfg, pgrid).to(self.device).eval()
+            self.pe.load_backbone()
+            self.pe.to(self.device)
         T = int(frames.shape[0])
         chunks = []
         with torch.autocast("cuda", dtype=torch.bfloat16, enabled=self.device.type == "cuda"):
@@ -487,9 +525,12 @@ class QwenLongVideoBackend:  # pragma: no cover - GPU + HF weights
         n_vis = int(S * Hc * Wc)
         o = self.b.oracle
         flat_tok = tok.reshape(n_vis, -1)
+        coarse_keys = F.normalize(
+            flat_tok.detach().float().view(S, Hc * Wc, -1).mean(dim=1), dim=-1, eps=1e-6
+        ).cpu()
         flat_ds = [d.reshape(n_vis, -1) for d in ds] if ds else None
 
-        def _scout_llm() -> tuple[Tensor, dict[str, float], dict[str, Any] | None, dict[str, Any] | None]:
+        def _scout_llm() -> tuple[Tensor, Tensor, dict[str, float], dict[str, Any] | None, dict[str, Any] | None]:
             if item.direct:
                 prompt = o._user_prompt(f"{item.question}\nAnswer briefly.", n_vis)
             else:
@@ -533,27 +574,28 @@ class QwenLongVideoBackend:  # pragma: no cover - GPU + HF weights
                     logits = out.pop("logits")
                     mcq_out = {"logprobs": [float(v) for v in logits], **{k: v for k, v in out.items() if k != "logits"}}
             rel, diag = collector.aggregate(sink_beta=sink_beta)
-            return rel.view(S, Hc, Wc), diag, mcq_out, gen_out
+            raw_rel, _ = collector.aggregate(sink_beta=0.0)
+            return rel.view(S, Hc, Wc), raw_rel.view(S, Hc, Wc), diag, mcq_out, gen_out
 
-        (scores, diag, mcq_out, gen_out), sl_ms = timed(self.device, _scout_llm)
-        return ScoutResult(scores, diag, sv_ms, sl_ms, n_vis, mcq_out, gen_out)
+        (scores, raw_scores, diag, mcq_out, gen_out), sl_ms = timed(self.device, _scout_llm)
+        return ScoutResult(scores, diag, sv_ms, sl_ms, n_vis, mcq_out, gen_out, coarse_keys, raw_scores)
 
     def score_mcq(
         self,
         item: Any,
-        tokens: Tensor,
+        tokens: Tensor | None,
         deepstack: list[Tensor] | None,
-        coords: Tensor,
+        coords: Tensor | None,
         tpr: int,
         fixed_grid_thw: tuple[int, int, int] | None,
     ) -> dict[str, Any]:
-        flat_tok = tokens.reshape(-1, tokens.shape[-1])
-        flat_ds = [d.reshape(-1, d.shape[-1]) for d in deepstack] if deepstack else None
+        flat_tok = tokens.reshape(-1, tokens.shape[-1]) if tokens is not None else None
+        flat_ds = [d.reshape(-1, d.shape[-1]) for d in deepstack] if (flat_tok is not None and deepstack) else None
         ex = SimpleNamespace(question=item.question, choices=list(item.choices))
-        kw = {"fixed_grid_thw": fixed_grid_thw} if fixed_grid_thw is not None else {}
+        kw = {"fixed_grid_thw": fixed_grid_thw} if (flat_tok is not None and fixed_grid_thw is not None) else {}
         out = self.b.score_detailed(
-            ex, flat_tok, coords.to(self.device), flat_ds, tokens_per_region=tpr,
-            scoring_protocol=SCORING_PROTOCOL, **kw,
+            ex, flat_tok, coords.to(self.device) if coords is not None else None, flat_ds,
+            tokens_per_region=tpr, scoring_protocol=SCORING_PROTOCOL, **kw,
         )
         logits = out.pop("logits")
         return {"logprobs": [float(v) for v in logits], **{k: v for k, v in out.items() if k != "logits"}}
@@ -561,19 +603,20 @@ class QwenLongVideoBackend:  # pragma: no cover - GPU + HF weights
     def generate_direct(
         self,
         item: Any,
-        tokens: Tensor,
+        tokens: Tensor | None,
         deepstack: list[Tensor] | None,
-        coords: Tensor,
+        coords: Tensor | None,
         tpr: int,
         max_new_tokens: int,
         fixed_grid_thw: tuple[int, int, int] | None,
     ) -> dict[str, Any]:
-        flat_tok = tokens.reshape(-1, tokens.shape[-1])
-        flat_ds = [d.reshape(-1, d.shape[-1]) for d in deepstack] if deepstack else None
+        flat_tok = tokens.reshape(-1, tokens.shape[-1]) if tokens is not None else None
+        flat_ds = [d.reshape(-1, d.shape[-1]) for d in deepstack] if (flat_tok is not None and deepstack) else None
         ex = SimpleNamespace(question=item.question)
         return self.b.generate_text_detailed(
-            ex, flat_tok, coords.to(self.device), flat_ds, tokens_per_region=tpr,
-            max_new_tokens=max_new_tokens, fixed_grid_thw=fixed_grid_thw,
+            ex, flat_tok, coords.to(self.device) if coords is not None else None, flat_ds,
+            tokens_per_region=tpr, max_new_tokens=max_new_tokens,
+            fixed_grid_thw=fixed_grid_thw if flat_tok is not None else None,
         )
 
 
@@ -597,10 +640,167 @@ def load_eval_items(args: argparse.Namespace) -> list[Any]:
     if args.tasks:
         want = {t.strip() for t in args.tasks.split(",") if t.strip()}
         items = [it for it in items if it.task in want]
+    if args.duration_groups:
+        want_dg = {str(x).strip() for x in args.duration_groups.split(",") if x.strip()}
+        items = [it for it in items if str(it.metadata.get("duration_group", "")) in want_dg]
     items = p2f.interleave_by_task(items)
     if args.max_examples and args.max_examples > 0:
         items = items[: args.max_examples]
     return [it for grp in p2f.group_by_video(items) for it in grp]
+
+
+def _frame_to_rgb(fr: Any, max_side: int) -> Any:
+    """Convert a PyAV VideoFrame to RGB24 numpy array with C-level downscaling when oversized."""
+    w, h = int(fr.width), int(fr.height)
+    if max_side > 0 and max(w, h) > max_side:
+        scale = max_side / float(max(w, h))
+        dw = max(2, round(w * scale / 2.0) * 2)
+        dh = max(2, round(h * scale / 2.0) * 2)
+        max_even = max(2, (max_side // 2) * 2)
+        dw = min(dw, max_even)
+        dh = min(dh, max_even)
+        return fr.reformat(width=dw, height=dh, format="rgb24").to_ndarray()
+    return fr.to_ndarray(format="rgb24")
+
+
+def _set_stream_thread_type(stream: Any, value: str = "AUTO") -> None:
+    codec_ctx = getattr(stream, "codec_context", None)
+    if codec_ctx is not None:
+        codec_ctx.thread_type = value
+    else:
+        stream.thread_type = value
+
+
+def _decode_frames_at_times_from_container(
+    container: Any,
+    stream: Any,
+    target_times: Sequence[float],
+    *,
+    tb: float,
+    start_pts: int,
+    start_sec: float,
+    max_side: int,
+) -> tuple[Tensor, list[float]]:
+    import numpy as np  # noqa: PLC0415
+
+    picked: list[tuple[Any, float]] = []
+    frame_iter = None
+    cur_fr = None
+    cur_ts = -1e9
+    for raw_t in target_times:
+        t_i = max(0.0, float(raw_t))
+        target_abs = start_sec + t_i
+        did_seek = False
+        if frame_iter is None or (target_abs - cur_ts) > 4.0 or cur_ts > target_abs + 0.5:
+            seek_pts = round(t_i / tb) + start_pts
+            container.seek(seek_pts, stream=stream, backward=True, any_frame=False)
+            frame_iter = container.decode(stream)
+            cur_fr = None
+            cur_ts = -1e9
+            did_seek = True
+        if not did_seek and cur_fr is not None and cur_ts >= target_abs - 1e-3:
+            if picked:
+                picked.append(picked[-1])
+                continue
+            picked.append((_frame_to_rgb(cur_fr, max_side), max(0.0, cur_ts - start_sec)))
+            continue
+        chosen_fr = None
+        chosen_ts = target_abs
+        for _ in range(400):
+            try:
+                fr = next(frame_iter)
+            except StopIteration:
+                break
+            fr_t = (
+                float(fr.time)
+                if fr.time is not None
+                else (float(fr.pts * tb) if fr.pts is not None else target_abs)
+            )
+            cur_fr = fr
+            cur_ts = fr_t
+            chosen_fr = fr
+            chosen_ts = fr_t
+            if fr_t >= target_abs - 1e-3:
+                break
+        if chosen_fr is None:
+            if picked:
+                picked.append(picked[-1])
+                continue
+            raise RuntimeError(f"seek returned 0 frames at t={t_i:.3f}s")
+        picked.append((_frame_to_rgb(chosen_fr, max_side), max(0.0, chosen_ts - start_sec)))
+    arr = torch.from_numpy(np.stack([p[0] for p in picked])).permute(0, 3, 1, 2)
+    if arr.shape[1] == 1:
+        arr = arr.expand(-1, 3, -1, -1)
+    return arr[:, :3].float() / 255.0, [float(p[1]) for p in picked]
+
+
+def _decode_raw_at_times(
+    video_path: str | Path, target_times: Sequence[float], max_side: int = 768
+) -> tuple[Tensor, list[float]]:
+    """Fast keyframe-seeking PyAV decode at arbitrary sorted ``target_times`` (seconds)."""
+    num_frames = len(target_times)
+    if num_frames == 0:
+        return torch.empty(0, 3, 0, 0), []
+    path = str(video_path)
+    try:
+        import av  # noqa: PLC0415
+
+        with av.open(path) as container:
+            stream = container.streams.video[0]
+            _set_stream_thread_type(stream, "AUTO")
+            tb = float(stream.time_base) if stream.time_base is not None else 0.0
+            start_pts = int(stream.start_time) if stream.start_time is not None else 0
+            start_sec = float(stream.start_time * tb) if (stream.start_time is not None and tb > 0) else 0.0
+            if stream.duration is not None and tb > 0:
+                duration = float(stream.duration * tb)
+            elif container.duration is not None:
+                duration = float(container.duration / av.time_base)
+            else:
+                duration = 0.0
+            if tb > 0:
+                clamped = [
+                    min(duration, max(0.0, float(t))) if duration > 0 else max(0.0, float(t))
+                    for t in target_times
+                ]
+                return _decode_frames_at_times_from_container(
+                    container, stream, clamped, tb=tb, start_pts=start_pts, start_sec=start_sec, max_side=max_side
+                )
+    except Exception:  # noqa: BLE001 - fall back to exact decoder
+        pass
+    return _decode_raw(video_path, num_frames, backends=("pyav", "ffmpeg", "torchvision", "cv2"))
+
+
+def _decode_raw_fast(video_path: str | Path, num_frames: int, max_side: int = 768) -> tuple[Tensor, list[float]]:
+    """Fast keyframe-seeking PyAV decode for long videos; falls back to ``_decode_raw``."""
+    path = str(video_path)
+    try:
+        import av  # noqa: PLC0415
+
+        with av.open(path) as container:
+            stream = container.streams.video[0]
+            _set_stream_thread_type(stream, "AUTO")
+            rate = float(stream.average_rate or stream.guessed_rate or 0.0)
+            tb = float(stream.time_base) if stream.time_base is not None else 0.0
+            start_pts = int(stream.start_time) if stream.start_time is not None else 0
+            start_sec = float(stream.start_time * tb) if (stream.start_time is not None and tb > 0) else 0.0
+            if stream.duration is not None and tb > 0:
+                duration = float(stream.duration * tb)
+            elif container.duration is not None:
+                duration = float(container.duration / av.time_base)
+            else:
+                duration = 0.0
+            total_est = int(stream.frames or 0)
+            if total_est <= 0 and duration > 0 and rate > 0:
+                total_est = round(duration * rate)
+
+            if duration > 0 and tb > 0 and total_est > max(2 * num_frames, 300):
+                target_times = [(i + 0.5) * duration / num_frames for i in range(num_frames)]
+                return _decode_frames_at_times_from_container(
+                    container, stream, target_times, tb=tb, start_pts=start_pts, start_sec=start_sec, max_side=max_side
+                )
+    except Exception:  # noqa: BLE001 - fall back to exact decoder
+        pass
+    return _decode_raw(video_path, num_frames, backends=("pyav", "ffmpeg", "torchvision", "cv2"))
 
 
 def load_raw_video(item: Any, args: argparse.Namespace) -> tuple[Tensor, list[float]]:
@@ -619,7 +819,7 @@ def load_raw_video(item: Any, args: argparse.Namespace) -> tuple[Tensor, list[fl
         base = torch.rand(T, 3, max(4, h // 16), max(4, S // 16), generator=g)
         frames = F.interpolate(base, size=(h, S), mode="bilinear", align_corners=False).clamp(0, 1)
         return frames, [t / 2.0 for t in range(T)]
-    return _decode_raw(item.video_path, T, backends=("pyav", "ffmpeg", "torchvision", "cv2"))
+    return _decode_raw_fast(item.video_path, T, max_side=max(768, int(args.native_size)))
 
 
 # --------------------------------------------------------------------------------------
@@ -641,6 +841,13 @@ class PreparedVideo:
     z_periph: Tensor | None = None
     periph_ms: float = 0.0
     scout_rect: Tensor | None = None
+    # Bitstream-gated half-budget decode for bitstream_unified_kf
+    bs_frames_512: Tensor | None = None
+    bs_valid: Tensor | None = None
+    bs_scout_rect: Tensor | None = None
+    bs_parse_ms: float = 0.0
+    bs_decode_ms: float = 0.0
+    bs_num_frames: int = 0
     # Query-agnostic encoded arms cached per video: arm -> (tok, ds, coords, tpr, fixed_thw, stages, info)
     static_arms: dict[str, dict[str, Any]] = field(default_factory=dict)
 
@@ -667,11 +874,65 @@ def prepare_video(
     R = g * g
     K = int(args.k_regions)
     want = set(arms)
+    if want == {"text_only"}:
+        return PreparedVideo(
+            raw_frames=torch.empty(0),
+            frames_512=torch.empty(0),
+            valid=torch.ones(R, dtype=torch.bool),
+            times=[],
+            decode_ms=0.0,
+        )
 
-    (raw, times), dec_ms = timed(torch.device("cpu"), lambda: load_raw_video(item, args))
-    frames_512, meta = letterbox_frames_with_meta(raw, S)
-    valid = meta.valid_region_mask(g, g).bool()
-    pv = PreparedVideo(raw_frames=raw, frames_512=frames_512, valid=valid, times=times, decode_ms=dec_ms)
+    only_bitstream_real = want == {"bitstream_unified_kf"} and item.synth is None
+    if only_bitstream_real:
+        pv = PreparedVideo(
+            raw_frames=torch.empty(0),
+            frames_512=torch.empty(0),
+            valid=torch.ones(R, dtype=torch.bool),
+            times=[],
+            decode_ms=0.0,
+        )
+        raw = torch.empty(0)
+        frames_512 = torch.empty(0)
+        valid = pv.valid
+        dec_ms = 0.0
+    else:
+        (raw, times), dec_ms = timed(torch.device("cpu"), lambda: load_raw_video(item, args))
+        frames_512, meta = letterbox_frames_with_meta(raw, S)
+        valid = meta.valid_region_mask(g, g).bool()
+        pv = PreparedVideo(raw_frames=raw, frames_512=frames_512, valid=valid, times=times, decode_ms=dec_ms)
+
+    if "bitstream_unified_kf" in want:
+        n_bs = min(T, int(args.bitstream_frames))
+        if item.synth is None:
+            target_times, bs_profile = select_bitstream_timestamps(item.video_path, n_bs)
+            (bs_raw, bs_times), bs_decode_ms = timed(
+                torch.device("cpu"),
+                lambda: _decode_raw_at_times(item.video_path, target_times, max_side=max(768, S)),
+            )
+            bs_frames_512, bs_meta = letterbox_frames_with_meta(bs_raw, S)
+            bs_valid = bs_meta.valid_region_mask(g, g).bool()
+            pv.bs_parse_ms = float(bs_profile.parse_ms)
+            pv.bs_decode_ms = bs_decode_ms
+            if only_bitstream_real:
+                pv.times = bs_times
+                pv.decode_ms = bs_decode_ms
+        else:
+            idx_bs = uniform_frame_indices(T, n_bs)
+            bs_raw = raw[idx_bs]
+            bs_frames_512 = frames_512[idx_bs]
+            bs_valid = valid
+            pv.bs_parse_ms = 0.0
+            pv.bs_decode_ms = dec_ms
+        pv.bs_frames_512 = bs_frames_512
+        pv.bs_valid = bs_valid
+        pv.bs_scout_rect = resize_frames_rectangular(
+            bs_raw, target_tokens_per_frame=int(args.scout_tpf), patch_size=args.patch_size, merge_size=2
+        )
+        pv.bs_num_frames = int(bs_raw.shape[0])
+
+    if only_bitstream_real:
+        return pv
 
     full_thw = (T, 2 * g, 2 * g)
     fixed = full_thw if args.fixed_mrope_extent else None
@@ -705,7 +966,7 @@ def prepare_video(
         pv.z_periph, pv.periph_ms = timed(device, lambda: backend.periph_regions(frames_512))
 
     # 3. Shared padding-free coarse scout frames (16 tokens/pair x T/2 pairs = ~480-512 all-valid tokens)
-    if bool(want & set(SCOUT_ARMS)):
+    if bool(want & (set(SCOUT_ARMS) | {"coarse_bu_kf"})):
         pv.scout_rect = resize_frames_rectangular(raw, target_tokens_per_frame=int(args.scout_tpf),
                                                   patch_size=args.patch_size, merge_size=2)
 
@@ -773,6 +1034,40 @@ def prepare_video(
             "info": {"mask_hex": pack_mask_hex(mask_cpu), **hinfo},
         }
 
+    if "coarse_bu_kf" in want:
+        assert pv.scout_rect is not None
+        (s_tok, _s_ds, _s_coords, (S_c, Hc, Wc)), sv_ms = timed(
+            device, lambda: backend.encode_rect(pv.scout_rect, native_video=True)
+        )
+        coarse_keys = F.normalize(
+            s_tok.detach().float().reshape(S_c, Hc * Wc, -1).mean(dim=1), dim=-1, eps=1e-6
+        ).cpu()
+        (mask, kinfo), r_ms = timed(
+            device,
+            lambda: build_unified_scout_kf_mask(
+                torch.zeros(T, R, device=device),
+                coarse_keys.to(device),
+                valid.to(device),
+                K,
+                bu_kf_frac=1.0,
+                grid_h=g,
+                grid_w=g,
+                min_frame_gap=args.kf_min_gap,
+            ),
+        )
+        mask_cpu = mask.cpu()
+        (tok, ds, coords), v_ms = timed(device, lambda m=mask_cpu: backend.encode_sparse(frames_512, m))
+        pv.static_arms["coarse_bu_kf"] = {
+            "tok": tok, "ds": ds, "coords": coords, "tpr": 4, "fixed": fixed,
+            "stages": _fe({
+                "decode_ms": dec_ms,
+                "scout_vit_ms": sv_ms,
+                "route_ms": r_ms,
+                "sparse_vit_ms": v_ms,
+            }),
+            "info": {"mask_hex": pack_mask_hex(mask_cpu), **kinfo},
+        }
+
     return pv
 
 
@@ -797,6 +1092,8 @@ def _record_from_scored(
         "num_frames": int(args.num_frames),
         "backend": backend_name,
     }
+    if item.metadata.get("duration_group") is not None:
+        rec["duration_group"] = item.metadata["duration_group"]
     if item.direct:
         text = str(scored.get("text", ""))
         dm = p15.direct_metrics(item.answers, text)
@@ -831,6 +1128,7 @@ def _record_from_scored(
     st["llm_ms"] = float(llm_ms)
     rec.update(st)
     rec["wall_clock_ms"] = st["frontend_ms"] + float(llm_ms)
+    rec["e2e_with_decode_ms"] = st["decode_ms"] + rec["wall_clock_ms"]
     rec.update(p2f._jsonable(info))
     return rec
 
@@ -848,6 +1146,15 @@ def evaluate_item(
     fixed = full_thw if args.fixed_mrope_extent else None
     want = set(arms)
     recs: list[dict[str, Any]] = []
+
+    # 0. Text-only baseline (0 visual tokens, 0 frontend cost)
+    if "text_only" in want:
+        st = _fe({"decode_ms": 0.0})
+        if item.direct:
+            out, ms = timed(device, lambda: backend.generate_direct(item, None, None, None, 0, args.max_new_tokens, None))
+        else:
+            out, ms = timed(device, lambda: backend.score_mcq(item, None, None, None, 0, None))
+        recs.append(_record_from_scored(item, "text_only", 0, st, ms, out, args, backend.name, {}))
 
     # 1. Score query-agnostic arms
     for arm in arms:
@@ -968,6 +1275,151 @@ def evaluate_item(
             info = {"mask_hex": pack_mask_hex(mask_cpu), **sr.diag, **kinfo}
             recs.append(_record_from_scored(item, "scout_kf_bu50_t64", int(tok.shape[0] * 4), st, ms, out, args, backend.name, info))
 
+        if "scout_unified_kf" in want:
+            assert sr.coarse_scene_keys is not None
+            (mask, kinfo), r_ms = timed(
+                device,
+                lambda: build_unified_scout_kf_mask(
+                    scout_reg, sr.coarse_scene_keys.to(device), pv.valid.to(device), K,
+                    bu_kf_frac=args.bu_kf_frac, grid_h=g, grid_w=g, min_frame_gap=args.kf_min_gap,
+                ),
+            )
+            mask_cpu = mask.cpu()
+            (tok, ds, coords), v_ms = timed(device, lambda m=mask_cpu: backend.encode_sparse(pv.frames_512, m))
+            st = _fe({
+                "decode_ms": pv.decode_ms,
+                "periph_ms": 0.0,
+                "sensor_ms": 0.0,
+                "scout_vit_ms": sr.scout_vit_ms,
+                "scout_llm_ms": sr.scout_llm_ms,
+                "route_ms": r_ms,
+                "sparse_vit_ms": v_ms,
+            })
+            if item.direct:
+                out, ms = timed(device, lambda: backend.generate_direct(item, tok, ds, coords, 4, args.max_new_tokens, fixed))
+            else:
+                out, ms = timed(device, lambda: backend.score_mcq(item, tok, ds, coords, 4, fixed))
+            info = {"mask_hex": pack_mask_hex(mask_cpu), **sr.diag, **kinfo}
+            recs.append(_record_from_scored(item, "scout_unified_kf", int(tok.shape[0] * 4), st, ms, out, args, backend.name, info))
+
+        if "scout_strip_zoom" in want:
+            assert sr.coarse_scene_keys is not None
+            (mask, sinfo), r_ms = timed(
+                device,
+                lambda: build_adaptive_strip_zoom_mask(
+                    scout_reg, sr.coarse_scene_keys.to(device), pv.valid.to(device), K,
+                    bu_kf_frac=args.strip_bu_frac, strip_rows=args.strip_rows, grid_h=g, grid_w=g,
+                ),
+            )
+            mask_cpu = mask.cpu()
+            (tok, ds, coords), v_ms = timed(device, lambda m=mask_cpu: backend.encode_sparse(pv.frames_512, m))
+            st = _fe({
+                "decode_ms": pv.decode_ms,
+                "periph_ms": 0.0,
+                "sensor_ms": 0.0,
+                "scout_vit_ms": sr.scout_vit_ms,
+                "scout_llm_ms": sr.scout_llm_ms,
+                "route_ms": r_ms,
+                "sparse_vit_ms": v_ms,
+            })
+            if item.direct:
+                out, ms = timed(device, lambda: backend.generate_direct(item, tok, ds, coords, 4, args.max_new_tokens, fixed))
+            else:
+                out, ms = timed(device, lambda: backend.score_mcq(item, tok, ds, coords, 4, fixed))
+            info = {"mask_hex": pack_mask_hex(mask_cpu), **sr.diag, **sinfo}
+            recs.append(_record_from_scored(item, "scout_strip_zoom", int(tok.shape[0] * 4), st, ms, out, args, backend.name, info))
+
+        if bool(want & {"dafs_raw_attn_kf", "scout_unified_kf_nosink"}):
+            raw_src = sr.raw_scores_shw if sr.raw_scores_shw is not None else sr.scores_shw
+            raw_scout_reg = upsample_scout_attention_to_regions(
+                raw_src.to(device), T, grid_h=g, grid_w=g, valid_mask=pv.valid.to(device), temporal_stride=2, content_only=True
+            )
+            if "dafs_raw_attn_kf" in want:
+                (mask, kinfo), r_ms = timed(
+                    device,
+                    lambda: build_scout_keyframe_mask(raw_scout_reg, pv.valid.to(device), K, grid_h=g, grid_w=g),
+                )
+                mask_cpu = mask.cpu()
+                (tok, ds, coords), v_ms = timed(device, lambda m=mask_cpu: backend.encode_sparse(pv.frames_512, m))
+                st = _fe({
+                    "decode_ms": pv.decode_ms,
+                    "periph_ms": 0.0,
+                    "sensor_ms": 0.0,
+                    "scout_vit_ms": sr.scout_vit_ms,
+                    "scout_llm_ms": sr.scout_llm_ms,
+                    "route_ms": r_ms,
+                    "sparse_vit_ms": v_ms,
+                })
+                if item.direct:
+                    out, ms = timed(device, lambda: backend.generate_direct(item, tok, ds, coords, 4, args.max_new_tokens, fixed))
+                else:
+                    out, ms = timed(device, lambda: backend.score_mcq(item, tok, ds, coords, 4, fixed))
+                info = {"mask_hex": pack_mask_hex(mask_cpu), **sr.diag, **kinfo}
+                recs.append(_record_from_scored(item, "dafs_raw_attn_kf", int(tok.shape[0] * 4), st, ms, out, args, backend.name, info))
+
+            if "scout_unified_kf_nosink" in want:
+                assert sr.coarse_scene_keys is not None
+                (mask, kinfo), r_ms = timed(
+                    device,
+                    lambda: build_unified_scout_kf_mask(
+                        raw_scout_reg, sr.coarse_scene_keys.to(device), pv.valid.to(device), K,
+                        bu_kf_frac=args.bu_kf_frac, grid_h=g, grid_w=g, min_frame_gap=args.kf_min_gap,
+                    ),
+                )
+                mask_cpu = mask.cpu()
+                (tok, ds, coords), v_ms = timed(device, lambda m=mask_cpu: backend.encode_sparse(pv.frames_512, m))
+                st = _fe({
+                    "decode_ms": pv.decode_ms,
+                    "periph_ms": 0.0,
+                    "sensor_ms": 0.0,
+                    "scout_vit_ms": sr.scout_vit_ms,
+                    "scout_llm_ms": sr.scout_llm_ms,
+                    "route_ms": r_ms,
+                    "sparse_vit_ms": v_ms,
+                })
+                if item.direct:
+                    out, ms = timed(device, lambda: backend.generate_direct(item, tok, ds, coords, 4, args.max_new_tokens, fixed))
+                else:
+                    out, ms = timed(device, lambda: backend.score_mcq(item, tok, ds, coords, 4, fixed))
+                info = {"mask_hex": pack_mask_hex(mask_cpu), **sr.diag, **kinfo}
+                recs.append(_record_from_scored(item, "scout_unified_kf_nosink", int(tok.shape[0] * 4), st, ms, out, args, backend.name, info))
+
+    # 3. Standalone bitstream-gated half-budget arm (zero-decode demux + T_bs frames + coarse scout)
+    if "bitstream_unified_kf" in want:
+        assert pv.bs_scout_rect is not None and pv.bs_frames_512 is not None and pv.bs_valid is not None
+        T_bs = pv.bs_num_frames
+        fixed_bs = (T_bs, 2 * g, 2 * g) if args.fixed_mrope_extent else None
+        bs_sr = backend.run_scout(item, pv.bs_scout_rect, sink_beta=args.sink_beta, need_direct_gen=False)
+        assert bs_sr.coarse_scene_keys is not None
+        bs_scout_reg = upsample_scout_attention_to_regions(
+            bs_sr.scores_shw.to(device), T_bs, grid_h=g, grid_w=g,
+            valid_mask=pv.bs_valid.to(device), temporal_stride=2, content_only=True,
+        )
+        (mask, kinfo), r_ms = timed(
+            device,
+            lambda: build_unified_scout_kf_mask(
+                bs_scout_reg, bs_sr.coarse_scene_keys.to(device), pv.bs_valid.to(device), K,
+                bu_kf_frac=args.bu_kf_frac, grid_h=g, grid_w=g, min_frame_gap=max(2, args.kf_min_gap // 2),
+            ),
+        )
+        mask_cpu = mask.cpu()
+        (tok, ds, coords), v_ms = timed(device, lambda m=mask_cpu: backend.encode_sparse(pv.bs_frames_512, m))
+        st = _fe({
+            "decode_ms": pv.bs_decode_ms,
+            "periph_ms": 0.0,
+            "sensor_ms": pv.bs_parse_ms,
+            "scout_vit_ms": bs_sr.scout_vit_ms,
+            "scout_llm_ms": bs_sr.scout_llm_ms,
+            "route_ms": r_ms,
+            "sparse_vit_ms": v_ms,
+        })
+        if item.direct:
+            out, ms = timed(device, lambda: backend.generate_direct(item, tok, ds, coords, 4, args.max_new_tokens, fixed_bs))
+        else:
+            out, ms = timed(device, lambda: backend.score_mcq(item, tok, ds, coords, 4, fixed_bs))
+        info = {"mask_hex": pack_mask_hex(mask_cpu), "bs_num_frames": T_bs, "bs_parse_ms": pv.bs_parse_ms, **bs_sr.diag, **kinfo}
+        recs.append(_record_from_scored(item, "bitstream_unified_kf", int(tok.shape[0] * 4), st, ms, out, args, backend.name, info))
+
     return recs
 
 
@@ -1000,9 +1452,11 @@ def summarize(records: Sequence[dict[str, Any]], arms: Sequence[str], direct: bo
             "arm": a,
             "n": len(rs),
             "tokens": _mean(rs, "n_visual_tokens"),
+            "decode_ms": _median(rs, "decode_ms"),
             "frontend_ms": _median(rs, "frontend_ms"),
             "llm_ms": _median(rs, "llm_ms"),
             "wall_clock_ms": _median(rs, "wall_clock_ms"),
+            "e2e_with_decode_ms": _median(rs, "e2e_with_decode_ms"),
             "scout_vit_ms": _median(rs, "scout_vit_ms"),
             "scout_llm_ms": _median(rs, "scout_llm_ms"),
             "periph_ms": _median(rs, "periph_ms"),
@@ -1024,6 +1478,20 @@ def summarize(records: Sequence[dict[str, Any]], arms: Sequence[str], direct: bo
             rs = [r for r in by_arm[a] if str(r["task"]) == t]
             if rs:
                 per_task[t][a] = {"n": len(rs), primary: _mean(rs, primary)}
+
+    # Per-duration-group breakdown (e.g. LongVideoBench 15 / 60 / 600 / 3600)
+    dg_vals = sorted(
+        {r["duration_group"] for r in records if r.get("duration_group") is not None},
+        key=lambda x: (0, int(x)) if str(x).isdigit() else (1, str(x)),
+    )
+    per_duration_group: dict[str, dict[str, dict[str, Any]]] = {}
+    for dg in dg_vals:
+        key = str(dg)
+        per_duration_group[key] = {}
+        for a in arms:
+            rs = [r for r in by_arm[a] if r.get("duration_group") == dg]
+            if rs:
+                per_duration_group[key][a] = {"n": len(rs), primary: _mean(rs, primary)}
 
     # Key paired video-clustered bootstrap comparisons
     pairs = [
@@ -1059,6 +1527,34 @@ def summarize(records: Sequence[dict[str, Any]], arms: Sequence[str], direct: bo
         ("scout_kf_bu50_t64", "scout_zoom_bu50_t64"),
         ("scout_kf_bu50_t64", "scout_zoom_sobel_bu50_t64"),
         ("scout_kf_bu50_t64", "dense_t16"),
+        ("scout_unified_kf", "coarse_bu_kf"),
+        ("coarse_bu_kf", "text_only"),
+        ("coarse_bu_kf", "rect_dense_t4"),
+        ("coarse_bu_kf", "dense_t16"),
+        ("coarse_bu_kf", "scout_kf_t64"),
+        ("scout_unified_kf", "text_only"),
+        ("scout_unified_kf", "rect_dense_t4"),
+        ("scout_unified_kf", "rect_dense_t16_lo"),
+        ("scout_unified_kf", "dense_t16"),
+        ("scout_unified_kf", "sparse_sobel_b_t64"),
+        ("scout_unified_kf", "coarse_scout_t64"),
+        ("scout_unified_kf", "scout_kf_t64"),
+        ("scout_unified_kf", "scout_strip_zoom"),
+        ("scout_strip_zoom", "text_only"),
+        ("scout_strip_zoom", "rect_dense_t4"),
+        ("scout_strip_zoom", "rect_dense_t16_lo"),
+        ("scout_strip_zoom", "dense_t16"),
+        ("scout_strip_zoom", "sparse_sobel_b_t64"),
+        ("scout_strip_zoom", "coarse_scout_t64"),
+        ("scout_strip_zoom", "scout_kf_t64"),
+        ("scout_unified_kf", "dafs_raw_attn_kf"),
+        ("scout_unified_kf", "scout_unified_kf_nosink"),
+        ("scout_kf_t64", "dafs_raw_attn_kf"),
+        ("bitstream_unified_kf", "dense_t16"),
+        ("bitstream_unified_kf", "scout_unified_kf"),
+        ("bitstream_unified_kf", "dafs_raw_attn_kf"),
+        ("bitstream_unified_kf", "rect_dense_t4"),
+        ("bitstream_unified_kf", "text_only"),
         ("coarse_scout_t64", "rect_dense_t4"),
         ("coarse_scout_t64", "dense_t16"),
         ("dense_t16", "rect_dense_t4"),
@@ -1075,7 +1571,13 @@ def summarize(records: Sequence[dict[str, Any]], arms: Sequence[str], direct: bo
         except ValueError:
             pass
 
-    return {"primary_metric": primary, "arms": rows, "per_task": per_task, "comparisons": comps}
+    return {
+        "primary_metric": primary,
+        "arms": rows,
+        "per_task": per_task,
+        "per_duration_group": per_duration_group,
+        "comparisons": comps,
+    }
 
 
 def format_markdown(summary: dict[str, Any], meta: dict[str, Any]) -> str:
@@ -1087,15 +1589,15 @@ def format_markdown(summary: dict[str, Any], meta: dict[str, Any]) -> str:
         "",
         "## Arms",
         "",
-        f"| Arm | N | Tokens | {primary} | frontend ms | llm ms | wall ms | attn ent | attn peak | uniq frames |",
-        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+        f"| Arm | N | Tokens | {primary} | decode ms | frontend ms | llm ms | wall ms | attn ent | attn peak | uniq frames |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     def f(v: Any, fmt: str = ".3f") -> str:
         return "-" if v is None else format(float(v), fmt)
     for r in summary["arms"]:
         lines.append(
             f"| {r['arm']} | {r['n']} | {f(r['tokens'], '.0f')} | {f(r.get(primary))} | "
-            f"{f(r['frontend_ms'], '.1f')} | {f(r['llm_ms'], '.1f')} | {f(r['wall_clock_ms'], '.1f')} | "
+            f"{f(r.get('decode_ms'), '.1f')} | {f(r['frontend_ms'], '.1f')} | {f(r['llm_ms'], '.1f')} | {f(r['wall_clock_ms'], '.1f')} | "
             f"{f(r['attn_entropy_norm'], '.3f')} | {f(r['attn_peak_ratio'], '.2f')} | {f(r['unique_frames'], '.1f')} |"
         )
     lines += [
@@ -1118,6 +1620,14 @@ def format_markdown(summary: dict[str, Any], meta: dict[str, Any]) -> str:
             n_t = next((v["n"] for v in amap.values()), 0)
             vals = [f(amap.get(a, {}).get(primary)) for a in arm_names]
             lines.append(f"| {t} | {n_t} | " + " | ".join(vals) + " |")
+    if summary.get("per_duration_group"):
+        arm_names = [r["arm"] for r in summary["arms"]]
+        lines += ["", f"## Per-duration-group ({primary})", "", "| Duration Group (s) | N | " + " | ".join(arm_names) + " |",
+                  "|---|---:|" + "|".join("---:" for _ in arm_names) + "|"]
+        for dg, amap in summary["per_duration_group"].items():
+            n_dg = next((v["n"] for v in amap.values()), 0)
+            vals = [f(amap.get(a, {}).get(primary)) for a in arm_names]
+            lines.append(f"| {dg} | {n_dg} | " + " | ".join(vals) + " |")
     return "\n".join(lines) + "\n"
 
 
@@ -1132,15 +1642,21 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--out-dir", type=str, required=True)
     ap.add_argument("--arms", type=str, default=",".join(DEFAULT_ARMS))
     ap.add_argument("--tasks", type=str, default=None, help="Optional comma-separated task filter")
+    ap.add_argument("--duration-groups", type=str, default=None, help="Optional comma-separated duration_group filter")
     ap.add_argument("--max-examples", type=int, default=200)
     ap.add_argument("--direct-recognition", action="store_true")
     ap.add_argument("--num-frames", type=int, default=64)
+    ap.add_argument("--bitstream-frames", type=int, default=64)
     ap.add_argument("--k-regions", type=int, default=256)
     ap.add_argument("--native-size", type=int, default=512)
     ap.add_argument("--patch-size", type=int, default=16)
     ap.add_argument("--grid", type=int, default=8)
     ap.add_argument("--scout-tpf", type=int, default=16, help="Target tokens per temporal pair in coarse scout")
     ap.add_argument("--kf-frac", type=float, default=0.5)
+    ap.add_argument("--bu-kf-frac", type=float, default=0.35)
+    ap.add_argument("--kf-min-gap", type=int, default=4)
+    ap.add_argument("--strip-bu-frac", type=float, default=0.25)
+    ap.add_argument("--strip-rows", type=int, default=2)
     ap.add_argument("--horiz-smooth", type=float, default=0.15)
     ap.add_argument("--zoom-horiz-smooth", type=float, default=0.20)
     ap.add_argument("--detail-tie-weight", type=float, default=0.20)

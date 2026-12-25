@@ -1,0 +1,103 @@
+Loading weights:   0%|          | 0/713 [00:00<?, ?it/s]Loading weights:  90%|█████████ | 643/713 [00:00<00:00, 6420.01it/s]Loading weights: 100%|██████████| 713/713 [00:00<00:00, 6528.51it/s]
+/home/ubuntu/jepacodec/scripts/eval_long_video_foveation.py:658: DeprecationWarning: VideoStream.thread_type is deprecated; use VideoStream.cctx.thread_type instead
+  stream.thread_type = "AUTO"
+[10/163 videos] records=2554 (+24 new) elapsed=19.8s
+[20/163 videos] records=2580 (+50 new) elapsed=41.9s
+[30/163 videos] records=2606 (+76 new) elapsed=61.3s
+[40/163 videos] records=2636 (+106 new) elapsed=86.3s
+[50/163 videos] records=2662 (+132 new) elapsed=105.2s
+[60/163 videos] records=2688 (+158 new) elapsed=124.0s
+[70/163 videos] records=2712 (+182 new) elapsed=142.5s
+[80/163 videos] records=2738 (+208 new) elapsed=165.9s
+[90/163 videos] records=2764 (+234 new) elapsed=183.7s
+[100/163 videos] records=2792 (+262 new) elapsed=203.6s
+[110/163 videos] records=2820 (+290 new) elapsed=219.9s
+[120/163 videos] records=2848 (+318 new) elapsed=240.7s
+[130/163 videos] records=2884 (+354 new) elapsed=264.3s
+[140/163 videos] records=2918 (+388 new) elapsed=286.1s
+[150/163 videos] records=2952 (+422 new) elapsed=306.0s
+[160/163 videos] records=2980 (+450 new) elapsed=324.6s
+[163/163 videos] records=2990 (+460 new) elapsed=333.5s
+# Phase 3 Long-Video Foveation Evaluation (qwen3vl, T=64, K=256)
+
+- items: 230 / videos: 163; direct=True; wall_s=333.5
+
+## Arms
+
+| Arm | N | Tokens | boundary_correct | frontend ms | llm ms | wall ms | attn ent | attn peak | uniq frames |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| rect_dense_t4 | 230 | 1008 | 0.557 | 27.3 | 186.7 | 214.3 | - | - | - |
+| rect_dense_t16_lo | 230 | 959 | 0.400 | 30.9 | 174.0 | 205.3 | - | - | - |
+| dense_t16 | 230 | 4096 | 0.596 | 93.8 | 574.1 | 667.7 | - | - | - |
+| sparse_sobel_b_t64 | 230 | 1024 | 0.370 | 88.2 | 190.0 | 279.7 | - | - | 46.9 |
+| coarse_scout_t64 | 230 | 480 | 0.143 | 34.7 | 156.6 | 191.2 | 0.873 | 22.66 | - |
+| hybrid_mem_delta_t64 | 230 | 1024 | 0.530 | 186.6 | 189.9 | 376.3 | - | - | 41.4 |
+| scout_zoom_bu50_t64 | 230 | 1024 | 0.539 | 384.0 | 189.9 | 607.0 | 0.873 | 22.66 | 45.3 |
+| scout_zoom_sobel_bu50_t64 | 230 | 1024 | 0.500 | 167.9 | 190.3 | 358.6 | 0.873 | 22.66 | 49.4 |
+| scout_zoom_td100_t64 | 230 | 1024 | 0.509 | 277.8 | 189.5 | 495.0 | 0.873 | 22.66 | 44.1 |
+| scout_kf_t64 | 230 | 1024 | 0.604 | 254.3 | 189.8 | 473.2 | 0.873 | 22.66 | 8.0 |
+| scout_kf_bu50_t64 | 230 | 1024 | 0.557 | 165.3 | 189.7 | 354.7 | 0.873 | 22.66 | 38.7 |
+| scout_unified_kf | 230 | 1024 | 0.604 | 129.8 | 188.8 | 319.0 | 0.873 | 22.68 | 8.0 |
+| scout_strip_zoom | 230 | 1024 | 0.574 | 138.7 | 188.5 | 331.5 | 0.873 | 22.68 | 13.3 |
+
+## Paired video-clustered bootstrap (boundary_correct, A - B)
+
+| A | B | Mean A | Mean B | Diff | CI95 | P(<=0) | V | Q |
+|---|---|---:|---:|---:|---|---:|---:|---:|
+| hybrid_mem_delta_t64 | rect_dense_t4 | 0.530 | 0.557 | -0.026 | [-0.093, +0.043] | 0.782 | 163 | 230 |
+| hybrid_mem_delta_t64 | rect_dense_t16_lo | 0.530 | 0.400 | +0.130 | [+0.060, +0.202] | 0.001 | 163 | 230 |
+| hybrid_mem_delta_t64 | sparse_sobel_b_t64 | 0.530 | 0.370 | +0.161 | [+0.087, +0.229] | 0.000 | 163 | 230 |
+| hybrid_mem_delta_t64 | dense_t16 | 0.530 | 0.596 | -0.065 | [-0.122, -0.009] | 0.991 | 163 | 230 |
+| scout_zoom_bu50_t64 | rect_dense_t4 | 0.539 | 0.557 | -0.017 | [-0.088, +0.058] | 0.684 | 163 | 230 |
+| scout_zoom_bu50_t64 | sparse_sobel_b_t64 | 0.539 | 0.370 | +0.170 | [+0.103, +0.235] | 0.000 | 163 | 230 |
+| scout_zoom_bu50_t64 | coarse_scout_t64 | 0.539 | 0.143 | +0.396 | [+0.326, +0.463] | 0.000 | 163 | 230 |
+| scout_zoom_bu50_t64 | hybrid_mem_delta_t64 | 0.539 | 0.530 | +0.009 | [-0.047, +0.066] | 0.409 | 163 | 230 |
+| scout_zoom_bu50_t64 | dense_t16 | 0.539 | 0.596 | -0.057 | [-0.106, -0.005] | 0.989 | 163 | 230 |
+| scout_zoom_sobel_bu50_t64 | rect_dense_t4 | 0.500 | 0.557 | -0.057 | [-0.136, +0.026] | 0.917 | 163 | 230 |
+| scout_zoom_sobel_bu50_t64 | rect_dense_t16_lo | 0.500 | 0.400 | +0.100 | [+0.035, +0.165] | 0.002 | 163 | 230 |
+| scout_zoom_sobel_bu50_t64 | sparse_sobel_b_t64 | 0.500 | 0.370 | +0.130 | [+0.067, +0.197] | 0.000 | 163 | 230 |
+| scout_zoom_sobel_bu50_t64 | coarse_scout_t64 | 0.500 | 0.143 | +0.357 | [+0.291, +0.424] | 0.000 | 163 | 230 |
+| scout_zoom_sobel_bu50_t64 | scout_zoom_bu50_t64 | 0.500 | 0.539 | -0.039 | [-0.089, +0.013] | 0.953 | 163 | 230 |
+| scout_zoom_sobel_bu50_t64 | scout_zoom_td100_t64 | 0.500 | 0.509 | -0.009 | [-0.047, +0.031] | 0.701 | 163 | 230 |
+| scout_zoom_sobel_bu50_t64 | dense_t16 | 0.500 | 0.596 | -0.096 | [-0.154, -0.035] | 1.000 | 163 | 230 |
+| scout_zoom_td100_t64 | rect_dense_t4 | 0.509 | 0.557 | -0.048 | [-0.122, +0.026] | 0.888 | 163 | 230 |
+| scout_zoom_td100_t64 | sparse_sobel_b_t64 | 0.509 | 0.370 | +0.139 | [+0.078, +0.202] | 0.000 | 163 | 230 |
+| scout_zoom_td100_t64 | coarse_scout_t64 | 0.509 | 0.143 | +0.365 | [+0.296, +0.434] | 0.000 | 163 | 230 |
+| scout_zoom_td100_t64 | scout_kf_t64 | 0.509 | 0.604 | -0.096 | [-0.154, -0.038] | 1.000 | 163 | 230 |
+| scout_zoom_td100_t64 | dense_t16 | 0.509 | 0.596 | -0.087 | [-0.144, -0.030] | 1.000 | 163 | 230 |
+| scout_kf_t64 | rect_dense_t4 | 0.604 | 0.557 | +0.048 | [-0.017, +0.108] | 0.085 | 163 | 230 |
+| scout_kf_t64 | sparse_sobel_b_t64 | 0.604 | 0.370 | +0.235 | [+0.170, +0.297] | 0.000 | 163 | 230 |
+| scout_kf_t64 | dense_t16 | 0.604 | 0.596 | +0.009 | [-0.040, +0.056] | 0.394 | 163 | 230 |
+| scout_kf_bu50_t64 | rect_dense_t4 | 0.557 | 0.557 | +0.000 | [-0.067, +0.065] | 0.524 | 163 | 230 |
+| scout_kf_bu50_t64 | rect_dense_t16_lo | 0.557 | 0.400 | +0.157 | [+0.094, +0.215] | 0.000 | 163 | 230 |
+| scout_kf_bu50_t64 | sparse_sobel_b_t64 | 0.557 | 0.370 | +0.187 | [+0.124, +0.248] | 0.000 | 163 | 230 |
+| scout_kf_bu50_t64 | coarse_scout_t64 | 0.557 | 0.143 | +0.413 | [+0.342, +0.481] | 0.000 | 163 | 230 |
+| scout_kf_bu50_t64 | scout_kf_t64 | 0.557 | 0.604 | -0.048 | [-0.089, -0.008] | 0.991 | 163 | 230 |
+| scout_kf_bu50_t64 | scout_zoom_bu50_t64 | 0.557 | 0.539 | +0.017 | [-0.038, +0.071] | 0.284 | 163 | 230 |
+| scout_kf_bu50_t64 | scout_zoom_sobel_bu50_t64 | 0.557 | 0.500 | +0.057 | [-0.004, +0.115] | 0.040 | 163 | 230 |
+| scout_kf_bu50_t64 | dense_t16 | 0.557 | 0.596 | -0.039 | [-0.090, +0.013] | 0.938 | 163 | 230 |
+| scout_unified_kf | rect_dense_t4 | 0.604 | 0.557 | +0.048 | [-0.022, +0.112] | 0.096 | 163 | 230 |
+| scout_unified_kf | rect_dense_t16_lo | 0.604 | 0.400 | +0.204 | [+0.139, +0.271] | 0.000 | 163 | 230 |
+| scout_unified_kf | dense_t16 | 0.604 | 0.596 | +0.009 | [-0.043, +0.059] | 0.411 | 163 | 230 |
+| scout_unified_kf | sparse_sobel_b_t64 | 0.604 | 0.370 | +0.235 | [+0.167, +0.303] | 0.000 | 163 | 230 |
+| scout_unified_kf | coarse_scout_t64 | 0.604 | 0.143 | +0.461 | [+0.389, +0.529] | 0.000 | 163 | 230 |
+| scout_unified_kf | scout_kf_t64 | 0.604 | 0.604 | +0.000 | [-0.042, +0.039] | 0.536 | 163 | 230 |
+| scout_unified_kf | scout_strip_zoom | 0.604 | 0.574 | +0.030 | [-0.017, +0.076] | 0.121 | 163 | 230 |
+| scout_strip_zoom | rect_dense_t4 | 0.574 | 0.557 | +0.017 | [-0.047, +0.087] | 0.321 | 163 | 230 |
+| scout_strip_zoom | rect_dense_t16_lo | 0.574 | 0.400 | +0.174 | [+0.112, +0.234] | 0.000 | 163 | 230 |
+| scout_strip_zoom | dense_t16 | 0.574 | 0.596 | -0.022 | [-0.072, +0.031] | 0.811 | 163 | 230 |
+| scout_strip_zoom | sparse_sobel_b_t64 | 0.574 | 0.370 | +0.204 | [+0.140, +0.268] | 0.000 | 163 | 230 |
+| scout_strip_zoom | coarse_scout_t64 | 0.574 | 0.143 | +0.430 | [+0.362, +0.498] | 0.000 | 163 | 230 |
+| scout_strip_zoom | scout_kf_t64 | 0.574 | 0.604 | -0.030 | [-0.075, +0.013] | 0.916 | 163 | 230 |
+| coarse_scout_t64 | rect_dense_t4 | 0.143 | 0.557 | -0.413 | [-0.486, -0.333] | 1.000 | 163 | 230 |
+| coarse_scout_t64 | dense_t16 | 0.143 | 0.596 | -0.452 | [-0.521, -0.381] | 1.000 | 163 | 230 |
+| dense_t16 | rect_dense_t4 | 0.596 | 0.557 | +0.039 | [-0.025, +0.106] | 0.139 | 163 | 230 |
+
+## Per-task (boundary_correct)
+
+| Task | N | rect_dense_t4 | rect_dense_t16_lo | dense_t16 | sparse_sobel_b_t64 | coarse_scout_t64 | hybrid_mem_delta_t64 | scout_zoom_bu50_t64 | scout_zoom_sobel_bu50_t64 | scout_zoom_td100_t64 | scout_kf_t64 | scout_kf_bu50_t64 | scout_unified_kf | scout_strip_zoom |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| handwriting_recognition | 50 | 0.560 | 0.440 | 0.580 | 0.380 | 0.160 | 0.500 | 0.380 | 0.420 | 0.380 | 0.580 | 0.520 | 0.520 | 0.480 |
+| text_recognition_at_specific_location | 113 | 0.566 | 0.345 | 0.602 | 0.319 | 0.124 | 0.549 | 0.575 | 0.531 | 0.540 | 0.602 | 0.575 | 0.584 | 0.593 |
+| text_recognition_of_specific_attribute | 67 | 0.537 | 0.463 | 0.597 | 0.448 | 0.164 | 0.522 | 0.597 | 0.507 | 0.552 | 0.627 | 0.552 | 0.701 | 0.612 |
+

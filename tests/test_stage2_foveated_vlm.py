@@ -1,0 +1,495 @@
+"""Unit & integration tests for Stage 2 Dual-Stream Codec-Foveated LoRA VLM + Zoom Router."""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import sys
+import time
+from pathlib import Path
+
+import pytest
+import torch
+from torch import nn
+
+from jepacodec.oracle.taylor import mrope_position_ids_from_coords
+from jepacodec.stage2 import (
+    DualStreamConfig,
+    DualStreamFoveatedBridge,
+    LoRALinear,
+    ZeroInitStreamAdapter,
+    ZoomRouterHead,
+    inject_lora,
+    load_lora_state_dict,
+    lora_state_dict,
+    zoom_distillation_loss,
+)
+
+_SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
+
+
+def _load_script(name: str):
+    if name in sys.modules:
+        return sys.modules[name]
+    spec = importlib.util.spec_from_file_location(name, _SCRIPTS / f"{name}.py")
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[name] = mod
+    spec.loader.exec_module(mod)  # type: ignore[union-attr]
+    return mod
+
+
+class _ToyAttnModel(nn.Module):
+    def __init__(self, dim: int = 32) -> None:
+        super().__init__()
+        self.q_proj = nn.Linear(dim, dim, bias=True)
+        self.k_proj = nn.Linear(dim, dim, bias=False)
+        self.v_proj = nn.Linear(dim, dim, bias=True)
+        self.o_proj = nn.Linear(dim, dim, bias=False)
+        self.mlp = nn.Linear(dim, dim, bias=True)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        h = self.o_proj(self.q_proj(x) + self.k_proj(x) + self.v_proj(x))
+        return self.mlp(h)
+
+
+def test_lora_identity_freeze_state_dict_and_merge() -> None:
+    torch.manual_seed(0)
+    model = _ToyAttnModel(dim=32)
+    x = torch.randn(2, 5, 32)
+    with torch.no_grad():
+        base_out = model(x)
+        orig_q_weight = model.q_proj.weight.detach().clone()
+        orig_mlp_weight = model.mlp.weight.detach().clone()
+
+    replaced = inject_lora(model, r=4, alpha=8.0, dropout=0.0)
+    assert replaced == ["k_proj", "o_proj", "q_proj", "v_proj"]
+    assert isinstance(model.q_proj, LoRALinear)
+    assert isinstance(model.mlp, nn.Linear)
+
+    # Exact step-0 identity
+    with torch.no_grad():
+        lora_out0 = model(x)
+    assert torch.equal(lora_out0, base_out)
+
+    # Base weights frozen; only lora_A / lora_B trainable
+    for name, p in model.named_parameters():
+        if name.endswith(("lora_A", "lora_B")):
+            assert p.requires_grad
+        else:
+            assert not p.requires_grad
+
+    # Backward & optimizer step update ONLY LoRA params
+    opt = torch.optim.Adam([p for p in model.parameters() if p.requires_grad], lr=5e-2)
+    loss = model(x).pow(2).mean()
+    loss.backward()
+    for name, p in model.named_parameters():
+        if name.endswith(("lora_A", "lora_B")):
+            assert p.grad is not None
+        else:
+            assert p.grad is None
+    opt.step()
+
+    assert torch.equal(model.q_proj.base.weight.detach(), orig_q_weight)
+    assert torch.equal(model.mlp.weight.detach(), orig_mlp_weight)
+
+    with torch.no_grad():
+        trained_out = model(x)
+    assert not torch.allclose(trained_out, base_out)
+
+    # lora_state_dict contains ONLY lora_A / lora_B keys and restores exact outputs
+    sd = lora_state_dict(model)
+    assert len(sd) == 8
+    assert all(k.endswith((".lora_A", ".lora_B")) for k in sd)
+
+    fresh = _ToyAttnModel(dim=32)
+    with torch.no_grad():
+        fresh.q_proj.weight.copy_(model.q_proj.base.weight)
+        fresh.q_proj.bias.copy_(model.q_proj.base.bias)
+        fresh.k_proj.weight.copy_(model.k_proj.base.weight)
+        fresh.v_proj.weight.copy_(model.v_proj.base.weight)
+        fresh.v_proj.bias.copy_(model.v_proj.base.bias)
+        fresh.o_proj.weight.copy_(model.o_proj.base.weight)
+        fresh.mlp.weight.copy_(model.mlp.weight)
+        fresh.mlp.bias.copy_(model.mlp.bias)
+    inject_lora(fresh, r=4, alpha=8.0, dropout=0.0)
+    load_lora_state_dict(fresh, sd)
+    with torch.no_grad():
+        reloaded_out = fresh(x)
+    assert torch.allclose(reloaded_out, trained_out, atol=1e-6)
+
+    # Error checks on bad keys / shapes
+    bad_sd = dict(sd)
+    bad_sd.pop("q_proj.lora_A")
+    with pytest.raises(KeyError):
+        load_lora_state_dict(fresh, bad_sd)
+    bad_shape = dict(sd)
+    bad_shape["q_proj.lora_A"] = torch.zeros(2, 32)
+    with pytest.raises(ValueError):
+        load_lora_state_dict(fresh, bad_shape)
+
+    # merge_to_base preserves dtype/device/bias and matches LoRA forward parity
+    merged_q = fresh.q_proj.merge_to_base()
+    assert isinstance(merged_q, nn.Linear)
+    assert merged_q.bias is not None
+    assert merged_q.weight.dtype == fresh.q_proj.base.weight.dtype
+    assert merged_q.weight.device == fresh.q_proj.base.weight.device
+    with torch.no_grad():
+        assert torch.allclose(merged_q(x), fresh.q_proj(x), atol=1e-5)
+
+
+def test_zoom_router_and_distillation_loss() -> None:
+    torch.manual_seed(1)
+    router = ZoomRouterHead(hidden_dim=64, router_dim=64, router_heads=4, router_layers=2).eval()
+    periph = torch.randn(1, 8, 16, 64)
+    query = torch.randn(1, 10, 64)
+    qmask = torch.ones(1, 10, dtype=torch.bool)
+    qmask[0, 7:] = False
+    bs_prior = torch.rand(1, 8)
+
+    with torch.no_grad():
+        out_plain = router(periph, query)
+        out_full = router(periph, query, query_mask=qmask, bitstream_prior=bs_prior)
+    assert out_plain.shape == (1, 8, 16)
+    assert out_full.shape == (1, 8, 16)
+    assert out_full.dtype == torch.float32
+
+    # All-masked query safety (no NaNs)
+    all_false = torch.zeros(1, 10, dtype=torch.bool)
+    with torch.no_grad():
+        out_empty = router(periph, query, query_mask=all_false, bitstream_prior=bs_prior)
+    assert torch.isfinite(out_empty).all()
+
+    # CPU latency check (<50 ms)
+    t0 = time.perf_counter()
+    with torch.no_grad():
+        _ = router(periph, query, query_mask=qmask, bitstream_prior=bs_prior)
+    elapsed_ms = (time.perf_counter() - t0) * 1000.0
+    assert elapsed_ms < 50.0, f"ZoomRouterHead CPU latency too high: {elapsed_ms:.2f} ms"
+
+    # All-zero teacher fallback -> finite non-NaN loss
+    zeros = torch.zeros(1, 8, 16)
+    zero_loss = zoom_distillation_loss(out_plain, zeros)
+    assert torch.isfinite(zero_loss)
+
+    # Distillation decreases loss substantially over 10 Adam steps
+    router.train()
+    teacher = torch.zeros(1, 8, 16)
+    teacher[0, 3, 5] = 10.0
+    teacher[0, 3, 6] = 6.0
+    teacher[0, 6, 1] = 4.0
+    opt = torch.optim.Adam(router.parameters(), lr=1e-2)
+    losses = []
+    for _ in range(10):
+        opt.zero_grad(set_to_none=True)
+        logits = router(periph, query, query_mask=qmask, bitstream_prior=bs_prior)
+        loss = zoom_distillation_loss(logits, teacher, temperature=1.0)
+        loss.backward()
+        opt.step()
+        losses.append(float(loss.detach().item()))
+    assert losses[-1] < losses[0] * 0.5, f"expected loss drop, got {losses[0]:.4f} -> {losses[-1]:.4f}"
+
+
+def test_dual_stream_bridge_adapters_alignment_and_masks() -> None:
+    torch.manual_seed(2)
+    adapter = ZeroInitStreamAdapter(32)
+    x = torch.randn(5, 32)
+    assert torch.equal(adapter(x), x)
+    with torch.no_grad():
+        adapter.res_gate.fill_(0.5)
+    assert not torch.allclose(adapter(x), x)
+
+    cfg = DualStreamConfig(hidden_dim=32, router_dim=32, router_heads=4, router_layers=1, n_ctx_budget=20, n_fov_regions=8)
+    bridge = DualStreamFoveatedBridge(cfg)
+
+    p_tok = torch.randn(40, 32)
+    p_coords = torch.stack([torch.arange(40) // 4, torch.arange(40) % 4, (torch.arange(40) // 2) % 4], dim=-1)
+    p_ds = [torch.randn(40, 32), torch.randn(40, 32)]
+
+    k_fov = 6
+    f_tok = torch.randn(k_fov, 4, 32)
+    f_coords = torch.tensor([[0, 1, 2], [2, 0, 1], [1, 3, 0], [3, 2, 2], [4, 1, 1], [5, 0, 0]], dtype=torch.long)
+    gates = torch.linspace(0.1, 0.9, k_fov, requires_grad=True)
+
+    # Asymmetric DeepStack: p_ds present, f_ds None
+    ds_out = bridge.assemble_dual_stream(
+        p_tok, p_coords, p_ds, f_tok, f_coords, None, foveal_gates=gates
+    )
+    assert ds_out.n_periph == 20
+    assert ds_out.n_foveal == 24
+    assert ds_out.tokens.shape == (44, 32)
+    assert ds_out.tokens.shape[0] <= cfg.n_ctx_budget + 4 * cfg.n_fov_regions
+    assert ds_out.coords_tyx.shape == (44, 3)
+    assert ds_out.deepstack is not None and len(ds_out.deepstack) == 2
+    assert all(d.shape == (44, 32) for d in ds_out.deepstack)
+    # Foveal portion of synthesized deepstack is zero
+    assert torch.equal(ds_out.deepstack[0][20:], torch.zeros(24, 32))
+
+    # Straight-through gates preserve forward values AND carry gradient back to gates
+    ds_no_gate = bridge.assemble_dual_stream(p_tok, p_coords, p_ds, f_tok, f_coords, None)
+    assert torch.allclose(ds_out.tokens, ds_no_gate.tokens, atol=1e-6)
+    (ds_out.tokens[20:].pow(2).sum()).backward()
+    assert gates.grad is not None and float(gates.grad.abs().sum().item()) > 0.0
+
+    # Compatible with M-RoPE position ids (tokens_per_region=1)
+    L_vis = ds_out.coords_tyx.shape[0]
+    vmask = torch.zeros(1, L_vis + 6, dtype=torch.bool)
+    vmask[0, 2 : 2 + L_vis] = True
+    pos = mrope_position_ids_from_coords(vmask, ds_out.coords_tyx, tokens_per_region=1)
+    assert pos.shape == (3, 1, L_vis + 6)
+
+    # Mask selection modes: sparse_foveal & unified_kf
+    T, gh, gw = 16, 4, 4
+    valid = torch.ones(gh * gw, dtype=torch.bool)
+    valid[-2:] = False
+    student_logits = torch.randn(8, 2, 2)
+    scene_keys = torch.randn(8, 32)
+    for mode in ("sparse_foveal", "unified_kf"):
+        mask, info = bridge.select_foveal_mask(
+            student_logits,
+            scene_keys,
+            valid,
+            k_regions=20,
+            T=T,
+            grid_h=gh,
+            grid_w=gw,
+            hindsight_mask_prob=1.0,
+            training=True,
+            mode=mode,  # type: ignore[arg-type]
+        )
+        assert mask.shape == (T, gh * gw)
+        assert int(mask.sum().item()) == 20
+        assert not bool((mask & ~valid.unsqueeze(0)).any())
+        assert info["mode"] == mode
+        assert info["hindsight_masked"] is True
+
+
+def test_train_stage2_foveated_vlm_dry_run_stub(tmp_path: Path) -> None:
+    mod = _load_script("train_stage2_foveated_vlm")
+    out_dir = tmp_path / "stage2_stub"
+    mod.main([
+        "--dry-run-stub",
+        "--out-dir", str(out_dir),
+        "--max-train-examples", "4",
+        "--max-eval-examples", "4",
+        "--epochs", "2",
+        "--grad-accum", "2",
+        "--num-frames", "16",
+        "--scout-tpf", "8",
+        "--n-ctx-budget", "64",
+        "--n-fov-regions", "32",
+        "--native-size", "128",
+        "--grid", "8",
+        "--patch-size", "4",
+        "--stub-dim", "32",
+    ])
+
+    ckpt_path = out_dir / "best_stage2.pt"
+    log_path = out_dir / "train_log.jsonl"
+    summary_json_path = out_dir / "stage2_summary.json"
+    summary_md_path = out_dir / "stage2_summary.md"
+    assert ckpt_path.is_file()
+    assert log_path.is_file()
+    assert summary_json_path.is_file()
+    assert summary_md_path.is_file()
+
+    logs = [json.loads(line) for line in log_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    assert len(logs) >= 2
+
+    summary = json.loads(summary_json_path.read_text(encoding="utf-8"))
+    for key in ("dual_stream_step0", "dual_stream_trained"):
+        assert key in summary
+        assert summary[key]["router_ms"] >= 0.0
+        assert summary[key]["scout_llm_ms"] == 0.0
+        assert "zoom_router_recall@8" in summary[key]
+        assert "accuracy" in summary[key]
+    assert summary["checkpoint_bytes"] > 0
+
+    # Reload best_stage2.pt cleanly into fresh LoRA-injected stub + DualStreamFoveatedBridge
+    saved = torch.load(ckpt_path, map_location="cpu", weights_only=False)
+    ds_cfg = DualStreamConfig(**saved["config"]["dual_stream"])
+    fresh_bridge = DualStreamFoveatedBridge(ds_cfg)
+    fresh_bridge.load_state_dict(saved["bridge_state_dict"], strict=True)
+
+    fresh_scorer = mod.StubStage2Scorer(dim=saved["config"]["stub_dim"], seed=0)
+    inject_lora(
+        fresh_scorer,
+        r=saved["config"]["lora_r"],
+        alpha=saved["config"]["lora_alpha"],
+        dropout=saved["config"]["lora_dropout"],
+    )
+    load_lora_state_dict(fresh_scorer, saved["lora_state_dict"])
+
+
+def test_assemble_dual_stream_mrope_coord_scaling() -> None:
+    S_c, Hc, Wc = 32, 3, 4
+    T_tgt, H_tgt, W_tgt = 64, 16, 16
+    cfg = DualStreamConfig(
+        hidden_dim=16, router_dim=16, router_heads=4, router_layers=1,
+        n_ctx_budget=S_c * Hc * Wc, n_fov_regions=8,
+    )
+    bridge = DualStreamFoveatedBridge(cfg)
+
+    ts = torch.arange(S_c).repeat_interleave(Hc * Wc)
+    ys = torch.arange(Hc).repeat_interleave(Wc).repeat(S_c)
+    xs = torch.arange(Wc).repeat(S_c * Hc)
+    p_coords = torch.stack([ts, ys, xs], dim=-1)
+    p_tok = torch.randn(S_c * Hc * Wc, 16)
+    f_tok = torch.randn(4, 16)
+    f_coords = torch.tensor([[0, 0, 0], [21, 5, 7], [42, 10, 12], [63, 15, 15]], dtype=torch.long)
+
+    ds = bridge.assemble_dual_stream(
+        p_tok,
+        p_coords,
+        None,
+        f_tok,
+        f_coords,
+        None,
+        periph_grid_shw=(S_c, Hc, Wc),
+        target_grid_thw=(T_tgt, H_tgt, W_tgt),
+    )
+    p_scaled = ds.coords_tyx[: ds.n_periph]
+    assert int(p_scaled[:, 0].min().item()) == 0
+    assert int(p_scaled[:, 0].max().item()) == T_tgt - 1
+    assert int(p_scaled[:, 1].min().item()) >= 0
+    assert int(p_scaled[:, 1].max().item()) <= H_tgt - 1
+    assert int(p_scaled[:, 2].min().item()) >= 0
+    assert int(p_scaled[:, 2].max().item()) <= W_tgt - 1
+    # Endpoints / centers match the exact scaling formula
+    assert set(p_scaled[:, 1].unique().tolist()) == {2, 8, 13}
+    assert set(p_scaled[:, 2].unique().tolist()) == {2, 6, 10, 14}
+
+
+def test_encode_sparse_active_matches_full_encode_sparse() -> None:
+    from types import SimpleNamespace
+
+    mod = _load_script("train_stage2_foveated_vlm")
+    lv = _load_script("eval_long_video_foveation")
+    device = torch.device("cpu")
+    ns = SimpleNamespace(
+        grid=8,
+        native_size=128,
+        patch_size=4,
+        stub_dim=32,
+        seed=7,
+        model_id="stub",
+    )
+    backend = lv.StubLongVideoBackend(ns, device)
+
+    T, g = 16, 8
+    frames_u8 = torch.randint(0, 256, (T, 3, 128, 128), dtype=torch.uint8)
+    frames_float = frames_u8.float() / 255.0
+
+    mask_cpu = torch.zeros((T, g * g), dtype=torch.bool)
+    mask_cpu[1, [0, 5, 17]] = True
+    mask_cpu[4, [2, 63]] = True
+    mask_cpu[13, [10, 11, 20, 42]] = True
+
+    tok_full, _ds_full, coords_full = backend.encode_sparse(frames_float, mask_cpu)
+    tok_act, _ds_act, coords_act = mod._encode_sparse_active(backend, frames_u8, mask_cpu, g, device)
+
+    assert torch.equal(coords_act, coords_full)
+    assert torch.equal(tok_act, tok_full)
+
+
+def test_cache_excludes_frames_512_and_includes_choices(tmp_path: Path) -> None:
+    from types import SimpleNamespace
+
+    mod = _load_script("train_stage2_foveated_vlm")
+    lv = _load_script("eval_long_video_foveation")
+    p2f = _load_script("eval_p2_downstream")
+    device = torch.device("cpu")
+    args = SimpleNamespace(
+        grid=8,
+        native_size=128,
+        patch_size=4,
+        stub_dim=32,
+        seed=3,
+        model_id="stub",
+        num_frames=8,
+        scout_tpf=8,
+        dry_run_stub=True,
+    )
+    backend = lv.StubLongVideoBackend(args, device)
+    items = p2f.synthetic_mcq_items(2, args.seed)
+    video_frames_u8: dict[str, torch.Tensor] = {}
+    video_periph_cache: dict[str, dict[str, object]] = {}
+    cache_dir = tmp_path / "cache"
+
+    entry = mod._load_or_build_item_cache(
+        items[0], backend, args, device, cache_dir, video_frames_u8, video_periph_cache
+    )
+    assert "frames_512" not in entry
+    assert video_frames_u8[str(items[0].video_id)].dtype == torch.uint8
+
+    saved_files = list(cache_dir.glob("*.pt"))
+    assert len(saved_files) == 1
+    disk_entry = torch.load(saved_files[0], map_location="cpu", weights_only=False)
+    assert "frames_512" not in disk_entry
+
+
+def test_split_manifest_by_video_disjoint_stratified_and_deterministic(tmp_path: Path) -> None:
+    splitter = _load_script("split_manifest_by_video")
+    rows = []
+    # 2 duration buckets, 10 videos in bucket 60 and 2 videos in bucket 600 (multiple items per video)
+    for i in range(10):
+        vid = f"v60_{i}"
+        rows.append({"example_id": f"{vid}_a", "video_id": vid, "metadata": {"duration_group": 60}})
+        rows.append({"example_id": f"{vid}_b", "video_id": vid, "metadata": {"duration_group": 60}})
+    for i in range(2):
+        vid = f"v600_{i}"
+        # Test modal bucket assignment (two 600, one 15 -> 600) and top-level fallback on another row
+        rows.append({"example_id": f"{vid}_a", "video_id": vid, "metadata": {"duration_group": 600}})
+        rows.append({"example_id": f"{vid}_b", "video_id": vid, "duration_group": 600})
+        rows.append({"example_id": f"{vid}_c", "video_id": vid, "metadata": {"duration_group": 15}})
+
+    in_path = tmp_path / "manifest.jsonl"
+    train_a = tmp_path / "train_a.jsonl"
+    eval_a = tmp_path / "eval_a.jsonl"
+    train_b = tmp_path / "train_b.jsonl"
+    eval_b = tmp_path / "eval_b.jsonl"
+    in_path.write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+
+    splitter.main([
+        "--input", str(in_path),
+        "--train-out", str(train_a),
+        "--eval-out", str(eval_a),
+        "--eval-frac", "0.30",
+        "--stratify-key", "duration_group",
+        "--seed", "42",
+    ])
+    splitter.main([
+        "--input", str(in_path),
+        "--train-out", str(train_b),
+        "--eval-out", str(eval_b),
+        "--eval-frac", "0.30",
+        "--stratify-key", "duration_group",
+        "--seed", "42",
+    ])
+
+    assert train_a.read_text(encoding="utf-8") == train_b.read_text(encoding="utf-8")
+    assert eval_a.read_text(encoding="utf-8") == eval_b.read_text(encoding="utf-8")
+
+    tr_rows = [json.loads(line) for line in train_a.read_text(encoding="utf-8").splitlines() if line.strip()]
+    ev_rows = [json.loads(line) for line in eval_a.read_text(encoding="utf-8").splitlines() if line.strip()]
+    tr_vids = {r["video_id"] for r in tr_rows}
+    ev_vids = {r["video_id"] for r in ev_rows}
+
+    assert not (tr_vids & ev_vids)
+    assert len(tr_rows) + len(ev_rows) == len(rows)
+    assert len(tr_vids | ev_vids) == 12
+    assert len([v for v in ev_vids if v.startswith("v60_")]) == 3
+    assert len([v for v in ev_vids if v.startswith("v600_")]) == 1
+
+
+def test_split_manifest_by_video_min_one_eval_when_singletons(tmp_path: Path) -> None:
+    splitter = _load_script("split_manifest_by_video")
+    rows = [
+        {"example_id": "e1", "video_id": "v1", "duration_group": 15},
+        {"example_id": "e2", "video_id": "v2", "duration_group": 60},
+    ]
+    tr_rows, ev_rows, _stats = splitter.split_rows_by_video(rows, eval_frac=0.30, seed=0)
+    tr_vids = {r["video_id"] for r in tr_rows}
+    ev_vids = {r["video_id"] for r in ev_rows}
+    assert len(tr_vids) == 1
+    assert len(ev_vids) == 1
+    assert not (tr_vids & ev_vids)

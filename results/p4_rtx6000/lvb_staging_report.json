@@ -1,0 +1,75 @@
+{
+  "meta_source": "/home/ubuntu/data/longvideobench/lvb_val.json",
+  "duration_groups_filter": null,
+  "start_part": 2,
+  "stream_http": true,
+  "total_raw_rows": 1337,
+  "skipped_invalid_rows": 0,
+  "total_val_items_after_filter": 1337,
+  "total_extracted_items_all": 273,
+  "total_extracted_items_visual": 202,
+  "total_extracted_videos": 154,
+  "total_extracted_video_bytes": 5349141009,
+  "all_by_duration_group": {
+    "15": 35,
+    "3600": 111,
+    "60": 37,
+    "600": 90
+  },
+  "visual_by_duration_group": {
+    "15": 26,
+    "3600": 84,
+    "60": 30,
+    "600": 62
+  },
+  "all_by_question_category": {
+    "E2O": 17,
+    "E3E": 23,
+    "O2E": 22,
+    "O3O": 9,
+    "S2A": 14,
+    "S2E": 18,
+    "S2O": 11,
+    "SAA": 16,
+    "SOS": 15,
+    "SSS": 27,
+    "T2A": 11,
+    "T2E": 15,
+    "T2O": 11,
+    "T3E": 16,
+    "T3O": 13,
+    "TAA": 19,
+    "TOS": 16
+  },
+  "visual_by_question_category": {
+    "E2O": 17,
+    "E3E": 23,
+    "O2E": 22,
+    "O3O": 9,
+    "S2A": 14,
+    "S2E": 17,
+    "S2O": 11,
+    "SAA": 15,
+    "SOS": 15,
+    "SSS": 27,
+    "T2A": 1,
+    "T2E": 7,
+    "T2O": 6,
+    "T3E": 5,
+    "T3O": 4,
+    "TAA": 9
+  },
+  "extract_stats": {
+    "n_extracted": 105,
+    "n_skipped_existing": 0,
+    "skipped_unwanted": 434,
+    "bytes_extracted": 4009596552,
+    "truncated": true,
+    "truncated_member": null,
+    "truncated_error": "ReadError: unexpected end of data"
+  },
+  "manifests": {
+    "all": "/home/ubuntu/data/longvideobench/manifest_lvb_val_all.jsonl",
+    "visual": "/home/ubuntu/data/longvideobench/manifest_lvb_val_visual.jsonl"
+  }
+}
