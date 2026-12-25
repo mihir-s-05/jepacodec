@@ -26,8 +26,48 @@ __all__ = [
     "DualStreamTokens",
     "ZeroInitStreamAdapter",
     "ZoomRouterHead",
+    "adaptive_token_split",
     "zoom_distillation_loss",
 ]
+
+
+def adaptive_token_split(
+    duration_sec: float | None,
+    total_tokens: int = 1024,
+    *,
+    short_sec: float = 45.0,
+    medium_sec: float = 180.0,
+    short_ctx: int = 64,
+    medium_ctx: int = 128,
+    long_ctx: int = 256,
+) -> tuple[int, int]:
+    """Split ``total_tokens`` into ``(n_ctx_budget, n_fov_regions)`` by video duration.
+
+    Conserves ``n_ctx_budget + 4 * n_fov_regions == total_tokens`` (when aligned) and
+    clamps peripheral context cleanly for smaller ``total_tokens`` budgets so
+    ``n_fov_regions >= 1`` and ``n_ctx_budget + 4 * n_fov_regions <= total_tokens``.
+    """
+    total = int(total_tokens)
+    if total < 4:
+        raise ValueError(f"total_tokens must be >= 4, got {total_tokens}")
+    if duration_sec is None or math.isnan(float(duration_sec)) or float(duration_sec) <= 0.0:
+        raw_ctx = int(long_ctx)
+    else:
+        dur = float(duration_sec)
+        if dur <= float(short_sec):
+            raw_ctx = int(short_ctx)
+        elif dur <= float(medium_sec):
+            raw_ctx = int(medium_ctx)
+        else:
+            raw_ctx = int(long_ctx)
+
+    max_ctx = max(0, total - 4)
+    ctx = max(0, min(raw_ctx, max_ctx))
+    n_fov = (total - ctx) // 4
+    if n_fov < 1:
+        n_fov = 1
+        ctx = max(0, total - 4 * n_fov)
+    return ctx, n_fov
 
 
 @dataclass
@@ -324,6 +364,7 @@ class DualStreamFoveatedBridge(nn.Module):
         foveal_gates: Tensor | None = None,
         periph_grid_shw: tuple[int, int, int] | None = None,
         target_grid_thw: tuple[int, int, int] | None = None,
+        n_ctx_override: int | None = None,
     ) -> DualStreamTokens:
         """Compress Stream 1, adapt both streams, align M-RoPE coords & DeepStack, and concatenate."""
         p_tok = _flatten_stream_tokens(periph_tokens, "periph_tokens")
@@ -344,7 +385,8 @@ class DualStreamFoveatedBridge(nn.Module):
                         f"periph deepstack ({d.shape[0]}) != periph tokens ({p_tok.shape[0]})"
                     )
 
-        p_tok, p_coords, p_ds = self.compress_periph_stream(p_tok, p_coords, p_ds, self.cfg.n_ctx_budget)
+        eff_ctx_budget = self.cfg.n_ctx_budget if n_ctx_override is None else int(n_ctx_override)
+        p_tok, p_coords, p_ds = self.compress_periph_stream(p_tok, p_coords, p_ds, eff_ctx_budget)
         if periph_grid_shw is not None and target_grid_thw is not None and int(p_coords.shape[0]) > 0:
             S_c, Hc, Wc = (int(v) for v in periph_grid_shw)
             T_tgt, H_tgt, W_tgt = (int(v) for v in target_grid_thw)
@@ -367,7 +409,8 @@ class DualStreamFoveatedBridge(nn.Module):
                 .clamp(0, max(0, W_tgt - 1))
             )
             p_coords = torch.stack([t_new, y_new, x_new], dim=-1)
-        p_tok = self.periph_adapter(p_tok)
+        if int(p_tok.shape[0]) > 0:
+            p_tok = self.periph_adapter(p_tok)
 
         f_tok = _flatten_stream_tokens(foveal_tokens, "foveal_tokens")
         f_coords = _flatten_coords(foveal_coords, "foveal_coords")
@@ -401,7 +444,8 @@ class DualStreamFoveatedBridge(nn.Module):
         elif n_fov != k_coords:
             raise ValueError(f"foveal tokens ({n_fov}) and coords ({k_coords}) count mismatch")
 
-        f_tok = self.foveal_adapter(f_tok)
+        if int(f_tok.shape[0]) > 0:
+            f_tok = self.foveal_adapter(f_tok)
 
         if foveal_gates is not None and n_fov > 0:
             g = foveal_gates.reshape(-1)

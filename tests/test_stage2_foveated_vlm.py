@@ -19,6 +19,7 @@ from jepacodec.stage2 import (
     LoRALinear,
     ZeroInitStreamAdapter,
     ZoomRouterHead,
+    adaptive_token_split,
     inject_lora,
     load_lora_state_dict,
     lora_state_dict,
@@ -859,4 +860,350 @@ def test_video_periph_cache_bounded_to_two_videos(monkeypatch: pytest.MonkeyPatc
         mod._get_or_build_video_periph(it, backend, args, device, lru, vcache)
         assert len(vcache) <= 2
     assert list(vcache.keys()) == ["v3", "v4"]
+
+
+def test_adaptive_token_split_and_n_ctx_override() -> None:
+    # Standard 1024-token budget across short / medium / long / fallback durations
+    assert adaptive_token_split(10.0, 1024) == (64, 240)
+    assert adaptive_token_split(45.0, 1024) == (64, 240)
+    assert adaptive_token_split(45.1, 1024) == (128, 224)
+    assert adaptive_token_split(180.0, 1024) == (128, 224)
+    assert adaptive_token_split(180.1, 1024) == (256, 192)
+    assert adaptive_token_split(1200.0, 1024) == (256, 192)
+    assert adaptive_token_split(None, 1024) == (256, 192)
+    assert adaptive_token_split(0.0, 1024) == (256, 192)
+    assert adaptive_token_split(-12.0, 1024) == (256, 192)
+    assert adaptive_token_split(float("nan"), 1024) == (256, 192)
+
+    for dur in (10.0, 45.0, 90.0, 180.0, 600.0, None, 0.0, float("nan")):
+        n_ctx, n_fov = adaptive_token_split(dur, 1024)
+        assert n_fov >= 1
+        assert n_ctx + 4 * n_fov == 1024
+
+    # Small stub budgets clamp cleanly while keeping n_fov >= 1 and <= total_tokens
+    for total in (4, 8, 64, 192, 102):
+        for dur in (5.0, 90.0, 500.0, None):
+            n_ctx, n_fov = adaptive_token_split(dur, total)
+            assert n_fov >= 1
+            assert n_ctx >= 0
+            assert n_ctx + 4 * n_fov <= total
+            if total % 4 == 0 and n_ctx % 4 == 0:
+                assert n_ctx + 4 * n_fov == total
+
+    with pytest.raises(ValueError):
+        adaptive_token_split(30.0, 3)
+
+    # n_ctx_override works without mutating bridge.cfg.n_ctx_budget
+    cfg = DualStreamConfig(hidden_dim=16, router_dim=16, router_heads=4, router_layers=1, n_ctx_budget=20, n_fov_regions=8)
+    bridge = DualStreamFoveatedBridge(cfg)
+    p_tok = torch.randn(32, 16)
+    p_coords = torch.zeros(32, 3, dtype=torch.long)
+    f_tok = torch.randn(4, 16)
+    f_coords = torch.zeros(4, 3, dtype=torch.long)
+    out_zero = bridge.assemble_dual_stream(p_tok, p_coords, None, f_tok, f_coords, None, n_ctx_override=0)
+    assert out_zero.n_periph == 0
+    assert out_zero.n_foveal == 4
+    out_custom = bridge.assemble_dual_stream(p_tok, p_coords, None, f_tok, f_coords, None, n_ctx_override=8)
+    assert out_custom.n_periph == 8
+    assert out_custom.n_foveal == 4
+    assert bridge.cfg.n_ctx_budget == 20
+
+
+def test_phase3_router_freeze_bit_exact(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    mod = _load_script("train_stage2_foveated_vlm")
+    lv = _load_script("eval_long_video_foveation")
+
+    orig_warmup = mod._warmup_zoom_router
+    warmed_router_sd: dict[str, torch.Tensor] = {}
+
+    def _spy_warmup(bridge, train_data, eval_data, args, device):
+        stats = orig_warmup(bridge, train_data, eval_data, args, device)
+        warmed_router_sd.clear()
+        for k, v in bridge.zoom_router.state_dict().items():
+            warmed_router_sd[k] = v.detach().cpu().clone()
+        return stats
+
+    monkeypatch.setattr(mod, "_warmup_zoom_router", _spy_warmup)
+
+    def _fake_load_raw_video(item, args):
+        g = torch.Generator(device="cpu").manual_seed(mod.stable_seed("freeze-vid", item.video_id))
+        T, S = int(args.num_frames), int(args.native_size)
+        return torch.rand(T, 3, S, S, generator=g, dtype=torch.float32), [float(i) for i in range(T)]
+
+    monkeypatch.setattr(lv, "load_raw_video", _fake_load_raw_video)
+
+    out_dir = tmp_path / "router_freeze"
+    mod.main([
+        "--dry-run-stub",
+        "--out-dir", str(out_dir),
+        "--max-train-examples", "6",
+        "--max-eval-examples", "4",
+        "--router-warmup-epochs", "2",
+        "--router-warmup-batch-size", "2",
+        "--router-phase3-lr-scale", "0.0",
+        "--epochs", "2",
+        "--grad-accum", "2",
+        "--lr-lora", "1e-2",
+        "--lr-bridge", "1e-2",
+        "--num-frames", "16",
+        "--scout-tpf", "8",
+        "--n-ctx-budget", "64",
+        "--n-fov-regions", "32",
+        "--native-size", "128",
+        "--grid", "8",
+        "--patch-size", "4",
+        "--stub-dim", "32",
+    ])
+
+    assert warmed_router_sd, "expected Phase 2.5 router warmup spy to run"
+    saved = torch.load(out_dir / "best_stage2.pt", map_location="cpu", weights_only=False)
+    assert saved["config"]["router_phase3_lr_scale"] == 0.0
+
+    # zoom_router weights must be bit-for-bit identical before and after Phase 3
+    for k, ref_tensor in warmed_router_sd.items():
+        saved_tensor = saved["bridge_state_dict"][f"zoom_router.{k}"]
+        assert torch.equal(saved_tensor, ref_tensor), f"zoom_router.{k} drifted during Phase 3!"
+
+    # LoRA lora_B weights must have updated away from exact zero init
+    lora_b_norms = [
+        float(v.float().abs().sum().item())
+        for k, v in saved["lora_state_dict"].items()
+        if k.endswith(".lora_B")
+    ]
+    assert lora_b_norms and max(lora_b_norms) > 0.0
+
+    # Stream adapters (res_gate / type_gate) must have updated away from exact zero init
+    adapter_gate_vals = [
+        float(saved["bridge_state_dict"][k].float().abs().item())
+        for k in (
+            "periph_adapter.res_gate",
+            "periph_adapter.type_gate",
+            "foveal_adapter.res_gate",
+            "foveal_adapter.type_gate",
+        )
+    ]
+    assert max(adapter_gate_vals) > 0.0
+
+    logs = [
+        json.loads(line)
+        for line in (out_dir / "train_log.jsonl").read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    assert logs and all(row["lr_router"] == 0.0 for row in logs)
+
+
+def test_adaptive_ctx_combined_eval_and_contextual_query_cache(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from types import SimpleNamespace
+
+    mod = _load_script("train_stage2_foveated_vlm")
+    lv = _load_script("eval_long_video_foveation")
+
+    # _cache_key separates contextual vs input modes
+    dummy_item = SimpleNamespace(example_id="e1", video_id="v1")
+    args_ctx = SimpleNamespace(
+        num_frames=16, scout_tpf=8, grid=8, native_size=128, patch_size=4,
+        model_id="stub", dry_run_stub=True, query_embed_mode="contextual",
+    )
+    args_inp = SimpleNamespace(
+        num_frames=16, scout_tpf=8, grid=8, native_size=128, patch_size=4,
+        model_id="stub", dry_run_stub=True, query_embed_mode="input",
+    )
+    assert mod._cache_key(dummy_item, args_ctx) != mod._cache_key(dummy_item, args_inp)
+
+    def _write_manifest(path: Path, rows: list[dict]) -> None:
+        path.write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+
+    def _row(ex_id: str, vid: str, dur: float, ans: int = 0) -> dict:
+        return {
+            "example_id": ex_id,
+            "video_id": vid,
+            "dataset": "lvb",
+            "task": "qa",
+            "question": f"Q {ex_id}?",
+            "choices": ["A", "B", "C", "D"],
+            "answer_idx": ans,
+            "video_path": "",
+            "metadata": {"duration": dur, "duration_group": int(dur)},
+        }
+
+    tr_m = tmp_path / "train.jsonl"
+    ev_m = tmp_path / "eval.jsonl"
+    ex_m = tmp_path / "extra.jsonl"
+    _write_manifest(tr_m, [_row("t1", "vt1", 20.0, 0), _row("t2", "vt2", 100.0, 1), _row("t3", "vt3", 400.0, 2)])
+    _write_manifest(ev_m, [_row("e1", "ve1", 25.0, 0), _row("e2", "ve2", 120.0, 1), _row("e3", "ve3", 500.0, 2)])
+    _write_manifest(ex_m, [_row("x1", "vx1", 30.0, 1), _row("x2", "vx2", 300.0, 3)])
+
+    # Return duration from item.metadata so short/medium/long splits are exercised
+    def _fake_load_raw_video(item, args):
+        g = torch.Generator(device="cpu").manual_seed(mod.stable_seed("adapt-vid", item.video_id))
+        T, S = int(args.num_frames), int(args.native_size)
+        dur = float((item.metadata or {}).get("duration", 300.0))
+        times = [dur * (i / max(1, T - 1)) for i in range(T)]
+        return torch.rand(T, 3, S, S, generator=g, dtype=torch.float32), times
+
+    monkeypatch.setattr(lv, "load_raw_video", _fake_load_raw_video)
+
+    out_dir = tmp_path / "adaptive_run"
+    cache_dir = tmp_path / "cache"
+    mod.main([
+        "--dry-run-stub",
+        "--train-manifest", str(tr_m),
+        "--eval-manifest", str(ev_m),
+        "--extra-eval-manifests", f"extra_h={ex_m}",
+        "--cache-dir", str(cache_dir),
+        "--out-dir", str(out_dir),
+        "--query-embed-mode", "contextual",
+        "--adaptive-ctx-budget",
+        "--select-on-combined-eval",
+        "--router-warmup-epochs", "1",
+        "--router-warmup-batch-size", "2",
+        "--epochs", "2",
+        "--grad-accum", "2",
+        "--num-frames", "16",
+        "--scout-tpf", "8",
+        "--n-ctx-budget", "256",
+        "--n-fov-regions", "192",
+        "--native-size", "128",
+        "--grid", "8",
+        "--patch-size", "4",
+        "--stub-dim", "32",
+    ])
+
+    summary = json.loads((out_dir / "stage2_summary.json").read_text(encoding="utf-8"))
+    assert summary["config"]["query_embed_mode"] == "contextual"
+    assert summary["config"]["adaptive_ctx_budget"] is True
+    assert "val_sel_acc" in summary["best_metric"]
+    assert "extra_h" in summary["best_metric"]["extra_val_acc"]
+    assert "query_enc_ms" in summary["dual_stream_trained"]
+
+    recs = [
+        json.loads(line)
+        for line in (out_dir / "eval_records_trained.jsonl").read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    by_id = {r["example_id"]: r for r in recs}
+    # short=25s -> 64 ctx + 240*4=960 fov; medium=120s -> 128 ctx + 224*4=896 fov; long=500s -> 256 ctx + 192*4=768 fov
+    assert by_id["e1"]["n_foveal"] == 960
+    assert by_id["e2"]["n_foveal"] == 896
+    assert by_id["e3"]["n_foveal"] == 768
+    assert by_id["e1"]["n_periph"] <= 64
+    assert by_id["e2"]["n_periph"] <= 128
+    assert by_id["e3"]["n_periph"] <= 256
+    assert by_id["e1"]["n_foveal"] > by_id["e2"]["n_foveal"] > by_id["e3"]["n_foveal"]
+
+
+def test_uniform_dense_ctrl_dry_run_and_eval_only(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    mod = _load_script("train_stage2_foveated_vlm")
+    lv = _load_script("eval_long_video_foveation")
+
+    def _fake_load_raw_video(item, args):
+        g = torch.Generator(device="cpu").manual_seed(mod.stable_seed("unif-vid", item.video_id))
+        T, S = int(args.num_frames), int(args.native_size)
+        return torch.rand(T, 3, S, S, generator=g, dtype=torch.float32), [float(i) for i in range(T)]
+
+    monkeypatch.setattr(lv, "load_raw_video", _fake_load_raw_video)
+
+    eval_items = mod._make_stub_splits(
+        mod.parse_args([
+            "--dry-run-stub", "--out-dir", str(tmp_path / "uniform_ctrl"),
+            "--max-train-examples", "4", "--max-eval-examples", "4",
+        ])
+    )[1]
+    eval_manifest = tmp_path / "eval_m.jsonl"
+    eval_manifest.write_text(
+        "\n".join(
+            json.dumps({
+                "example_id": it.example_id,
+                "video_id": it.video_id,
+                "dataset": it.dataset,
+                "task": it.task,
+                "question": it.question,
+                "choices": list(it.choices),
+                "answer_idx": int(it.answer_idx),
+                "video_path": "",
+            })
+            for it in eval_items
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+    out_dir = tmp_path / "uniform_ctrl"
+    cache_dir = tmp_path / "cache"
+    mod.main([
+        "--dry-run-stub",
+        "--foveal-mode", "uniform_dense_ctrl",
+        "--cache-dir", str(cache_dir),
+        "--out-dir", str(out_dir),
+        "--max-train-examples", "4",
+        "--max-eval-examples", "4",
+        "--router-warmup-epochs", "3",
+        "--epochs", "2",
+        "--grad-accum", "2",
+        "--num-frames", "16",
+        "--scout-tpf", "8",
+        "--n-ctx-budget", "256",
+        "--n-fov-regions", "192",
+        "--native-size", "128",
+        "--grid", "8",
+        "--patch-size", "4",
+        "--stub-dim", "32",
+    ])
+
+    summary = json.loads((out_dir / "stage2_summary.json").read_text(encoding="utf-8"))
+    assert summary["config"]["foveal_mode"] == "uniform_dense_ctrl"
+    assert "router_warmup" not in summary
+    assert "dual_stream_router_warmed" not in summary
+    assert summary["config"]["router_phase3_lr_scale"] == 0.0
+
+    for phase in ("dual_stream_step0", "dual_stream_trained"):
+        m = summary[phase]
+        assert m["scout_vit_ms"] == 0.0
+        assert m["query_enc_ms"] == 0.0
+        assert m["router_ms"] == 0.0
+        assert m["scout_llm_ms"] == 0.0
+        assert m["mean_total_tokens"] <= 1024.0
+
+    recs = [
+        json.loads(line)
+        for line in (out_dir / "eval_records_trained.jsonl").read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    assert recs
+    for r in recs:
+        assert r["n_periph"] == 0
+        assert r["total_tokens"] <= 1024
+        assert r["scout_vit_ms"] == 0.0
+        assert r["query_enc_ms"] == 0.0
+        assert r["router_ms"] == 0.0
+
+    # Reload best_stage2.pt in --eval-only cleanly
+    eval_out = tmp_path / "uniform_ctrl_eval"
+    mod.main([
+        "--dry-run-stub",
+        "--eval-only",
+        "--checkpoint", str(out_dir / "best_stage2.pt"),
+        "--eval-manifest", str(eval_manifest),
+        "--cache-dir", str(cache_dir),
+        "--out-dir", str(eval_out),
+        "--max-eval-examples", "4",
+        "--num-frames", "16",
+        "--scout-tpf", "8",
+        "--n-ctx-budget", "256",
+        "--n-fov-regions", "192",
+        "--native-size", "128",
+        "--grid", "8",
+        "--patch-size", "4",
+        "--stub-dim", "32",
+    ])
+    ev_summary = json.loads((eval_out / "stage2_summary.json").read_text(encoding="utf-8"))
+    assert ev_summary["eval_only"] is True
+    assert ev_summary["config"]["foveal_mode"] == "uniform_dense_ctrl"
+    assert ev_summary["dual_stream_trained"]["scout_vit_ms"] == 0.0
+    assert ev_summary["dual_stream_trained"]["router_ms"] == 0.0
+    assert ev_summary["dual_stream_trained"]["mean_total_tokens"] <= 1024.0
 

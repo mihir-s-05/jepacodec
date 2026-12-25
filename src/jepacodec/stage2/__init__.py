@@ -8,6 +8,7 @@ from jepacodec.stage2.dual_stream import (
     DualStreamTokens,
     ZeroInitStreamAdapter,
     ZoomRouterHead,
+    adaptive_token_split,
     zoom_distillation_loss,
 )
 from jepacodec.stage2.lora import (
@@ -24,6 +25,7 @@ __all__ = [
     "LoRALinear",
     "ZeroInitStreamAdapter",
     "ZoomRouterHead",
+    "adaptive_token_split",
     "inject_lora",
     "load_lora_state_dict",
     "lora_state_dict",

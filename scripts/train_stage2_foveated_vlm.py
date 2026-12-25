@@ -47,18 +47,21 @@ from torch import (
 from jepacodec.benchmarks.real_video import (
     letterbox_frames_with_meta,
     resize_frames_rectangular,
+    uniform_frame_indices,
 )
 from jepacodec.oracle.taylor import (
     DEFAULT_SCORING_PROTOCOL,
     scoring_prefix_and_candidates,
 )
 from jepacodec.routing.long_video import (
+    _normalize_valid_mask,
     upsample_scout_attention_to_regions,
 )
 from jepacodec.sensors.bitstream import parse_bitstream_profile
 from jepacodec.stage2 import (
     DualStreamConfig,
     DualStreamFoveatedBridge,
+    adaptive_token_split,
     inject_lora,
     load_lora_state_dict,
     lora_state_dict,
@@ -216,6 +219,8 @@ def _make_lazy_ref(entry: dict[str, Any], cache_path: Path, item: Any) -> dict[s
         "scout_grid_shw": tuple(int(v) for v in entry["scout_grid_shw"]),
         "num_frames": int(entry["num_frames"]),
         "scout_vit_ms": float(entry["scout_vit_ms"]),
+        "query_enc_ms": float(entry.get("query_enc_ms", 0.0)),
+        "duration_sec": float(entry.get("duration_sec", 0.0)),
     }
 
 
@@ -228,7 +233,12 @@ def _materialize_entry(entry: dict[str, Any]) -> dict[str, Any]:
 
 
 def _cache_key(item: Any, args: argparse.Namespace) -> str:
-    payload = f"{item.example_id}|{item.video_id}|{args.num_frames}|{args.scout_tpf}|{args.grid}|{args.native_size}|{args.patch_size}|{args.model_id}|{int(args.dry_run_stub)}"
+    qmode = str(getattr(args, "query_embed_mode", "contextual"))
+    payload = (
+        f"{item.example_id}|{item.video_id}|{args.num_frames}|{args.scout_tpf}|"
+        f"{args.grid}|{args.native_size}|{args.patch_size}|{args.model_id}|"
+        f"{int(args.dry_run_stub)}|{qmode}"
+    )
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:24]
 
 
@@ -267,6 +277,8 @@ def _get_or_build_video_periph(
 
     g, S_px = int(args.grid), int(args.native_size)
     raw, _times = predecoded if predecoded is not None else lv.load_raw_video(item, args)
+    meta_dur = (getattr(item, "metadata", None) or {}).get("duration")
+    duration_sec = float(_times[-1]) if _times else float(meta_dur or 0.0)
     frames_512, meta = letterbox_frames_with_meta(raw, S_px)
     if vid not in video_frames_u8:
         video_frames_u8[vid] = (frames_512.clamp(0.0, 1.0) * 255.0).round().to(torch.uint8).cpu()
@@ -306,6 +318,7 @@ def _get_or_build_video_periph(
         "bitstream_prior": bs_prior,
         "scout_rect": scout_rect,
         "scout_vit_ms": float(sv_ms),
+        "duration_sec": duration_sec,
     }
     video_periph_cache[vid] = v_entry
     while len(video_periph_cache) > 2:
@@ -365,6 +378,7 @@ def _load_or_build_item_cache(
     teacher_attn_shw = sr.scores_shw.detach().float().cpu()
 
     # Query embeddings [L_q, D] including MCQ candidate choices
+    qmode = str(getattr(args, "query_embed_mode", "contextual"))
     q_text = (
         item.question
         if (item.direct or not item.choices)
@@ -372,9 +386,12 @@ def _load_or_build_item_cache(
     )
     D = int(p_tok_cpu.shape[-1])
     if args.dry_run_stub:
-        qg = torch.Generator(device="cpu").manual_seed(stable_seed("stage2-q-emb", item.example_id, q_text))
+        qg = torch.Generator(device="cpu").manual_seed(
+            stable_seed("stage2-q-emb", qmode, item.example_id, q_text)
+        )
         L_q = max(4, min(16, len(q_text.split()) + 2))
         query_embeds = torch.randn(L_q, D, generator=qg, dtype=torch.float32)
+        query_enc_ms = 0.0
     else:  # pragma: no cover - GPU + HF weights
         o = backend.b.oracle
         tok = o.processor.tokenizer
@@ -384,8 +401,23 @@ def _load_or_build_item_cache(
         )
         if q_ids.shape[1] == 0:
             q_ids = torch.zeros((1, 1), dtype=torch.long, device=device)
-        with torch.no_grad():
-            query_embeds = o.model.get_input_embeddings()(q_ids)[0].detach().cpu()
+        if qmode == "contextual":
+            def _encode_query_ctx() -> Tensor:
+                with torch.no_grad(), torch.autocast(
+                    "cuda", dtype=torch.bfloat16, enabled=device.type == "cuda"
+                ):
+                    q_vmask = torch.zeros_like(q_ids, dtype=torch.bool)
+                    q_pos = o.position_ids(q_ids, q_vmask)
+                    q_emb_in = o.model.get_input_embeddings()(q_ids)
+                    return o._hidden_states(
+                        q_emb_in, torch.ones_like(q_ids), q_pos, q_vmask, None
+                    )[0].detach().cpu()
+
+            query_embeds, query_enc_ms = timed(device, _encode_query_ctx)
+        else:
+            with torch.no_grad():
+                query_embeds = o.model.get_input_embeddings()(q_ids)[0].detach().cpu()
+            query_enc_ms = 0.0
 
     entry: dict[str, Any] = {
         "item": item,
@@ -399,6 +431,8 @@ def _load_or_build_item_cache(
         "query_embeds": query_embeds,
         "teacher_attn_shw": teacher_attn_shw,
         "scout_vit_ms": float(v_entry["scout_vit_ms"]),
+        "query_enc_ms": float(query_enc_ms),
+        "duration_sec": float(v_entry.get("duration_sec", 0.0)),
         "num_frames": T,
     }
     if cache_path is not None:
@@ -671,6 +705,86 @@ def _warmup_zoom_router(
     }
 
 
+def _build_uniform_dense_mask(
+    valid_mask: Tensor,
+    total_regions: int,
+    T: int,
+    grid_h: int,
+    grid_w: int,
+) -> tuple[Tensor, dict[str, Any]]:
+    """Deterministic uniform keyframe mask for iso-token ``uniform_dense_ctrl``."""
+    R = int(grid_h) * int(grid_w)
+    valid_2d = _normalize_valid_mask(valid_mask, int(T), R, valid_mask.device)
+    target = min(int(total_regions), int(valid_2d.sum().item()))
+    mask = torch.zeros((int(T), R), dtype=torch.bool, device=valid_2d.device)
+    if target <= 0:
+        return mask, {
+            "mode": "uniform_dense_ctrl",
+            "hindsight_masked": False,
+            "k_bu": 0,
+            "k_td": 0,
+            "uniform_kf_frames": [],
+            "unique_frames": 0,
+        }
+
+    v_per_frame = max(1, int(valid_2d.sum(dim=1).max().item()))
+    n_kf = max(1, min(int(T), target // v_per_frame))
+    kf_frames = list(dict.fromkeys(uniform_frame_indices(int(T), n_kf)))
+
+    for t in kf_frames:
+        rem = target - int(mask.sum().item())
+        if rem <= 0:
+            break
+        avail = valid_2d[t] & ~mask[t]
+        n_avail = int(avail.sum().item())
+        if n_avail <= rem:
+            mask[t] |= avail
+        else:
+            idx = avail.nonzero(as_tuple=False).flatten()[:rem]
+            mask[t, idx] = True
+
+    rem = target - int(mask.sum().item())
+    if rem > 0:
+        kf_set = set(kf_frames)
+        cand_frames = [t for t in range(int(T)) if t not in kf_set]
+        ordered_cands: list[int] = []
+        if cand_frames:
+            n_need = max(1, math.ceil(rem / v_per_frame))
+            pick_pos = uniform_frame_indices(len(cand_frames), min(len(cand_frames), n_need))
+            seen_p: set[int] = set()
+            for p in pick_pos:
+                if p not in seen_p:
+                    seen_p.add(p)
+                    ordered_cands.append(cand_frames[p])
+            for i, t in enumerate(cand_frames):
+                if i not in seen_p:
+                    ordered_cands.append(t)
+        for t in ordered_cands:
+            rem = target - int(mask.sum().item())
+            if rem <= 0:
+                break
+            avail = valid_2d[t] & ~mask[t]
+            n_avail = int(avail.sum().item())
+            if n_avail == 0:
+                continue
+            if n_avail <= rem:
+                mask[t] |= avail
+            else:
+                idx = avail.nonzero(as_tuple=False).flatten()
+                pick = torch.linspace(0, n_avail - 1, rem, device=idx.device).round().long()
+                mask[t, idx[pick]] = True
+
+    n_sel = int(mask.sum().item())
+    return mask, {
+        "mode": "uniform_dense_ctrl",
+        "hindsight_masked": False,
+        "k_bu": n_sel,
+        "k_td": 0,
+        "uniform_kf_frames": kf_frames,
+        "unique_frames": int(mask.any(dim=1).sum().item()),
+    }
+
+
 def _forward_example(
     entry: dict[str, Any],
     video_frames_u8: _VideoFrameLRU | dict[str, Tensor],
@@ -701,27 +815,69 @@ def _forward_example(
     coarse_keys = entry["coarse_scene_keys"].to(device)
     valid_mask = entry["valid_mask"].to(device)
 
-    (student_logits, router_ms) = timed(
-        device,
-        lambda: bridge.zoom_router(p_4d, q_emb_3d, query_mask=q_mask, bitstream_prior=bs_prior)[0],
-    )  # [S_c, P]
-    student_shw = student_logits.reshape(S_c, Hc, Wc)
-    zoom_loss = zoom_distillation_loss(student_shw.unsqueeze(0), teacher_shw.unsqueeze(0))
+    is_uniform_ctrl = str(args.foveal_mode) == "uniform_dense_ctrl"
+    total_tok = int(args.n_ctx_budget) + 4 * int(args.n_fov_regions)
 
-    mask, mask_info = bridge.select_foveal_mask(
-        student_shw,
-        coarse_keys,
-        valid_mask,
-        int(args.n_fov_regions),
-        T,
-        bu_frac=bridge.cfg.bu_codec_frac,
-        grid_h=g,
-        grid_w=g,
-        hindsight_mask_prob=bridge.cfg.hindsight_mask_prob,
-        training=training,
-        mode=args.foveal_mode,
-        content_only=True,
-    )
+    if is_uniform_ctrl:
+        total_regions = max(1, total_tok // 4)
+        n_ctx_override: int | None = 0
+        scout_vit_ms = 0.0
+        query_enc_ms = 0.0
+        router_ms = 0.0
+        zoom_loss = torch.zeros((), device=device, dtype=torch.float32)
+        r8 = 0.0
+        foveal_gates: Tensor | None = None
+        mask, mask_info = _build_uniform_dense_mask(valid_mask, total_regions, T, g, g)
+    else:
+        scout_vit_ms = float(entry["scout_vit_ms"])
+        query_enc_ms = float(entry.get("query_enc_ms", 0.0))
+        if bool(getattr(args, "adaptive_ctx_budget", False)):
+            duration_sec = entry.get("duration_sec")
+            if duration_sec is None or float(duration_sec) <= 0.0:
+                meta_d = (getattr(item, "metadata", None) or {}).get("duration")
+                duration_sec = float(meta_d) if meta_d is not None else None
+            n_ctx_override, n_fov_regions = adaptive_token_split(
+                duration_sec,
+                total_tokens=total_tok,
+                long_ctx=int(args.n_ctx_budget),
+            )
+        else:
+            n_ctx_override = None
+            n_fov_regions = int(args.n_fov_regions)
+
+        (student_logits, router_ms) = timed(
+            device,
+            lambda: bridge.zoom_router(p_4d, q_emb_3d, query_mask=q_mask, bitstream_prior=bs_prior)[0],
+        )  # [S_c, P]
+        student_shw = student_logits.reshape(S_c, Hc, Wc)
+        zoom_loss = zoom_distillation_loss(student_shw.unsqueeze(0), teacher_shw.unsqueeze(0))
+
+        mask, mask_info = bridge.select_foveal_mask(
+            student_shw,
+            coarse_keys,
+            valid_mask,
+            n_fov_regions,
+            T,
+            bu_frac=bridge.cfg.bu_codec_frac,
+            grid_h=g,
+            grid_w=g,
+            hindsight_mask_prob=bridge.cfg.hindsight_mask_prob,
+            training=training,
+            mode=args.foveal_mode,
+            content_only=True,
+        )
+
+        # Differentiable straight-through gates mapped from student_shw onto selected mask regions
+        t_stride = 2 if (S_c < T and 2 * S_c >= T) else 1
+        reg_logits = upsample_scout_attention_to_regions(
+            student_shw, T, grid_h=g, grid_w=g, valid_mask=valid_mask, temporal_stride=t_stride,
+            content_only=True,
+        )
+        reg_probs = F.softmax(reg_logits.reshape(-1), dim=0).view(T, g * g)
+        t_idx, r_idx = mask.nonzero(as_tuple=True)
+        foveal_gates = reg_probs[t_idx, r_idx]
+        r8 = zoom_recall_at_k(student_shw, teacher_shw, k=8)
+
     mask_cpu = mask.cpu()
     vid = str(item.video_id)
     if vid not in video_frames_u8:
@@ -730,16 +886,6 @@ def _forward_example(
     (fov_tok, fov_ds, fov_coords), sparse_vit_ms = timed(
         device, lambda: _encode_sparse_active(backend, frames_u8, mask_cpu, g, device)
     )
-
-    # Differentiable straight-through gates mapped from student_shw onto selected mask regions
-    t_stride = 2 if (S_c < T and 2 * S_c >= T) else 1
-    reg_logits = upsample_scout_attention_to_regions(
-        student_shw, T, grid_h=g, grid_w=g, valid_mask=valid_mask, temporal_stride=t_stride,
-        content_only=True,
-    )
-    reg_probs = F.softmax(reg_logits.reshape(-1), dim=0).view(T, g * g)
-    t_idx, r_idx = mask.nonzero(as_tuple=True)
-    foveal_gates = reg_probs[t_idx, r_idx]
 
     ds_tok = bridge.assemble_dual_stream(
         p_tok,
@@ -751,6 +897,7 @@ def _forward_example(
         foveal_gates=foveal_gates,
         periph_grid_shw=(S_c, Hc, Wc),
         target_grid_thw=(T, 2 * g, 2 * g),
+        n_ctx_override=n_ctx_override,
     )
 
     def _run_llm() -> tuple[Tensor, int]:
@@ -808,19 +955,19 @@ def _forward_example(
         return loss, correct
 
     (task_loss, correct), llm_ms = timed(device, _run_llm)
-    r8 = zoom_recall_at_k(student_shw, teacher_shw, k=8)
 
     return {
         "task_loss": task_loss,
         "zoom_loss": zoom_loss,
         "correct": correct,
         "zoom_recall_at_8": r8,
-        "scout_vit_ms": float(entry["scout_vit_ms"]),
+        "scout_vit_ms": float(scout_vit_ms),
+        "query_enc_ms": float(query_enc_ms),
         "router_ms": float(router_ms),
         "sparse_vit_ms": float(sparse_vit_ms),
         "llm_ms": float(llm_ms),
         "scout_llm_ms": 0.0,
-        "wall_clock_ms": float(entry["scout_vit_ms"]) + float(router_ms) + float(sparse_vit_ms) + float(llm_ms),
+        "wall_clock_ms": float(scout_vit_ms) + float(query_enc_ms) + float(router_ms) + float(sparse_vit_ms) + float(llm_ms),
         "total_tokens": int(ds_tok.tokens.shape[0]),
         "n_periph": int(ds_tok.n_periph),
         "n_foveal": int(ds_tok.n_foveal),
@@ -871,12 +1018,15 @@ def _evaluate_split(
                         "correct": int(out["correct"]),
                         "zoom_recall_at_8": float(out["zoom_recall_at_8"]),
                         "scout_vit_ms": float(out["scout_vit_ms"]),
+                        "query_enc_ms": float(out["query_enc_ms"]),
                         "router_ms": float(out["router_ms"]),
                         "sparse_vit_ms": float(out["sparse_vit_ms"]),
                         "llm_ms": float(out["llm_ms"]),
                         "scout_llm_ms": float(out["scout_llm_ms"]),
                         "wall_clock_ms": float(out["wall_clock_ms"]),
                         "total_tokens": int(out["total_tokens"]),
+                        "n_periph": int(out["n_periph"]),
+                        "n_foveal": int(out["n_foveal"]),
                     }
                 )
 
@@ -901,6 +1051,7 @@ def _evaluate_split(
         "task_loss": float(statistics.fmean(float(r["task_loss"].item()) for r in rows)) if rows else 0.0,
         "zoom_loss": float(statistics.fmean(float(r["zoom_loss"].item()) for r in rows)) if rows else 0.0,
         "scout_vit_ms": med("scout_vit_ms"),
+        "query_enc_ms": med("query_enc_ms"),
         "router_ms": med("router_ms"),
         "sparse_vit_ms": med("sparse_vit_ms"),
         "llm_ms": med("llm_ms"),
@@ -946,17 +1097,22 @@ def _build_backend_and_lora_root(args: argparse.Namespace, device: torch.device)
 def _format_row(label: str, m: dict[str, Any]) -> str:
     return (
         f"| {label} | {m['n_eval']} | {m['accuracy']:.3f} | {m['zoom_router_recall@8']:.3f} | "
-        f"{m['mean_total_tokens']:.1f} | {m['scout_vit_ms']:.2f} | {m['router_ms']:.2f} | "
-        f"{m['scout_llm_ms']:.1f} | {m['sparse_vit_ms']:.2f} | {m['llm_ms']:.2f} | {m['wall_clock_ms']:.2f} |"
+        f"{m['mean_total_tokens']:.1f} | {m['scout_vit_ms']:.2f} | {m.get('query_enc_ms', 0.0):.2f} | "
+        f"{m['router_ms']:.2f} | {m['scout_llm_ms']:.1f} | {m['sparse_vit_ms']:.2f} | "
+        f"{m['llm_ms']:.2f} | {m['wall_clock_ms']:.2f} |"
     )
 
 
 def _format_summary_md(summary: dict[str, Any]) -> str:
+    cfg = summary["config"]
     lines = [
         "# Stage 2 Dual-Stream Codec-Foveated LoRA VLM Summary",
         "",
-        f"- dry_run_stub: `{summary['config']['dry_run_stub']}`",
-        f"- foveal_mode: `{summary['config']['foveal_mode']}`",
+        f"- dry_run_stub: `{cfg['dry_run_stub']}`",
+        f"- foveal_mode: `{cfg['foveal_mode']}`",
+        f"- query_embed_mode: `{cfg.get('query_embed_mode', 'input')}`",
+        f"- adaptive_ctx_budget: `{cfg.get('adaptive_ctx_budget', False)}`",
+        f"- router_phase3_lr_scale: `{cfg.get('router_phase3_lr_scale', 'n/a')}`",
         f"- checkpoint_bytes: `{summary['checkpoint_bytes']}`",
     ]
     if summary.get("eval_only"):
@@ -969,8 +1125,8 @@ def _format_summary_md(summary: dict[str, Any]) -> str:
         )
     lines += [
         "",
-        "| Model | N | Acc | Zoom R@8 | Tokens | scout_vit ms | router ms | scout_llm ms | sparse_vit ms | llm ms | wall ms |",
-        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+        "| Model | N | Acc | Zoom R@8 | Tokens | scout_vit ms | q_enc ms | router ms | scout_llm ms | sparse_vit ms | llm ms | wall ms |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     if summary.get("dual_stream_step0") is not None:
         lines.append(_format_row("dual_stream_step0", summary["dual_stream_step0"]))
@@ -1005,11 +1161,20 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--router-warmup-epochs", type=int, default=15)
     ap.add_argument("--router-warmup-lr", type=float, default=2e-3)
     ap.add_argument("--router-warmup-batch-size", type=int, default=32)
+    ap.add_argument("--router-phase3-lr-scale", type=float, default=None)
+    ap.add_argument("--query-embed-mode", type=str, choices=("contextual", "input"), default="contextual")
+    ap.add_argument("--adaptive-ctx-budget", action="store_true")
+    ap.add_argument("--select-on-combined-eval", action="store_true")
     ap.add_argument("--num-frames", type=int, default=64)
     ap.add_argument("--scout-tpf", type=int, default=12)
     ap.add_argument("--n-ctx-budget", type=int, default=256)
     ap.add_argument("--n-fov-regions", type=int, default=192)
-    ap.add_argument("--foveal-mode", type=str, choices=("sparse_foveal", "unified_kf"), default="sparse_foveal")
+    ap.add_argument(
+        "--foveal-mode",
+        type=str,
+        choices=("sparse_foveal", "unified_kf", "uniform_dense_ctrl"),
+        default="sparse_foveal",
+    )
     ap.add_argument("--lora-r", type=int, default=16)
     ap.add_argument("--lora-alpha", type=float, default=32.0)
     ap.add_argument("--lora-dropout", type=float, default=0.05)
@@ -1208,6 +1373,8 @@ def main(argv: Sequence[str] | None = None) -> None:
         ckpt_mode = saved["config"].get("foveal_mode")
         if ckpt_mode:
             args.foveal_mode = str(ckpt_mode)
+        if "adaptive_ctx_budget" in saved["config"]:
+            args.adaptive_ctx_budget = bool(saved["config"]["adaptive_ctx_budget"])
         ds_cfg = DualStreamConfig(**saved["config"]["dual_stream"])
         bridge = DualStreamFoveatedBridge(ds_cfg).to(device)
         inject_lora(
@@ -1308,10 +1475,11 @@ def main(argv: Sequence[str] | None = None) -> None:
     }
 
     # Phase 2.5: Fast ZoomRouterHead warm-up pre-training (before LoRA)
+    is_uniform_ctrl = str(args.foveal_mode) == "uniform_dense_ctrl"
     router_warmup_stats: dict[str, Any] | None = None
     router_warmed_metrics: dict[str, Any] | None = None
     extra_eval_router_warmed: dict[str, dict[str, Any]] = {}
-    if int(args.router_warmup_epochs) > 0 and train_cache:
+    if int(args.router_warmup_epochs) > 0 and train_cache and not is_uniform_ctrl:
         print(
             f"[stage2] Phase 2.5: ZoomRouterHead warm-up ({int(args.router_warmup_epochs)} epochs, "
             f"lr={float(args.router_warmup_lr)}, bs={int(args.router_warmup_batch_size)})",
@@ -1354,6 +1522,20 @@ def main(argv: Sequence[str] | None = None) -> None:
         )
 
     # Phase 3: Joint LoRA + Bridge + Distilled ZoomRouter training
+    if is_uniform_ctrl:
+        eff_router_lr_scale = 0.0
+    elif args.router_phase3_lr_scale is None:
+        eff_router_lr_scale = 0.0 if int(args.router_warmup_epochs) > 0 else 1.0
+    else:
+        eff_router_lr_scale = float(args.router_phase3_lr_scale)
+
+    if is_uniform_ctrl:
+        for p in bridge.periph_adapter.parameters():
+            p.requires_grad_(False)
+    if eff_router_lr_scale <= 0.0:
+        for p in bridge.zoom_router.parameters():
+            p.requires_grad_(False)
+
     replaced_modules = inject_lora(
         lora_root,
         target_names=("q_proj", "k_proj", "v_proj", "o_proj"),
@@ -1362,7 +1544,18 @@ def main(argv: Sequence[str] | None = None) -> None:
         dropout=float(args.lora_dropout),
     )
     lora_params = [p for p in lora_root.parameters() if p.requires_grad]
-    bridge_params = [p for p in bridge.parameters() if p.requires_grad]
+    adapter_params = [
+        p
+        for m in (bridge.periph_adapter, bridge.foveal_adapter)
+        for p in m.parameters()
+        if p.requires_grad
+    ]
+    router_params = (
+        [p for p in bridge.zoom_router.parameters() if p.requires_grad]
+        if eff_router_lr_scale > 0.0
+        else []
+    )
+    trainable_params = lora_params + adapter_params + router_params
 
     gc_enabled = False
     prev_model_use_cache: bool | None = None
@@ -1395,12 +1588,19 @@ def main(argv: Sequence[str] | None = None) -> None:
         if gc_enabled and hasattr(hf_model, "enable_input_require_grads"):
             hf_model.enable_input_require_grads()
 
-    optimizer = torch.optim.AdamW(
-        [
-            {"params": lora_params, "lr": float(args.lr_lora), "weight_decay": 0.01},
-            {"params": bridge_params, "lr": float(args.lr_bridge), "weight_decay": 0.01},
-        ]
-    )
+    param_groups: list[dict[str, Any]] = [
+        {"params": lora_params, "lr": float(args.lr_lora), "weight_decay": 0.01},
+        {"params": adapter_params, "lr": float(args.lr_bridge), "weight_decay": 0.01},
+    ]
+    if router_params:
+        param_groups.append(
+            {
+                "params": router_params,
+                "lr": float(args.lr_bridge) * eff_router_lr_scale,
+                "weight_decay": 0.01,
+            }
+        )
+    optimizer = torch.optim.AdamW(param_groups)
     grad_accum = max(1, int(args.grad_accum))
     steps_per_epoch = max(1, math.ceil(len(train_cache) / grad_accum))
     total_planned_steps = max(1, steps_per_epoch * max(1, int(args.epochs)))
@@ -1414,7 +1614,22 @@ def main(argv: Sequence[str] | None = None) -> None:
     opt_step = 0
     stop_early = False
 
-    def _save_ckpt(epoch: int, metrics: dict[str, Any]) -> None:
+    def _save_ckpt(
+        epoch: int,
+        metrics: dict[str, Any],
+        *,
+        sel_acc: float | None = None,
+        extra_val_accs: dict[str, float] | None = None,
+    ) -> None:
+        best_metric: dict[str, Any] = {
+            "epoch": int(epoch),
+            "val_acc": float(metrics["accuracy"]),
+            "val_zoom_recall_at_8": float(metrics["zoom_router_recall@8"]),
+        }
+        if sel_acc is not None:
+            best_metric["val_sel_acc"] = float(sel_acc)
+        if extra_val_accs:
+            best_metric["extra_val_acc"] = {k: float(v) for k, v in extra_val_accs.items()}
         ckpt = {
             "lora_state_dict": lora_state_dict(lora_root),
             "bridge_state_dict": {k: v.detach().cpu().clone() for k, v in bridge.state_dict().items()},
@@ -1424,6 +1639,9 @@ def main(argv: Sequence[str] | None = None) -> None:
                 "lora_alpha": float(args.lora_alpha),
                 "lora_dropout": float(args.lora_dropout),
                 "foveal_mode": str(args.foveal_mode),
+                "query_embed_mode": str(args.query_embed_mode),
+                "adaptive_ctx_budget": bool(args.adaptive_ctx_budget),
+                "router_phase3_lr_scale": float(eff_router_lr_scale),
                 "num_frames": int(args.num_frames),
                 "scout_tpf": int(args.scout_tpf),
                 "grid": int(args.grid),
@@ -1434,11 +1652,7 @@ def main(argv: Sequence[str] | None = None) -> None:
                 "stub_dim": int(args.stub_dim),
                 "replaced_modules": replaced_modules,
             },
-            "best_metric": {
-                "epoch": int(epoch),
-                "val_acc": float(metrics["accuracy"]),
-                "val_zoom_recall_at_8": float(metrics["zoom_router_recall@8"]),
-            },
+            "best_metric": best_metric,
         }
         torch.save(ckpt, ckpt_path)
 
@@ -1448,6 +1662,10 @@ def main(argv: Sequence[str] | None = None) -> None:
                 if stop_early:
                     break
                 bridge.train()
+                if is_uniform_ctrl:
+                    bridge.periph_adapter.eval()
+                if eff_router_lr_scale <= 0.0:
+                    bridge.zoom_router.eval()
                 lora_root.train()
                 optimizer.zero_grad(set_to_none=True)
                 accum_count = 0
@@ -1461,14 +1679,17 @@ def main(argv: Sequence[str] | None = None) -> None:
                         out = _forward_example(
                             entry, video_frames_u8, bridge, backend, lora_root, args, device, training=True
                         )
-                        loss = out["task_loss"] + float(args.lambda_zoom) * out["zoom_loss"]
+                        if eff_router_lr_scale <= 0.0:
+                            loss = out["task_loss"]
+                        else:
+                            loss = out["task_loss"] + float(args.lambda_zoom) * out["zoom_loss"]
                     epoch_losses.append(float(loss.detach().item()))
                     (loss / grad_accum).backward()
                     accum_count += 1
 
                     is_last = step_idx == len(train_indices) - 1
                     if accum_count >= grad_accum or is_last:
-                        torch.nn.utils.clip_grad_norm_(lora_params + bridge_params, max_norm=1.0)
+                        torch.nn.utils.clip_grad_norm_(trainable_params, max_norm=1.0)
                         optimizer.step()
                         scheduler.step()
                         optimizer.zero_grad(set_to_none=True)
@@ -1485,6 +1706,7 @@ def main(argv: Sequence[str] | None = None) -> None:
                             "correct": int(out["correct"]),
                             "lr_lora": float(optimizer.param_groups[0]["lr"]),
                             "lr_bridge": float(optimizer.param_groups[1]["lr"]),
+                            "lr_router": float(optimizer.param_groups[2]["lr"]) if router_params else 0.0,
                         }
                         log_fh.write(json.dumps(log_row) + "\n")
                         log_fh.flush()
@@ -1502,16 +1724,32 @@ def main(argv: Sequence[str] | None = None) -> None:
                 val_metrics = _evaluate_split(
                     eval_cache, video_frames_u8, bridge, backend, lora_root, args, device
                 )
+                sel_acc = float(val_metrics["accuracy"])
+                extra_val_accs: dict[str, float] = {}
+                extra_val_log = ""
+                if bool(args.select_on_combined_eval) and extra_eval_caches:
+                    for ename, ecache in extra_eval_caches.items():
+                        em = _evaluate_split(
+                            ecache, video_frames_u8, bridge, backend, lora_root, args, device
+                        )
+                        extra_val_accs[ename] = float(em["accuracy"])
+                    sel_acc = float(statistics.fmean([sel_acc, *extra_val_accs.values()]))
+                    extra_val_log = (
+                        " "
+                        + " ".join(f"{k}={v:.3f}" for k, v in sorted(extra_val_accs.items()))
+                        + f" sel_acc={sel_acc:.3f}"
+                    )
                 mean_train_loss = float(statistics.fmean(epoch_losses)) if epoch_losses else 0.0
                 print(
-                    f"[epoch {epoch}/{int(args.epochs)}] step={opt_step} val_acc={val_metrics['accuracy']:.3f} "
-                    f"val_r8={val_metrics['zoom_router_recall@8']:.3f} train_loss={mean_train_loss:.4f}",
+                    f"[epoch {epoch}/{int(args.epochs)}] step={opt_step} val_acc={val_metrics['accuracy']:.3f}"
+                    f"{extra_val_log} val_r8={val_metrics['zoom_router_recall@8']:.3f} "
+                    f"train_loss={mean_train_loss:.4f}",
                     flush=True,
                 )
-                score = (float(val_metrics["accuracy"]), float(val_metrics["zoom_router_recall@8"]))
+                score = (sel_acc, float(val_metrics["zoom_router_recall@8"]))
                 if score >= best_score or not ckpt_path.exists():
                     best_score = score
-                    _save_ckpt(epoch, val_metrics)
+                    _save_ckpt(epoch, val_metrics, sel_acc=sel_acc, extra_val_accs=extra_val_accs)
     finally:
         if gc_enabled:  # pragma: no cover - GPU + HF weights
             if hasattr(lora_root, "gradient_checkpointing_disable"):
