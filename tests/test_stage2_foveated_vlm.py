@@ -493,3 +493,370 @@ def test_split_manifest_by_video_min_one_eval_when_singletons(tmp_path: Path) ->
     assert len(tr_vids) == 1
     assert len(ev_vids) == 1
     assert not (tr_vids & ev_vids)
+
+
+def test_zoom_distillation_loss_sharpening_and_validation() -> None:
+    torch.manual_seed(11)
+    teacher = torch.tensor([[1.0, 2.0, 8.0, 0.5]], dtype=torch.float32)
+    student = torch.zeros(1, 4, requires_grad=True)
+
+    # sharpen_weight=0.0 matches sharpen_power=1.0 (pure base distribution)
+    loss_w0 = zoom_distillation_loss(student, teacher, temperature=1.0, sharpen_weight=0.0, sharpen_power=2.0)
+    loss_p1 = zoom_distillation_loss(student, teacher, temperature=1.0, sharpen_weight=0.5, sharpen_power=1.0)
+    assert torch.allclose(loss_w0, loss_p1, atol=1e-6)
+
+    # Sharpened target puts more mass on the peak -> exact optimal logits have higher peak logit gap
+    p_base = teacher / teacher.sum(dim=-1, keepdim=True)
+    t_sharp = teacher.pow(2.0)
+    p_sharp = t_sharp / t_sharp.sum(dim=-1, keepdim=True)
+    p_blend = 0.5 * p_base + 0.5 * p_sharp
+    assert float(p_blend[0, 2].item()) > float(p_base[0, 2].item())
+
+    # Zero KL when student log_probs equal the exact blended sharpened target
+    exact_logits = p_blend.clamp_min(1e-12).log().requires_grad_(True)
+    loss_zero_kl = zoom_distillation_loss(
+        exact_logits, teacher, temperature=1.0, sharpen_weight=0.5, sharpen_power=2.0
+    )
+    assert float(loss_zero_kl.item()) < 1e-6
+    loss_zero_kl.backward()
+    assert exact_logits.grad is not None and torch.isfinite(exact_logits.grad).all()
+
+    # Non-zero loss on base-optimal logits confirms target is genuinely sharpened
+    base_logits = p_base.clamp_min(1e-12).log()
+    loss_base_vs_sharp = zoom_distillation_loss(
+        base_logits, teacher, temperature=1.0, sharpen_weight=0.5, sharpen_power=2.0
+    )
+    assert float(loss_base_vs_sharp.item()) > 1e-3
+
+    # NaN / Inf / negative teacher values cleaned safely & produce finite grads
+    dirty_teacher = torch.tensor([[float("nan"), float("inf"), -3.0, 5.0]])
+    s_dirty = torch.randn(1, 4, requires_grad=True)
+    loss_dirty = zoom_distillation_loss(s_dirty, dirty_teacher, sharpen_weight=0.5, sharpen_power=2.0)
+    assert torch.isfinite(loss_dirty)
+    loss_dirty.backward()
+    assert s_dirty.grad is not None and torch.isfinite(s_dirty.grad).all()
+
+    # Parameter validation
+    for bad_w in (-0.1, 1.1, float("nan")):
+        with pytest.raises(ValueError):
+            zoom_distillation_loss(student, teacher, sharpen_weight=bad_w)
+    for bad_p in (0.0, -2.0, float("nan")):
+        with pytest.raises(ValueError):
+            zoom_distillation_loss(student, teacher, sharpen_power=bad_p)
+    for bad_t in (0.0, -1.0, float("nan")):
+        with pytest.raises(ValueError):
+            zoom_distillation_loss(student, teacher, temperature=bad_t)
+
+
+def test_qwen3vl_position_embeddings_single_frame_reuse_parity(monkeypatch: pytest.MonkeyPatch) -> None:
+    import types
+
+    from jepacodec.foveal import sparse_vit as sv
+
+    torch.manual_seed(17)
+    D, rot_dim = 16, 4
+    S, Hp, Wp = 5, 4, 4
+    frame_tok = Hp * Wp
+    gidx = torch.tensor([0, 3, 15, frame_tok + 3, 2 * frame_tok + 7, 4 * frame_tok + 15], dtype=torch.long)
+    grid_multi = torch.tensor([[1, Hp, Wp]], dtype=torch.long).repeat(S, 1)
+    hidden_in = torch.randn(gidx.numel(), D)
+
+    # Shared deterministic tables per token coordinate
+    pe_table = torch.randn(frame_tok, D)
+    rot_table = torch.randn(frame_tok, rot_dim)
+
+    def _mock_fast_pos(grid_thw: torch.Tensor) -> torch.Tensor:
+        out = []
+        for row in grid_thw.tolist():
+            n = row[0] * row[1] * row[2]
+            out.append(pe_table[:n])
+        return torch.cat(out, dim=0)
+
+    def _mock_rot_pos(grid_thw: torch.Tensor) -> torch.Tensor:
+        out = []
+        for row in grid_thw.tolist():
+            n = row[0] * row[1] * row[2]
+            out.append(rot_table[:n])
+        return torch.cat(out, dim=0)
+
+    # Branch 1: transformers 4.x path (interp_fn is None)
+    monkeypatch.setattr(sv, "_qwen_vision_helpers", lambda: (None, None))
+    seen_grids_4x: list[int] = []
+
+    class _MockVisual4x(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.config = types.SimpleNamespace(patch_size=16, temporal_patch_size=2, spatial_merge_size=2, hidden_size=D, out_hidden_size=D)
+
+        def fast_pos_embed_interpolate(self, grid_thw: torch.Tensor) -> torch.Tensor:
+            seen_grids_4x.append(int(grid_thw.shape[0]))
+            return _mock_fast_pos(grid_thw)
+
+        def rot_pos_emb(self, grid_thw: torch.Tensor) -> torch.Tensor:
+            seen_grids_4x.append(int(grid_thw.shape[0]))
+            return _mock_rot_pos(grid_thw)
+
+    owner = types.SimpleNamespace(patch_size=16, embed_dim=D, temporal_patch_size=2)
+    bb4 = sv._Qwen3VLBackbone("mock", owner, visual=_MockVisual4x())  # type: ignore[arg-type]
+
+    # Optimized multi-frame path must pass 1-row grid and match full unoptimized reference bit-for-bit
+    h_opt, (cos_opt, sin_opt) = bb4._position_embeddings(grid_multi, gidx, hidden_in.clone())
+    assert seen_grids_4x == [1, 1]
+
+    # Full unoptimized reference (gidx=None -> full grid, then index)
+    full_h = torch.zeros(S * frame_tok, D)
+    h_ref_all, (cos_ref_all, sin_ref_all) = bb4._position_embeddings(grid_multi, None, full_h)
+    assert torch.equal(h_opt, hidden_in + h_ref_all[gidx])
+    assert torch.equal(cos_opt, cos_ref_all[gidx])
+    assert torch.equal(sin_opt, sin_ref_all[gidx])
+
+    # Branch 2: interp_fn + posid_fn path with rotary_pos_emb
+    seen_grids_5x: list[int] = []
+    pos_embed_layer = nn.Embedding(frame_tok, D)
+    idx_table = torch.randint(0, frame_tok, (frame_tok, 4))
+    wt_table = torch.rand(frame_tok, 4)
+
+    def _mock_interp(grid_thw: torch.Tensor, **kw):
+        seen_grids_5x.append(int(grid_thw.shape[0]))
+        return idx_table.repeat(int(grid_thw.shape[0]), 1), wt_table.repeat(int(grid_thw.shape[0]), 1)
+
+    def _mock_posid(grid_thw: torch.Tensor, spatial_merge_size: int, **kw):
+        seen_grids_5x.append(int(grid_thw.shape[0]))
+        return torch.arange(frame_tok, dtype=torch.long).repeat(int(grid_thw.shape[0]))
+
+    monkeypatch.setattr(sv, "_qwen_vision_helpers", lambda: (_mock_interp, _mock_posid))
+
+    class _MockVisual5x(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.config = types.SimpleNamespace(patch_size=16, temporal_patch_size=2, spatial_merge_size=2, hidden_size=D, out_hidden_size=D)
+            self.num_grid_per_side = 4
+            self.spatial_merge_size = 2
+            self.pos_embed = pos_embed_layer
+
+        def rotary_pos_emb(self, pos_ids: torch.Tensor) -> torch.Tensor:
+            return rot_table[pos_ids]
+
+    bb5 = sv._Qwen3VLBackbone("mock", owner, visual=_MockVisual5x())  # type: ignore[arg-type]
+    h5_opt, (cos5_opt, sin5_opt) = bb5._position_embeddings(grid_multi, gidx, hidden_in.clone())
+    assert seen_grids_5x == [1, 1]
+
+    h5_ref_all, (cos5_ref_all, sin5_ref_all) = bb5._position_embeddings(grid_multi, None, torch.zeros(S * frame_tok, D))
+    assert torch.equal(h5_opt, hidden_in + h5_ref_all[gidx])
+    assert torch.equal(cos5_opt, cos5_ref_all[gidx])
+    assert torch.equal(sin5_opt, sin5_ref_all[gidx])
+
+    # Non-identical grid rows must NOT trigger 1-frame shortcut
+    grid_hetero = torch.tensor([[1, Hp, Wp], [1, Hp, Wp + 2]], dtype=torch.long)
+    seen_grids_5x.clear()
+    _ = bb5._position_embeddings(grid_hetero, torch.tensor([0, 1]), hidden_in[:2].clone())
+    assert seen_grids_5x == [2, 2]
+
+
+def test_video_frame_lru_eviction_and_reload(monkeypatch: pytest.MonkeyPatch) -> None:
+    from types import SimpleNamespace
+
+    mod = _load_script("train_stage2_foveated_vlm")
+    lv = _load_script("eval_long_video_foveation")
+
+    lru = mod._VideoFrameLRU(max_videos=2)
+    t_a = torch.full((2, 3, 8, 8), 1, dtype=torch.uint8)
+    t_b = torch.full((2, 3, 8, 8), 2, dtype=torch.uint8)
+    t_c = torch.full((2, 3, 8, 8), 3, dtype=torch.uint8)
+    lru["a"] = t_a
+    lru["b"] = t_b
+    assert len(lru) == 2 and lru.evictions == 0
+    # Access "a" so "b" becomes LRU
+    assert torch.equal(lru["a"], t_a)
+    lru["c"] = t_c
+    assert len(lru) == 2
+    assert lru.evictions == 1
+    assert "a" in lru and "c" in lru and "b" not in lru
+
+    # Transparent reload via _ensure_video_frames_u8
+    calls: list[str] = []
+
+    def _fake_load(item, args):
+        calls.append(str(item.video_id))
+        val = 0.25 if item.video_id == "b" else 0.75
+        return torch.full((2, 3, 16, 16), val, dtype=torch.float32), [0.0, 1.0]
+
+    monkeypatch.setattr(lv, "load_raw_video", _fake_load)
+    args = SimpleNamespace(native_size=16)
+    item_b = SimpleNamespace(video_id="b")
+    mod._ensure_video_frames_u8(item_b, args, lru)
+    assert calls == ["b"]
+    assert "b" in lru and "c" in lru and "a" not in lru
+    assert lru.evictions == 2
+    # Already cached -> no reload
+    mod._ensure_video_frames_u8(item_b, args, lru)
+    assert calls == ["b"]
+
+
+def test_stage2_multi_manifest_warmup_lazy_extra_eval_and_eval_only(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    mod = _load_script("train_stage2_foveated_vlm")
+    lv = _load_script("eval_long_video_foveation")
+
+    def _write_manifest(path: Path, rows: list[dict]) -> None:
+        path.write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+
+    def _row(ex_id: str, vid: str, dataset: str, dg: int = 60, ans: int = 0) -> dict:
+        return {
+            "example_id": ex_id,
+            "video_id": vid,
+            "dataset": dataset,
+            "task": "qa",
+            "question": f"What happens in {ex_id}?",
+            "choices": ["optA", "optB", "optC", "optD"],
+            "answer_idx": ans,
+            "video_path": "",
+            "metadata": {"duration_group": dg},
+        }
+
+    # Include an intentional overlap with eval (v_eval_1) and extra_eval (v_extra_1)
+    tr_a = tmp_path / "lvb_train.jsonl"
+    tr_b = tmp_path / "mme_train.jsonl"
+    ev_main = tmp_path / "lvb_eval.jsonl"
+    ev_extra = tmp_path / "mme_eval.jsonl"
+    _write_manifest(tr_a, [
+        _row("ta1", "v_tr_a1", "lvb", 60, 0),
+        _row("ta2", "v_tr_a1", "lvb", 60, 1),
+        _row("ta_leak_main", "v_eval_1", "lvb", 60, 2),
+        _row("ta3", "v_tr_a2", "lvb", 600, 3),
+    ])
+    _write_manifest(tr_b, [
+        _row("tb1", "v_tr_b1", "mme", 60, 1),
+        _row("tb_leak_extra", "v_extra_1", "mme", 60, 0),
+        _row("tb2", "v_tr_b2", "mme", 600, 2),
+    ])
+    _write_manifest(ev_main, [
+        _row("e1", "v_eval_1", "lvb", 60, 0),
+        _row("e2", "v_eval_2", "lvb", 600, 1),
+    ])
+    _write_manifest(ev_extra, [
+        _row("x1", "v_extra_1", "mme", 60, 2),
+        _row("x2", "v_extra_2", "mme", 600, 3),
+    ])
+
+    def _fake_load_raw_video(item, args):
+        g = torch.Generator(device="cpu").manual_seed(mod.stable_seed("test-vid", item.video_id))
+        T, S = int(args.num_frames), int(args.native_size)
+        return torch.rand(T, 3, S, S, generator=g, dtype=torch.float32), [float(i) for i in range(T)]
+
+    monkeypatch.setattr(lv, "load_raw_video", _fake_load_raw_video)
+
+    cache_dir = tmp_path / "cache"
+    out_dir = tmp_path / "run"
+    mod.main([
+        "--dry-run-stub",
+        "--train-manifest", f"{tr_a},{tr_b}",
+        "--max-per-train-manifest", "10",
+        "--eval-manifest", str(ev_main),
+        "--extra-eval-manifests", f"mme_eval={ev_extra}",
+        "--cache-dir", str(cache_dir),
+        "--lazy-item-cache",
+        "--max-ram-videos", "2",
+        "--router-warmup-epochs", "2",
+        "--router-warmup-batch-size", "2",
+        "--out-dir", str(out_dir),
+        "--max-train-examples", "20",
+        "--max-eval-examples", "10",
+        "--epochs", "1",
+        "--grad-accum", "2",
+        "--num-frames", "16",
+        "--scout-tpf", "8",
+        "--n-ctx-budget", "64",
+        "--n-fov-regions", "32",
+        "--native-size", "128",
+        "--grid", "8",
+        "--patch-size", "4",
+        "--stub-dim", "32",
+    ])
+
+    summary = json.loads((out_dir / "stage2_summary.json").read_text(encoding="utf-8"))
+    # Strict video-disjoint guard dropped both overlapping videos (v_eval_1 and v_extra_1)
+    assert summary["n_train"] == 5
+    assert summary["n_eval"] == 2
+    assert "dual_stream_router_warmed" in summary
+    assert summary["router_warmup"]["epochs"] == 2
+    assert "mme_eval" in summary["extra_eval_step0"]
+    assert "mme_eval" in summary["extra_eval_router_warmed"]
+    assert "mme_eval" in summary["extra_eval_trained"]
+    assert summary["dual_stream_trained"]["per_dataset"] == {"lvb": summary["dual_stream_trained"]["accuracy"]}
+    assert "mme" in summary["extra_eval_trained"]["mme_eval"]["per_dataset"]
+    assert (out_dir / "eval_records_router_warmed.jsonl").is_file()
+    assert (out_dir / "eval_records_mme_eval_step0.jsonl").is_file()
+    assert (out_dir / "eval_records_mme_eval_router_warmed.jsonl").is_file()
+    assert (out_dir / "eval_records_mme_eval_trained.jsonl").is_file()
+    md = (out_dir / "stage2_summary.md").read_text(encoding="utf-8")
+    assert "dual_stream_router_warmed" in md
+    assert "extra:mme_eval (router_warmed)" in md
+
+    # Now test --eval-only --checkpoint reusing the saved best_stage2.pt + lazy cache
+    eval_out = tmp_path / "eval_only"
+    ckpt = out_dir / "best_stage2.pt"
+    mod.main([
+        "--dry-run-stub",
+        "--eval-only",
+        "--checkpoint", str(ckpt),
+        "--eval-manifest", str(ev_main),
+        "--extra-eval-manifests", f"mme_eval={ev_extra}",
+        "--cache-dir", str(cache_dir),
+        "--lazy-item-cache",
+        "--max-ram-videos", "2",
+        "--out-dir", str(eval_out),
+        "--max-eval-examples", "10",
+        "--num-frames", "16",
+        "--scout-tpf", "8",
+        "--n-ctx-budget", "64",
+        "--n-fov-regions", "32",
+        "--native-size", "128",
+        "--grid", "8",
+        "--patch-size", "4",
+        "--stub-dim", "32",
+    ])
+    ev_summary = json.loads((eval_out / "stage2_summary.json").read_text(encoding="utf-8"))
+    assert ev_summary["eval_only"] is True
+    assert ev_summary["n_train"] == 0
+    assert ev_summary["n_eval"] == 2
+    assert ev_summary["optimizer_steps"] == 0
+    assert abs(ev_summary["dual_stream_trained"]["accuracy"] - summary["dual_stream_trained"]["accuracy"]) < 1e-6
+    assert abs(
+        ev_summary["extra_eval_trained"]["mme_eval"]["accuracy"]
+        - summary["extra_eval_trained"]["mme_eval"]["accuracy"]
+    ) < 1e-6
+
+
+def test_video_periph_cache_bounded_to_two_videos(monkeypatch: pytest.MonkeyPatch) -> None:
+    from types import SimpleNamespace
+
+    mod = _load_script("train_stage2_foveated_vlm")
+    lv = _load_script("eval_long_video_foveation")
+    device = torch.device("cpu")
+    args = SimpleNamespace(
+        grid=8,
+        native_size=128,
+        patch_size=4,
+        stub_dim=32,
+        seed=5,
+        model_id="stub",
+        num_frames=8,
+        scout_tpf=8,
+        dry_run_stub=True,
+    )
+    backend = lv.StubLongVideoBackend(args, device)
+    lru = mod._VideoFrameLRU(max_videos=4)
+    vcache: dict[str, dict[str, object]] = {}
+
+    def _fake_load(item, _args):
+        return torch.rand(8, 3, 128, 128), [float(i) for i in range(8)]
+
+    monkeypatch.setattr(lv, "load_raw_video", _fake_load)
+    for vid in ("v1", "v2", "v3", "v4"):
+        it = SimpleNamespace(video_id=vid, video_path="", synth=None)
+        mod._get_or_build_video_periph(it, backend, args, device, lru, vcache)
+        assert len(vcache) <= 2
+    assert list(vcache.keys()) == ["v3", "v4"]
+

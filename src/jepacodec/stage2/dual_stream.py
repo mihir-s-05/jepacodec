@@ -202,11 +202,19 @@ def zoom_distillation_loss(
     student_logits: Tensor,
     teacher_scores: Tensor,
     temperature: float = 1.0,
+    sharpen_weight: float = 0.5,
+    sharpen_power: float = 2.0,
 ) -> Tensor:
-    """KL distillation loss from normalized non-negative teacher attention to student logits."""
+    """KL distillation loss from normalized (optionally peak-sharpened) teacher attention to student logits."""
     tau = float(temperature)
-    if tau <= 0.0:
+    if not (tau > 0.0):
         raise ValueError(f"temperature must be > 0, got {temperature}")
+    w = float(sharpen_weight)
+    if not (0.0 <= w <= 1.0):
+        raise ValueError(f"sharpen_weight must be in [0, 1], got {sharpen_weight}")
+    p = float(sharpen_power)
+    if not (p > 0.0):
+        raise ValueError(f"sharpen_power must be > 0, got {sharpen_power}")
     if student_logits.dim() < 2 or teacher_scores.dim() < 2:
         raise ValueError(
             f"expected at least 2D tensors [B, ...], got {tuple(student_logits.shape)} vs {tuple(teacher_scores.shape)}"
@@ -222,9 +230,18 @@ def zoom_distillation_loss(
     row_sums = t_clean.sum(dim=-1, keepdim=True)
     n_slots = max(1, int(t_clean.shape[1]))
     uniform = torch.full_like(t_clean, 1.0 / n_slots)
-    teacher_probs = torch.where(row_sums > 1e-12, t_clean / row_sums.clamp_min(1e-12), uniform)
+    p_base = torch.where(row_sums > 1e-12, t_clean / row_sums.clamp_min(1e-12), uniform)
+    if w > 0.0 and p != 1.0:
+        t_sharp = t_clean.pow(p)
+        sharp_sums = t_sharp.sum(dim=-1, keepdim=True)
+        p_sharp = torch.where(sharp_sums > 1e-12, t_sharp / sharp_sums.clamp_min(1e-12), uniform)
+        target = (1.0 - w) * p_base + w * p_sharp
+        tgt_sums = target.sum(dim=-1, keepdim=True)
+        target = torch.where(tgt_sums > 1e-12, target / tgt_sums.clamp_min(1e-12), uniform)
+    else:
+        target = p_base
     log_p = F.log_softmax(s_flat / tau, dim=-1)
-    return F.kl_div(log_p, teacher_probs, reduction="batchmean") * (tau * tau)
+    return F.kl_div(log_p, target, reduction="batchmean") * (tau * tau)
 
 
 def _flatten_stream_tokens(x: Tensor, name: str) -> Tensor:

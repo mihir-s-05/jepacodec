@@ -25,7 +25,9 @@ import random
 import statistics
 import sys
 import time
+from collections import OrderedDict
 from collections.abc import Sequence
+from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import asdict, replace
 from pathlib import Path
 from types import SimpleNamespace
@@ -160,6 +162,71 @@ class StubStage2Scorer(nn.Module):
         return (h @ w.T).squeeze(0).float()
 
 
+class _VideoFrameLRU:
+    """Bounded LRU cache for per-video ``uint8`` frames (re-decoded transparently on eviction)."""
+
+    def __init__(self, max_videos: int = 256) -> None:
+        self.max_videos = int(max_videos)
+        self._data: OrderedDict[str, Tensor] = OrderedDict()
+        self.evictions: int = 0
+        self.hits: int = 0
+        self.misses: int = 0
+
+    def __contains__(self, key: object) -> bool:
+        return key in self._data
+
+    def __len__(self) -> int:
+        return len(self._data)
+
+    def __getitem__(self, key: str) -> Tensor:
+        val = self._data[key]
+        self._data.move_to_end(key)
+        self.hits += 1
+        return val
+
+    def __setitem__(self, key: str, value: Tensor) -> None:
+        if key in self._data:
+            self._data[key] = value
+            self._data.move_to_end(key)
+            return
+        self._data[key] = value
+        self.misses += 1
+        if self.max_videos > 0:
+            while len(self._data) > self.max_videos:
+                self._data.popitem(last=False)
+                self.evictions += 1
+
+    def get(self, key: str, default: Tensor | None = None) -> Tensor | None:
+        if key not in self._data:
+            return default
+        return self[key]
+
+    def pop(self, key: str, default: Any = None) -> Any:
+        return self._data.pop(key, default)
+
+    def clear(self) -> None:
+        self._data.clear()
+
+
+def _make_lazy_ref(entry: dict[str, Any], cache_path: Path, item: Any) -> dict[str, Any]:
+    return {
+        "_lazy": True,
+        "cache_path": cache_path,
+        "item": item,
+        "scout_grid_shw": tuple(int(v) for v in entry["scout_grid_shw"]),
+        "num_frames": int(entry["num_frames"]),
+        "scout_vit_ms": float(entry["scout_vit_ms"]),
+    }
+
+
+def _materialize_entry(entry: dict[str, Any]) -> dict[str, Any]:
+    if entry.get("_lazy"):
+        loaded = torch.load(entry["cache_path"], map_location="cpu", weights_only=False)
+        loaded.pop("frames_512", None)
+        return loaded
+    return entry
+
+
 def _cache_key(item: Any, args: argparse.Namespace) -> str:
     payload = f"{item.example_id}|{item.video_id}|{args.num_frames}|{args.scout_tpf}|{args.grid}|{args.native_size}|{args.patch_size}|{args.model_id}|{int(args.dry_run_stub)}"
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:24]
@@ -175,7 +242,7 @@ def _encode_sparse_active(
     """Slice only active frames into ``encode_sparse`` while keeping full-video coords."""
     t_idx, r_idx = mask_cpu.nonzero(as_tuple=True)
     active_t, inv_t = torch.unique(t_idx, sorted=True, return_inverse=True)
-    sub_frames = frames_u8[active_t].float() / 255.0
+    sub_frames = frames_u8[active_t].to(device, non_blocking=True).float().div_(255.0)
     sub_mask = torch.zeros((int(active_t.numel()), int(grid) * int(grid)), dtype=torch.bool)
     sub_mask[inv_t, r_idx] = True
     tok, ds, _ = backend.encode_sparse(sub_frames, sub_mask)
@@ -187,15 +254,19 @@ def _get_or_build_video_periph(
     backend: Any,
     args: argparse.Namespace,
     device: torch.device,
-    video_frames_u8: dict[str, Tensor],
+    video_frames_u8: _VideoFrameLRU | dict[str, Tensor],
     video_periph_cache: dict[str, dict[str, Any]],
+    *,
+    predecoded: tuple[Tensor, list[float]] | None = None,
 ) -> dict[str, Any]:
     vid = str(item.video_id)
     if vid in video_periph_cache:
-        return video_periph_cache[vid]
+        v_hit = video_periph_cache.pop(vid)
+        video_periph_cache[vid] = v_hit
+        return v_hit
 
     g, S_px = int(args.grid), int(args.native_size)
-    raw, _times = lv.load_raw_video(item, args)
+    raw, _times = predecoded if predecoded is not None else lv.load_raw_video(item, args)
     frames_512, meta = letterbox_frames_with_meta(raw, S_px)
     if vid not in video_frames_u8:
         video_frames_u8[vid] = (frames_512.clamp(0.0, 1.0) * 255.0).round().to(torch.uint8).cpu()
@@ -237,16 +308,19 @@ def _get_or_build_video_periph(
         "scout_vit_ms": float(sv_ms),
     }
     video_periph_cache[vid] = v_entry
+    while len(video_periph_cache) > 2:
+        video_periph_cache.pop(next(iter(video_periph_cache)))
     return v_entry
 
 
 def _ensure_video_frames_u8(
     item: Any,
     args: argparse.Namespace,
-    video_frames_u8: dict[str, Tensor],
+    video_frames_u8: _VideoFrameLRU | dict[str, Tensor],
 ) -> None:
     vid = str(item.video_id)
     if vid in video_frames_u8:
+        _ = video_frames_u8[vid]
         return
     S_px = int(args.native_size)
     raw, _times = lv.load_raw_video(item, args)
@@ -260,8 +334,11 @@ def _load_or_build_item_cache(
     args: argparse.Namespace,
     device: torch.device,
     cache_dir: Path | None,
-    video_frames_u8: dict[str, Tensor],
+    video_frames_u8: _VideoFrameLRU | dict[str, Tensor],
     video_periph_cache: dict[str, dict[str, Any]],
+    *,
+    lazy: bool = False,
+    predecoded: tuple[Tensor, list[float]] | None = None,
 ) -> dict[str, Any]:
     vid = str(item.video_id)
     cache_path = (cache_dir / f"{_cache_key(item, args)}.pt") if cache_dir is not None else None
@@ -271,12 +348,16 @@ def _load_or_build_item_cache(
             legacy_frames = entry.pop("frames_512")
             if vid not in video_frames_u8:
                 video_frames_u8[vid] = (legacy_frames.clamp(0.0, 1.0) * 255.0).round().to(torch.uint8).cpu()
-        else:
+        elif not lazy:
             _ensure_video_frames_u8(item, args, video_frames_u8)
+        if lazy:
+            return _make_lazy_ref(entry, cache_path, item)
         return entry
 
     T = int(args.num_frames)
-    v_entry = _get_or_build_video_periph(item, backend, args, device, video_frames_u8, video_periph_cache)
+    v_entry = _get_or_build_video_periph(
+        item, backend, args, device, video_frames_u8, video_periph_cache, predecoded=predecoded
+    )
     p_tok_cpu = v_entry["periph_tokens"]
 
     # Teacher contrastive attention [S_c, Hc, Wc] (Pass-1 LLM run ONCE during caching)
@@ -323,6 +404,8 @@ def _load_or_build_item_cache(
     if cache_path is not None:
         cache_dir.mkdir(parents=True, exist_ok=True)
         torch.save(entry, cache_path)
+        if lazy:
+            return _make_lazy_ref(entry, cache_path, item)
     return entry
 
 
@@ -349,9 +432,248 @@ def _load_manifest_subset(path: str, max_examples: int) -> list[Any]:
     return [it for grp in p2f.group_by_video(items) for it in grp]
 
 
+def _load_multi_train_manifests(
+    manifest_arg: str,
+    max_per_manifest: int,
+    max_total: int,
+) -> list[Any]:
+    paths = [p.strip() for p in manifest_arg.split(",") if p.strip()]
+    if not paths:
+        raise ValueError("--train-manifest contained no valid paths")
+    parts = [_load_manifest_subset(p, max_per_manifest) for p in paths]
+    if len(parts) == 1:
+        items = parts[0]
+        return items[:max_total] if max_total > 0 else items
+    combined: list[Any] = []
+    max_len = max((len(p) for p in parts), default=0)
+    for i in range(max_len):
+        for p in parts:
+            if i < len(p):
+                combined.append(p[i])
+    if max_total > 0:
+        combined = combined[:max_total]
+    return [it for grp in p2f.group_by_video(combined) for it in grp]
+
+
+def _parse_extra_eval_manifests(raw: str | None) -> list[tuple[str, str]]:
+    if not raw:
+        return []
+    entries: list[tuple[str, str]] = []
+    seen: set[str] = set()
+    for chunk in raw.split(","):
+        chunk = chunk.strip()
+        if not chunk:
+            continue
+        if "=" not in chunk:
+            raise ValueError(
+                f"--extra-eval-manifests entries must be 'name=path.jsonl', got {chunk!r}"
+            )
+        name, path = chunk.split("=", 1)
+        name, path = name.strip(), path.strip()
+        if not name or not path:
+            raise ValueError(
+                f"--extra-eval-manifests entries must have non-empty name and path, got {chunk!r}"
+            )
+        if name in seen:
+            raise ValueError(f"Duplicate extra eval manifest name: {name!r}")
+        seen.add(name)
+        entries.append((name, path))
+    return entries
+
+
+def _video_grouped_shuffled_indices(entries: Sequence[dict[str, Any]], seed: int) -> list[int]:
+    rng = random.Random(seed)
+    by_vid: dict[str, list[int]] = {}
+    for idx, entry in enumerate(entries):
+        vid = str(entry["item"].video_id)
+        by_vid.setdefault(vid, []).append(idx)
+    vids = list(by_vid.keys())
+    rng.shuffle(vids)
+    out: list[int] = []
+    for vid in vids:
+        grp = by_vid[vid]
+        rng.shuffle(grp)
+        out.extend(grp)
+    return out
+
+
+def _extract_router_items(entries: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    for ref in entries:
+        e = _materialize_entry(ref)
+        out.append(
+            {
+                "periph_tokens": e["periph_tokens"].detach().cpu(),
+                "query_embeds": e["query_embeds"].detach().cpu(),
+                "bitstream_prior": e["bitstream_prior"].detach().cpu().float(),
+                "teacher_attn_shw": e["teacher_attn_shw"].detach().cpu().float(),
+                "scout_grid_shw": tuple(int(v) for v in e["scout_grid_shw"]),
+            }
+        )
+    return out
+
+
+def _batch_router_tensors(
+    items: Sequence[dict[str, Any]],
+    device: torch.device,
+) -> tuple[Tensor, Tensor, Tensor, Tensor, Tensor]:
+    S_c, Hc, Wc = items[0]["scout_grid_shw"]
+    P = Hc * Wc
+    B = len(items)
+    p_b = torch.stack([it["periph_tokens"].reshape(S_c, P, -1) for it in items], dim=0).to(device)
+    max_lq = max(1, max(int(it["query_embeds"].shape[0]) for it in items))
+    D = int(p_b.shape[-1])
+    q_dtype = items[0]["query_embeds"].dtype
+    q_b = torch.zeros((B, max_lq, D), dtype=q_dtype)
+    q_mask = torch.zeros((B, max_lq), dtype=torch.bool)
+    for i, it in enumerate(items):
+        qe = it["query_embeds"]
+        lq = int(qe.shape[0])
+        if lq > 0:
+            q_b[i, :lq] = qe
+            q_mask[i, :lq] = True
+    q_b = q_b.to(device)
+    q_mask = q_mask.to(device)
+    bs_b = torch.stack([it["bitstream_prior"] for it in items], dim=0).to(device)
+    t_b = torch.stack([it["teacher_attn_shw"] for it in items], dim=0).to(device)
+    return p_b, q_b, q_mask, bs_b, t_b
+
+
+def _group_router_batches(
+    router_items: Sequence[dict[str, Any]],
+    batch_size: int,
+    *,
+    rng: random.Random | None = None,
+) -> list[list[int]]:
+    bs = max(1, int(batch_size))
+    buckets: dict[tuple[int, int, int, int], list[int]] = {}
+    for idx, it in enumerate(router_items):
+        S_c, Hc, Wc = it["scout_grid_shw"]
+        D = int(it["periph_tokens"].shape[-1])
+        buckets.setdefault((S_c, Hc, Wc, D), []).append(idx)
+    batches: list[list[int]] = []
+    for key in sorted(buckets.keys()):
+        idxs = list(buckets[key])
+        if rng is not None:
+            rng.shuffle(idxs)
+        for s in range(0, len(idxs), bs):
+            batches.append(idxs[s : s + bs])
+    if rng is not None:
+        rng.shuffle(batches)
+    return batches
+
+
+def _eval_router_only(
+    router_items: Sequence[dict[str, Any]],
+    router: nn.Module,
+    batch_size: int,
+    device: torch.device,
+) -> dict[str, float]:
+    if not router_items:
+        return {"zoom_router_recall@8": 0.0, "zoom_loss": 0.0}
+    router.eval()
+    recalls: list[float] = []
+    losses: list[float] = []
+    batches = _group_router_batches(router_items, batch_size, rng=None)
+    with torch.no_grad():
+        for b_idxs in batches:
+            batch = [router_items[i] for i in b_idxs]
+            S_c, Hc, Wc = batch[0]["scout_grid_shw"]
+            p_b, q_b, q_mask, bs_b, t_b = _batch_router_tensors(batch, device)
+            with torch.autocast("cuda", dtype=torch.bfloat16, enabled=device.type == "cuda"):
+                logits = router(p_b, q_b, query_mask=q_mask, bitstream_prior=bs_b)
+                loss = zoom_distillation_loss(logits.reshape(len(batch), S_c, Hc, Wc), t_b)
+            losses.append(float(loss.detach().item()) * len(batch))
+            logits_shw = logits.detach().float().reshape(len(batch), S_c, Hc, Wc)
+            for j in range(len(batch)):
+                recalls.append(zoom_recall_at_k(logits_shw[j], t_b[j], k=8))
+    return {
+        "zoom_router_recall@8": float(statistics.fmean(recalls)) if recalls else 0.0,
+        "zoom_loss": float(sum(losses) / max(1, len(router_items))),
+    }
+
+
+def _warmup_zoom_router(
+    bridge: DualStreamFoveatedBridge,
+    train_router_data: Sequence[dict[str, Any]],
+    eval_router_data: Sequence[dict[str, Any]],
+    args: argparse.Namespace,
+    device: torch.device,
+) -> dict[str, Any]:
+    epochs = int(args.router_warmup_epochs)
+    lr = float(args.router_warmup_lr)
+    batch_size = max(1, int(args.router_warmup_batch_size))
+    router = bridge.zoom_router
+    params = [p for p in router.parameters() if p.requires_grad]
+    optimizer = torch.optim.AdamW(params, lr=lr, weight_decay=0.01)
+
+    sample_batches = _group_router_batches(train_router_data, batch_size, rng=None)
+    total_steps = max(1, len(sample_batches) * max(1, epochs))
+    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=total_steps)
+
+    best_score = (-1.0, -1e18)
+    best_epoch = 0
+    best_eval: dict[str, float] = {"zoom_router_recall@8": 0.0, "zoom_loss": 0.0}
+    best_state: dict[str, Tensor] | None = None
+
+    t0 = time.perf_counter()
+    for epoch in range(1, epochs + 1):
+        router.train()
+        rng = random.Random(int(args.seed) + 50_000 + epoch)
+        batches = _group_router_batches(train_router_data, batch_size, rng=rng)
+        ep_losses: list[float] = []
+        for b_idxs in batches:
+            batch = [train_router_data[i] for i in b_idxs]
+            S_c, Hc, Wc = batch[0]["scout_grid_shw"]
+            p_b, q_b, q_mask, bs_b, t_b = _batch_router_tensors(batch, device)
+            optimizer.zero_grad(set_to_none=True)
+            with torch.autocast("cuda", dtype=torch.bfloat16, enabled=device.type == "cuda"):
+                logits = router(p_b, q_b, query_mask=q_mask, bitstream_prior=bs_b)
+                loss = zoom_distillation_loss(logits.reshape(len(batch), S_c, Hc, Wc), t_b)
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(params, max_norm=1.0)
+            optimizer.step()
+            scheduler.step()
+            ep_losses.append(float(loss.detach().item()))
+
+        ev = _eval_router_only(eval_router_data, router, batch_size, device)
+        train_loss = float(statistics.fmean(ep_losses)) if ep_losses else 0.0
+        if eval_router_data:
+            score = (ev["zoom_router_recall@8"], -ev["zoom_loss"])
+            if score >= best_score or best_state is None:
+                best_score = score
+                best_epoch = epoch
+                best_eval = ev
+                best_state = {k: v.detach().cpu().clone() for k, v in router.state_dict().items()}
+        else:
+            best_epoch = epoch
+            best_eval = {"zoom_router_recall@8": 0.0, "zoom_loss": train_loss}
+            best_state = {k: v.detach().cpu().clone() for k, v in router.state_dict().items()}
+
+        if epochs <= 30 or epoch == 1 or epoch == epochs or epoch % 5 == 0:
+            print(
+                f"[router-warmup {epoch}/{epochs}] train_loss={train_loss:.4f} "
+                f"eval_loss={ev['zoom_loss']:.4f} eval_r8={ev['zoom_router_recall@8']:.3f} "
+                f"({time.perf_counter() - t0:.1f}s)",
+                flush=True,
+            )
+
+    if best_state is not None:
+        router.load_state_dict(best_state, strict=True)
+    return {
+        "epochs": epochs,
+        "lr": lr,
+        "batch_size": batch_size,
+        "best_epoch": best_epoch,
+        "best_eval_recall_at_8": float(best_eval["zoom_router_recall@8"]),
+        "best_eval_zoom_loss": float(best_eval["zoom_loss"]),
+        "elapsed_s": float(time.perf_counter() - t0),
+    }
+
+
 def _forward_example(
     entry: dict[str, Any],
-    video_frames_u8: dict[str, Tensor],
+    video_frames_u8: _VideoFrameLRU | dict[str, Tensor],
     bridge: DualStreamFoveatedBridge,
     backend: Any,
     lora_root: nn.Module,
@@ -401,7 +723,10 @@ def _forward_example(
         content_only=True,
     )
     mask_cpu = mask.cpu()
-    frames_u8 = video_frames_u8[str(item.video_id)]
+    vid = str(item.video_id)
+    if vid not in video_frames_u8:
+        _ensure_video_frames_u8(item, args, video_frames_u8)
+    frames_u8 = video_frames_u8[vid]
     (fov_tok, fov_ds, fov_coords), sparse_vit_ms = timed(
         device, lambda: _encode_sparse_active(backend, frames_u8, mask_cpu, g, device)
     )
@@ -505,7 +830,7 @@ def _forward_example(
 
 def _evaluate_split(
     entries: Sequence[dict[str, Any]],
-    video_frames_u8: dict[str, Tensor],
+    video_frames_u8: _VideoFrameLRU | dict[str, Tensor],
     bridge: DualStreamFoveatedBridge,
     backend: Any,
     lora_root: nn.Module,
@@ -519,14 +844,19 @@ def _evaluate_split(
     rows: list[dict[str, Any]] = []
     records: list[dict[str, Any]] = []
     by_dg: dict[str, list[float]] = {}
+    by_ds: dict[str, list[float]] = {}
     with torch.no_grad():
-        for entry in entries:
+        for ref in entries:
+            entry = _materialize_entry(ref)
             with torch.autocast("cuda", dtype=torch.bfloat16, enabled=device.type == "cuda"):
                 out = _forward_example(
                     entry, video_frames_u8, bridge, backend, lora_root, args, device, training=False
                 )
             rows.append(out)
             it = entry["item"]
+            ds_name = str(getattr(it, "dataset", "") or "")
+            if ds_name:
+                by_ds.setdefault(ds_name, []).append(float(out["correct"]))
             dg = (it.metadata or {}).get("duration_group") if getattr(it, "metadata", None) else None
             if dg is not None:
                 by_dg.setdefault(str(dg), []).append(float(out["correct"]))
@@ -535,7 +865,7 @@ def _evaluate_split(
                     {
                         "example_id": str(it.example_id),
                         "video_id": str(it.video_id),
-                        "dataset": str(it.dataset),
+                        "dataset": ds_name,
                         "task": str(it.task),
                         "duration_group": dg,
                         "correct": int(out["correct"]),
@@ -580,6 +910,8 @@ def _evaluate_split(
     }
     if by_dg:
         res["per_duration_group"] = {k: float(statistics.fmean(v)) for k, v in sorted(by_dg.items())}
+    if by_ds:
+        res["per_dataset"] = {k: float(statistics.fmean(v)) for k, v in sorted(by_ds.items())}
     return res
 
 
@@ -611,39 +943,68 @@ def _build_backend_and_lora_root(args: argparse.Namespace, device: torch.device)
     return backend, lm, hidden_dim  # pragma: no cover
 
 
+def _format_row(label: str, m: dict[str, Any]) -> str:
+    return (
+        f"| {label} | {m['n_eval']} | {m['accuracy']:.3f} | {m['zoom_router_recall@8']:.3f} | "
+        f"{m['mean_total_tokens']:.1f} | {m['scout_vit_ms']:.2f} | {m['router_ms']:.2f} | "
+        f"{m['scout_llm_ms']:.1f} | {m['sparse_vit_ms']:.2f} | {m['llm_ms']:.2f} | {m['wall_clock_ms']:.2f} |"
+    )
+
+
 def _format_summary_md(summary: dict[str, Any]) -> str:
-    s0 = summary["dual_stream_step0"]
-    st = summary["dual_stream_trained"]
     lines = [
         "# Stage 2 Dual-Stream Codec-Foveated LoRA VLM Summary",
         "",
         f"- dry_run_stub: `{summary['config']['dry_run_stub']}`",
         f"- foveal_mode: `{summary['config']['foveal_mode']}`",
         f"- checkpoint_bytes: `{summary['checkpoint_bytes']}`",
+    ]
+    if summary.get("eval_only"):
+        lines.append("- eval_only: `True`")
+    if "router_warmup" in summary and summary["router_warmup"] is not None:
+        rw = summary["router_warmup"]
+        lines.append(
+            f"- router_warmup: epochs=`{rw['epochs']}` best_epoch=`{rw['best_epoch']}` "
+            f"best_eval_r8=`{rw['best_eval_recall_at_8']:.3f}`"
+        )
+    lines += [
         "",
         "| Model | N | Acc | Zoom R@8 | Tokens | scout_vit ms | router ms | scout_llm ms | sparse_vit ms | llm ms | wall ms |",
         "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
-        (
-            f"| dual_stream_step0 | {s0['n_eval']} | {s0['accuracy']:.3f} | {s0['zoom_router_recall@8']:.3f} | "
-            f"{s0['mean_total_tokens']:.1f} | {s0['scout_vit_ms']:.2f} | {s0['router_ms']:.2f} | "
-            f"{s0['scout_llm_ms']:.1f} | {s0['sparse_vit_ms']:.2f} | {s0['llm_ms']:.2f} | {s0['wall_clock_ms']:.2f} |"
-        ),
-        (
-            f"| dual_stream_trained | {st['n_eval']} | {st['accuracy']:.3f} | {st['zoom_router_recall@8']:.3f} | "
-            f"{st['mean_total_tokens']:.1f} | {st['scout_vit_ms']:.2f} | {st['router_ms']:.2f} | "
-            f"{st['scout_llm_ms']:.1f} | {st['sparse_vit_ms']:.2f} | {st['llm_ms']:.2f} | {st['wall_clock_ms']:.2f} |"
-        ),
-        "",
     ]
+    if summary.get("dual_stream_step0") is not None:
+        lines.append(_format_row("dual_stream_step0", summary["dual_stream_step0"]))
+    if summary.get("dual_stream_router_warmed") is not None:
+        lines.append(_format_row("dual_stream_router_warmed", summary["dual_stream_router_warmed"]))
+    if summary.get("dual_stream_trained") is not None:
+        lines.append(_format_row("dual_stream_trained", summary["dual_stream_trained"]))
+    for name, m in sorted((summary.get("extra_eval_step0") or {}).items()):
+        lines.append(_format_row(f"extra:{name} (step0)", m))
+    for name, m in sorted((summary.get("extra_eval_router_warmed") or {}).items()):
+        lines.append(_format_row(f"extra:{name} (router_warmed)", m))
+    for name, m in sorted((summary.get("extra_eval_trained") or {}).items()):
+        lines.append(_format_row(f"extra:{name} (trained)", m))
+    lines.append("")
     return "\n".join(lines)
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--train-manifest", type=str, default=None)
+    ap.add_argument("--max-per-train-manifest", type=int, default=0)
     ap.add_argument("--eval-manifest", type=str, default=None)
+    ap.add_argument("--extra-eval-manifests", type=str, default=None)
+    ap.add_argument("--eval-only", action="store_true")
+    ap.add_argument("--checkpoint", type=str, default=None)
     ap.add_argument("--out-dir", type=str, required=True)
     ap.add_argument("--cache-dir", type=str, default=None)
+    ap.add_argument("--max-ram-videos", type=int, default=256)
+    ap.add_argument("--lazy-item-cache", action="store_true")
+    ap.add_argument("--no-lazy-item-cache", action="store_true")
+    ap.add_argument("--decode-workers", type=int, default=4)
+    ap.add_argument("--router-warmup-epochs", type=int, default=15)
+    ap.add_argument("--router-warmup-lr", type=float, default=2e-3)
+    ap.add_argument("--router-warmup-batch-size", type=int, default=32)
     ap.add_argument("--num-frames", type=int, default=64)
     ap.add_argument("--scout-tpf", type=int, default=12)
     ap.add_argument("--n-ctx-budget", type=int, default=256)
@@ -674,7 +1035,15 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
 def main(argv: Sequence[str] | None = None) -> None:
     args = parse_args(argv)
-    if not args.dry_run_stub and not args.train_manifest:
+    if args.eval_only:
+        if not args.checkpoint:
+            raise SystemExit("--checkpoint is required when --eval-only is set")
+        ckpt_in = Path(args.checkpoint)
+        if not ckpt_in.is_file():
+            raise SystemExit(f"--checkpoint not found: {ckpt_in}")
+        if not args.dry_run_stub and not args.eval_manifest and not args.extra_eval_manifests:
+            raise SystemExit("--eval-manifest or --extra-eval-manifests is required with --eval-only")
+    elif not args.dry_run_stub and not args.train_manifest:
         raise SystemExit("--train-manifest is required unless --dry-run-stub is set")
 
     torch.manual_seed(int(args.seed))
@@ -686,10 +1055,25 @@ def main(argv: Sequence[str] | None = None) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     cache_dir = Path(args.cache_dir) if args.cache_dir else None
 
-    if args.dry_run_stub and not args.train_manifest:
+    extra_eval_specs = _parse_extra_eval_manifests(args.extra_eval_manifests)
+    extra_eval_items_map: dict[str, list[Any]] = {
+        name: _load_manifest_subset(path, int(args.max_eval_examples)) for name, path in extra_eval_specs
+    }
+
+    if args.eval_only:
+        train_items: list[Any] = []
+        if args.eval_manifest:
+            eval_items = _load_manifest_subset(args.eval_manifest, int(args.max_eval_examples))
+        elif args.extra_eval_manifests:
+            eval_items = []
+        else:
+            _, eval_items = _make_stub_splits(args)
+    elif args.dry_run_stub and not args.train_manifest:
         train_items, eval_items = _make_stub_splits(args)
     else:
-        train_items = _load_manifest_subset(args.train_manifest, int(args.max_train_examples))
+        train_items = _load_multi_train_manifests(
+            args.train_manifest, int(args.max_per_train_manifest), int(args.max_train_examples)
+        )
         if args.eval_manifest:
             eval_items = _load_manifest_subset(args.eval_manifest, int(args.max_eval_examples))
         elif args.dry_run_stub:
@@ -697,12 +1081,15 @@ def main(argv: Sequence[str] | None = None) -> None:
         else:
             eval_items = train_items[: min(len(train_items), int(args.max_eval_examples))]
 
-    if args.train_manifest and args.eval_manifest:
-        eval_vids = {it.video_id for it in eval_items}
-        overlap = {it.video_id for it in train_items} & eval_vids
+    all_eval_vids = {it.video_id for it in eval_items}
+    for grp_items in extra_eval_items_map.values():
+        all_eval_vids.update(it.video_id for it in grp_items)
+
+    if train_items and all_eval_vids and (args.train_manifest or args.extra_eval_manifests):
+        overlap = {it.video_id for it in train_items} & all_eval_vids
         if overlap:
             before = len(train_items)
-            train_items = [it for it in train_items if it.video_id not in eval_vids]
+            train_items = [it for it in train_items if it.video_id not in all_eval_vids]
             print(
                 f"[stage2] WARNING: dropped {before - len(train_items)} train item(s) across "
                 f"{len(overlap)} overlapping video_id(s) to enforce strict video-disjoint holdout.",
@@ -710,30 +1097,176 @@ def main(argv: Sequence[str] | None = None) -> None:
             )
             if not train_items:
                 raise ValueError(
-                    "No training items remain after dropping video_ids overlapping with --eval-manifest."
+                    "No training items remain after dropping video_ids overlapping with eval manifest(s)."
                 )
+
+    total_items = len(train_items) + len(eval_items) + sum(len(v) for v in extra_eval_items_map.values())
+    if args.no_lazy_item_cache:
+        lazy_mode = False
+    elif args.lazy_item_cache:
+        if cache_dir is None:
+            print(
+                "[stage2] WARNING: --lazy-item-cache ignored because --cache-dir is not set.",
+                flush=True,
+            )
+            lazy_mode = False
+        else:
+            lazy_mode = True
+    else:
+        lazy_mode = cache_dir is not None and total_items > 400
+    if lazy_mode:
+        print(f"[stage2] lazy_item_cache=True (total_items={total_items}, cache_dir={cache_dir})", flush=True)
 
     backend, lora_root, hidden_dim = _build_backend_and_lora_root(args, device)
 
-    # Phase 1: Feature & teacher contrastive attention caching (shared per-video uint8 frames)
-    video_frames_u8: dict[str, Tensor] = {}
+    # Phase 1: Feature & teacher contrastive attention caching (bounded per-video uint8 LRU)
+    video_frames_u8 = _VideoFrameLRU(max_videos=int(args.max_ram_videos))
     video_periph_cache: dict[str, dict[str, Any]] = {}
+    prefetch_window = 8
+    decode_workers = max(1, int(args.decode_workers))
 
     def _cache_split(split: str, items: Sequence[Any]) -> list[dict[str, Any]]:
         t0 = time.perf_counter()
         n = len(items)
+        if n == 0:
+            return []
         out: list[dict[str, Any]] = []
-        for i, it in enumerate(items, 1):
-            out.append(
-                _load_or_build_item_cache(it, backend, args, device, cache_dir, video_frames_u8, video_periph_cache)
-            )
-            if i % 25 == 0 or i == n:
-                print(f"[cache {split}] {i}/{n} items ({time.perf_counter() - t0:.1f}s)", flush=True)
+        use_prefetch = decode_workers > 1 and not args.dry_run_stub
+
+        if not use_prefetch:
+            for i, it in enumerate(items, 1):
+                out.append(
+                    _load_or_build_item_cache(
+                        it, backend, args, device, cache_dir, video_frames_u8, video_periph_cache, lazy=lazy_mode
+                    )
+                )
+                if i % 25 == 0 or i == n:
+                    print(f"[cache {split}] {i}/{n} items ({time.perf_counter() - t0:.1f}s)", flush=True)
+            return out
+
+        # Collect unique upcoming uncached videos in first-seen order
+        uncached_vids: list[tuple[str, Any]] = []
+        seen_pf: set[str] = set()
+        for it in items:
+            vid = str(it.video_id)
+            if vid in seen_pf or vid in video_periph_cache:
+                continue
+            cp = (cache_dir / f"{_cache_key(it, args)}.pt") if cache_dir is not None else None
+            if cp is not None and cp.is_file():
+                continue
+            seen_pf.add(vid)
+            uncached_vids.append((vid, it))
+
+        next_pf = 0
+        inflight: dict[str, Future[tuple[Tensor, list[float]]]] = {}
+
+        with ThreadPoolExecutor(max_workers=decode_workers) as pool:
+            def _refill() -> None:
+                nonlocal next_pf
+                while next_pf < len(uncached_vids) and len(inflight) < prefetch_window:
+                    pvid, pitem = uncached_vids[next_pf]
+                    next_pf += 1
+                    if pvid not in video_periph_cache and pvid not in inflight:
+                        inflight[pvid] = pool.submit(lv.load_raw_video, pitem, args)
+
+            _refill()
+            for i, it in enumerate(items, 1):
+                vid = str(it.video_id)
+                predecoded: tuple[Tensor, list[float]] | None = None
+                cp = (cache_dir / f"{_cache_key(it, args)}.pt") if cache_dir is not None else None
+                need_build = (cp is None or not cp.is_file()) and vid not in video_periph_cache
+                if need_build and vid in inflight:
+                    predecoded = inflight.pop(vid).result()
+                    _refill()
+                out.append(
+                    _load_or_build_item_cache(
+                        it,
+                        backend,
+                        args,
+                        device,
+                        cache_dir,
+                        video_frames_u8,
+                        video_periph_cache,
+                        lazy=lazy_mode,
+                        predecoded=predecoded,
+                    )
+                )
+                if i % 25 == 0 or i == n:
+                    print(f"[cache {split}] {i}/{n} items ({time.perf_counter() - t0:.1f}s)", flush=True)
         return out
 
-    train_cache = _cache_split("train", train_items)
+    train_cache = _cache_split("train", train_items) if not args.eval_only else []
     eval_cache = _cache_split("eval", eval_items)
+    extra_eval_caches: dict[str, list[dict[str, Any]]] = {
+        name: _cache_split(f"extra:{name}", items) for name, items in extra_eval_items_map.items()
+    }
     video_periph_cache.clear()
+
+    if args.eval_only:
+        ckpt_in = Path(args.checkpoint)
+        saved = torch.load(ckpt_in, map_location="cpu", weights_only=False)
+        ckpt_mode = saved["config"].get("foveal_mode")
+        if ckpt_mode:
+            args.foveal_mode = str(ckpt_mode)
+        ds_cfg = DualStreamConfig(**saved["config"]["dual_stream"])
+        bridge = DualStreamFoveatedBridge(ds_cfg).to(device)
+        inject_lora(
+            lora_root,
+            target_names=("q_proj", "k_proj", "v_proj", "o_proj"),
+            r=int(saved["config"]["lora_r"]),
+            alpha=float(saved["config"]["lora_alpha"]),
+            dropout=float(saved["config"]["lora_dropout"]),
+        )
+        load_lora_state_dict(lora_root, saved["lora_state_dict"])
+        bridge.load_state_dict(saved["bridge_state_dict"], strict=True)
+        trained_metrics = (
+            _evaluate_split(
+                eval_cache,
+                video_frames_u8,
+                bridge,
+                backend,
+                lora_root,
+                args,
+                device,
+                records_out=out_dir / "eval_records_trained.jsonl",
+            )
+            if eval_cache
+            else None
+        )
+        extra_eval_trained = {
+            name: _evaluate_split(
+                ecache,
+                video_frames_u8,
+                bridge,
+                backend,
+                lora_root,
+                args,
+                device,
+                records_out=out_dir / f"eval_records_{name}_trained.jsonl",
+            )
+            for name, ecache in extra_eval_caches.items()
+        }
+        ckpt_bytes = int(ckpt_in.stat().st_size)
+        summary: dict[str, Any] = {
+            "eval_only": True,
+            "checkpoint_path": str(ckpt_in),
+            "dual_stream_trained": trained_metrics,
+            "extra_eval_trained": extra_eval_trained,
+            "config": saved["config"],
+            "best_metric": saved.get("best_metric"),
+            "checkpoint_bytes": ckpt_bytes,
+            "scout_llm_ms": 0.0,
+            "optimizer_steps": 0,
+            "n_train": 0,
+            "n_eval": len(eval_cache),
+        }
+        (out_dir / "stage2_summary.json").write_text(
+            json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8"
+        )
+        md = _format_summary_md(summary)
+        (out_dir / "stage2_summary.md").write_text(md, encoding="utf-8")
+        print(md, flush=True)
+        return
 
     router_dim = min(256, max(16, hidden_dim)) if args.dry_run_stub else 256
     router_heads = 4 if router_dim % 4 == 0 else 1
@@ -749,7 +1282,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     )
     bridge = DualStreamFoveatedBridge(ds_cfg).to(device)
 
-    # Phase 2: Step-0 frozen baseline evaluation on holdout
+    # Phase 2: Step-0 frozen baseline evaluation on holdout (+ extra eval sets)
     step0_metrics = _evaluate_split(
         eval_cache,
         video_frames_u8,
@@ -760,6 +1293,65 @@ def main(argv: Sequence[str] | None = None) -> None:
         device,
         records_out=out_dir / "eval_records_step0.jsonl",
     )
+    extra_eval_step0 = {
+        name: _evaluate_split(
+            ecache,
+            video_frames_u8,
+            bridge,
+            backend,
+            lora_root,
+            args,
+            device,
+            records_out=out_dir / f"eval_records_{name}_step0.jsonl",
+        )
+        for name, ecache in extra_eval_caches.items()
+    }
+
+    # Phase 2.5: Fast ZoomRouterHead warm-up pre-training (before LoRA)
+    router_warmup_stats: dict[str, Any] | None = None
+    router_warmed_metrics: dict[str, Any] | None = None
+    extra_eval_router_warmed: dict[str, dict[str, Any]] = {}
+    if int(args.router_warmup_epochs) > 0 and train_cache:
+        print(
+            f"[stage2] Phase 2.5: ZoomRouterHead warm-up ({int(args.router_warmup_epochs)} epochs, "
+            f"lr={float(args.router_warmup_lr)}, bs={int(args.router_warmup_batch_size)})",
+            flush=True,
+        )
+        train_router_data = _extract_router_items(train_cache)
+        eval_router_data = _extract_router_items(eval_cache)
+        router_warmup_stats = _warmup_zoom_router(
+            bridge, train_router_data, eval_router_data, args, device
+        )
+        del train_router_data, eval_router_data
+        router_warmed_metrics = _evaluate_split(
+            eval_cache,
+            video_frames_u8,
+            bridge,
+            backend,
+            lora_root,
+            args,
+            device,
+            records_out=out_dir / "eval_records_router_warmed.jsonl",
+        )
+        extra_eval_router_warmed = {
+            name: _evaluate_split(
+                ecache,
+                video_frames_u8,
+                bridge,
+                backend,
+                lora_root,
+                args,
+                device,
+                records_out=out_dir / f"eval_records_{name}_router_warmed.jsonl",
+            )
+            for name, ecache in extra_eval_caches.items()
+        }
+        print(
+            f"[router-warmup done] best_epoch={router_warmup_stats['best_epoch']} "
+            f"eval_acc={router_warmed_metrics['accuracy']:.3f} "
+            f"eval_r8={router_warmed_metrics['zoom_router_recall@8']:.3f}",
+            flush=True,
+        )
 
     # Phase 3: Joint LoRA + Bridge + Distilled ZoomRouter training
     replaced_modules = inject_lora(
@@ -860,12 +1452,11 @@ def main(argv: Sequence[str] | None = None) -> None:
                 optimizer.zero_grad(set_to_none=True)
                 accum_count = 0
 
-                train_indices = list(range(len(train_cache)))
-                random.Random(int(args.seed) + epoch).shuffle(train_indices)
+                train_indices = _video_grouped_shuffled_indices(train_cache, int(args.seed) + epoch)
                 epoch_losses: list[float] = []
 
                 for step_idx, cache_idx in enumerate(train_indices):
-                    entry = train_cache[cache_idx]
+                    entry = _materialize_entry(train_cache[cache_idx])
                     with torch.autocast("cuda", dtype=torch.bfloat16, enabled=device.type == "cuda"):
                         out = _forward_example(
                             entry, video_frames_u8, bridge, backend, lora_root, args, device, training=True
@@ -935,7 +1526,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     if not ckpt_path.exists():
         _save_ckpt(0, step0_metrics)
 
-    # Phase 4: Reload best_stage2.pt cleanly & run holdout eval
+    # Phase 4: Reload best_stage2.pt cleanly & run holdout eval (+ extra eval sets)
     saved = torch.load(ckpt_path, map_location="cpu", weights_only=False)
     load_lora_state_dict(lora_root, saved["lora_state_dict"])
     bridge.load_state_dict(saved["bridge_state_dict"], strict=True)
@@ -949,11 +1540,26 @@ def main(argv: Sequence[str] | None = None) -> None:
         device,
         records_out=out_dir / "eval_records_trained.jsonl",
     )
+    extra_eval_trained = {
+        name: _evaluate_split(
+            ecache,
+            video_frames_u8,
+            bridge,
+            backend,
+            lora_root,
+            args,
+            device,
+            records_out=out_dir / f"eval_records_{name}_trained.jsonl",
+        )
+        for name, ecache in extra_eval_caches.items()
+    }
 
     ckpt_bytes = int(ckpt_path.stat().st_size)
-    summary = {
+    summary: dict[str, Any] = {
         "dual_stream_step0": step0_metrics,
         "dual_stream_trained": trained_metrics,
+        "extra_eval_step0": extra_eval_step0,
+        "extra_eval_trained": extra_eval_trained,
         "config": saved["config"],
         "best_metric": saved["best_metric"],
         "checkpoint_bytes": ckpt_bytes,
@@ -962,6 +1568,11 @@ def main(argv: Sequence[str] | None = None) -> None:
         "n_train": len(train_cache),
         "n_eval": len(eval_cache),
     }
+    if router_warmed_metrics is not None:
+        summary["dual_stream_router_warmed"] = router_warmed_metrics
+        summary["extra_eval_router_warmed"] = extra_eval_router_warmed
+    if router_warmup_stats is not None:
+        summary["router_warmup"] = router_warmup_stats
     (out_dir / "stage2_summary.json").write_text(
         json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8"
     )

@@ -952,8 +952,17 @@ class _Qwen3VLBackbone(_HFBackbone):
         """Add the interpolated absolute position embedding and build RoPE (cos, sin) for ``gidx``."""
         v = self.visual
 
+        eff_grid = grid_thw
+        eff_idx = gidx
+        if gidx is not None and grid_thw.shape[0] > 1 and bool((grid_thw == grid_thw[:1]).all()):
+            single_grid = grid_thw[:1]
+            frame_tokens = int(single_grid[0].prod().item())
+            if frame_tokens > 0:
+                eff_grid = single_grid
+                eff_idx = torch.remainder(gidx, frame_tokens)
+
         def sel(x: Tensor) -> Tensor:
-            return x if gidx is None else x[gidx]
+            return x if eff_idx is None else x[eff_idx]
 
         interp_fn, posid_fn = _qwen_vision_helpers()
         if interp_fn is not None and (hasattr(v, "rotary_emb") or hasattr(v, "rotary_pos_emb")):
@@ -967,23 +976,23 @@ class _Qwen3VLBackbone(_HFBackbone):
             if "kwargs" in interp_params:
                 interp_kw["kwargs"] = {}
             interp_kw = {k: val for k, val in interp_kw.items() if k in interp_params}
-            interp_indices, interp_weights = interp_fn(grid_thw, **interp_kw)
+            interp_indices, interp_weights = interp_fn(eff_grid, **interp_kw)
 
             posid_params = inspect.signature(posid_fn).parameters
             posid_kw: dict[str, Any] = {}
             if "kwargs" in posid_params:
                 posid_kw["kwargs"] = {}
-            position_ids = posid_fn(grid_thw, v.spatial_merge_size, **posid_kw)
+            position_ids = posid_fn(eff_grid, v.spatial_merge_size, **posid_kw)
             pos_embeds = (v.pos_embed(sel(interp_indices)) * sel(interp_weights)[:, :, None]).sum(1)
             hidden = hidden + pos_embeds.to(hidden.dtype)
             if hasattr(v, "rotary_emb"):  # variants whose rotary module returns (cos, sin)
                 return hidden, v.rotary_emb(hidden, sel(position_ids))
             rot = v.rotary_pos_emb(sel(position_ids)).reshape(hidden.shape[0], -1)
         else:  # transformers 4.x
-            pos_embeds = v.fast_pos_embed_interpolate(grid_thw) if hasattr(v, "fast_pos_embed_interpolate") else None
+            pos_embeds = v.fast_pos_embed_interpolate(eff_grid) if hasattr(v, "fast_pos_embed_interpolate") else None
             if pos_embeds is not None:
                 hidden = hidden + sel(pos_embeds.reshape(-1, hidden.shape[-1])).to(hidden.dtype)
-            rot = sel(v.rot_pos_emb(grid_thw).reshape(int(grid_thw.prod(-1).sum()), -1))
+            rot = sel(v.rot_pos_emb(eff_grid).reshape(int(eff_grid.prod(-1).sum()), -1))
         emb = torch.cat([rot, rot], dim=-1)
         return hidden, (emb.cos(), emb.sin())
 
