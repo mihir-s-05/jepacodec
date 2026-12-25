@@ -1,0 +1,154 @@
+=== [1/6] Clone & install (06:07:20Z) ===
+Already up to date.
+versions: 4.57.6 19.1.0 2.8.0+cu128
+.........                                                                [100%]
+9 passed in 12.88s
+=== [2/6] Stage LongVideoBench & split (06:07:40Z) ===
+  [warn] could not download lvb_val.json from longvideobench/LongVideoBench: Fast download using 'hf_transfer' is enabled (HF_HUB_ENABLE_HF_TRANSFER=1) but 'hf_transfer' package is not available in your environment. Try `pip install hf_transfer`.
+Loaded 1337 valid val items (753 unique videos) from /workspace/data/longvideobench/data/validation-00000-of-00001.parquet
+HTTP-streaming 7 tar part(s) (videos.tar.part.aa..videos.tar.part.ag) into /workspace/data/longvideobench/videos (free=213378.6 GB)...
+Streaming longvideobench/LongVideoBench/videos.tar.part.aa (part 1/7)...
+  Finished streaming videos.tar.part.aa (5.24 GB)
+Streaming longvideobench/LongVideoBench/videos.tar.part.ab (part 2/7)...
+  Finished streaming videos.tar.part.ab (5.24 GB)
+Streaming longvideobench/LongVideoBench/videos.tar.part.ac (part 3/7)...
+  Finished streaming videos.tar.part.ac (5.24 GB)
+Streaming longvideobench/LongVideoBench/videos.tar.part.ad (part 4/7)...
+  Finished streaming videos.tar.part.ad (5.24 GB)
+Streaming longvideobench/LongVideoBench/videos.tar.part.ae (part 5/7)...
+  Finished streaming videos.tar.part.ae (5.24 GB)
+Streaming longvideobench/LongVideoBench/videos.tar.part.af (part 6/7)...
+  Finished streaming videos.tar.part.af (5.24 GB)
+Streaming longvideobench/LongVideoBench/videos.tar.part.ag (part 7/7)...
+  Finished streaming videos.tar.part.ag (5.24 GB)
+Streamed 36.70 GB; extracted 155 new videos (5.40 GB, skipped_existing=0, truncated=True)
+Wrote 204 visual / 275 total items across 155 videos (5.40 GB) -> /workspace/data/longvideobench/manifest_lvb_val_visual.jsonl
+Split 204 items (118 unique videos) by duration_group (eval_frac=0.3, seed=0):
+  train: 142 items, 82 videos -> /workspace/data/longvideobench/manifest_train.jsonl
+  eval:  62 items, 36 videos -> /workspace/data/longvideobench/manifest_eval.jsonl
+  bucket=15: train=18 items/18 vids | eval=8 items/8 vids
+  bucket=3600: train=57 items/20 vids | eval=27 items/9 vids
+  bucket=60: train=21 items/21 vids | eval=9 items/9 vids
+  bucket=600: train=46 items/23 vids | eval=18 items/10 vids
+=== [3/6] Frozen A40 baselines (06:12:09Z) ===
+`torch_dtype` is deprecated! Use `dtype` instead!
+Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00, 22.36it/s]
+mmco: unref short failure
+[10/36 videos] records=102 (+102 new) elapsed=136.0s
+[20/36 videos] records=180 (+180 new) elapsed=240.7s
+[30/36 videos] records=276 (+276 new) elapsed=357.2s
+[36/36 videos] records=372 (+372 new) elapsed=492.9s
+# Phase 3 Long-Video Foveation Evaluation (qwen3vl, T=64, K=256)
+
+- items: 62 / videos: 36; direct=False; wall_s=492.9
+
+## Arms
+
+| Arm | N | Tokens | correct | decode ms | frontend ms | llm ms | wall ms | attn ent | attn peak | uniq frames |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| text_only | 62 | 0 | 0.323 | 0.0 | 0.0 | 48.3 | 48.3 | - | - | - |
+| rect_dense_t4 | 62 | 1008 | 0.565 | 5173.4 | 76.3 | 160.3 | 244.0 | - | - | - |
+| dense_t16 | 62 | 4096 | 0.548 | 5173.4 | 284.3 | 562.3 | 846.4 | - | - | - |
+| sparse_sobel_b_t64 | 62 | 1024 | 0.484 | 5173.4 | 250.3 | 163.8 | 415.2 | - | - | 44.6 |
+| scout_unified_kf | 62 | 1024 | 0.548 | 5173.4 | 403.2 | 162.5 | 565.4 | 0.873 | 59.83 | 8.0 |
+| bitstream_unified_kf | 62 | 1024 | 0.565 | 5552.1 | 934.3 | 162.4 | 1105.7 | 0.886 | 49.74 | 8.0 |
+
+## Paired video-clustered bootstrap (correct, A - B)
+
+| A | B | Mean A | Mean B | Diff | CI95 | P(<=0) | V | Q |
+|---|---|---:|---:|---:|---|---:|---:|---:|
+| scout_unified_kf | text_only | 0.548 | 0.323 | +0.226 | [+0.088, +0.368] | 0.001 | 36 | 62 |
+| scout_unified_kf | rect_dense_t4 | 0.548 | 0.565 | -0.016 | [-0.118, +0.097] | 0.678 | 36 | 62 |
+| scout_unified_kf | dense_t16 | 0.548 | 0.548 | +0.000 | [-0.106, +0.113] | 0.552 | 36 | 62 |
+| scout_unified_kf | sparse_sobel_b_t64 | 0.548 | 0.484 | +0.065 | [-0.046, +0.190] | 0.173 | 36 | 62 |
+| bitstream_unified_kf | dense_t16 | 0.565 | 0.548 | +0.016 | [-0.114, +0.143] | 0.452 | 36 | 62 |
+| bitstream_unified_kf | scout_unified_kf | 0.565 | 0.548 | +0.016 | [-0.086, +0.117] | 0.453 | 36 | 62 |
+| bitstream_unified_kf | rect_dense_t4 | 0.565 | 0.565 | +0.000 | [-0.096, +0.107] | 0.575 | 36 | 62 |
+| bitstream_unified_kf | text_only | 0.565 | 0.323 | +0.242 | [+0.106, +0.370] | 0.000 | 36 | 62 |
+| dense_t16 | rect_dense_t4 | 0.548 | 0.565 | -0.016 | [-0.150, +0.117] | 0.633 | 36 | 62 |
+
+## Per-task (correct)
+
+| Task | N | text_only | rect_dense_t4 | dense_t16 | sparse_sobel_b_t64 | scout_unified_kf | bitstream_unified_kf |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| E2O | 5 | 0.400 | 0.600 | 0.600 | 0.200 | 0.800 | 0.800 |
+| E3E | 3 | 0.000 | 1.000 | 0.667 | 0.667 | 1.000 | 0.667 |
+| O2E | 8 | 0.500 | 0.625 | 0.750 | 0.500 | 0.625 | 0.750 |
+| O3O | 3 | 0.000 | 0.333 | 0.333 | 0.333 | 0.333 | 0.333 |
+| S2A | 5 | 0.200 | 0.400 | 0.800 | 0.600 | 0.600 | 0.400 |
+| S2E | 2 | 0.500 | 1.000 | 0.500 | 1.000 | 1.000 | 1.000 |
+| SAA | 3 | 0.333 | 0.333 | 0.000 | 0.000 | 0.000 | 0.000 |
+| SOS | 11 | 0.636 | 0.818 | 0.545 | 0.909 | 0.636 | 0.727 |
+| SSS | 10 | 0.000 | 0.300 | 0.400 | 0.200 | 0.100 | 0.300 |
+| T2A | 1 | 0.000 | 1.000 | 0.000 | 0.000 | 1.000 | 0.000 |
+| T2E | 2 | 0.500 | 0.500 | 0.500 | 0.500 | 0.500 | 1.000 |
+| T2O | 3 | 0.333 | 0.667 | 1.000 | 0.667 | 1.000 | 0.667 |
+| T3E | 2 | 0.500 | 0.500 | 0.500 | 0.500 | 0.500 | 0.500 |
+| TAA | 4 | 0.250 | 0.250 | 0.500 | 0.250 | 0.500 | 0.500 |
+
+## Per-duration-group (correct)
+
+| Duration Group (s) | N | text_only | rect_dense_t4 | dense_t16 | sparse_sobel_b_t64 | scout_unified_kf | bitstream_unified_kf |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 15 | 8 | 0.500 | 0.625 | 0.625 | 0.625 | 0.625 | 0.750 |
+| 60 | 9 | 0.111 | 0.444 | 0.667 | 0.444 | 0.778 | 0.667 |
+| 600 | 18 | 0.500 | 0.611 | 0.500 | 0.500 | 0.556 | 0.556 |
+| 3600 | 27 | 0.222 | 0.556 | 0.519 | 0.444 | 0.444 | 0.481 |
+
+=== [4/6] Stage 2 Pilot A: sparse_foveal (06:21:04Z) ===
+`torch_dtype` is deprecated! Use `dtype` instead!
+Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  1.11it/s]Loading checkpoint shards: 100%|██████████| 2/2 [00:01<00:00,  1.01it/s]Loading checkpoint shards: 100%|██████████| 2/2 [00:01<00:00,  1.02it/s]
+[cache train] 25/142 items (71.1s)
+[cache train] 50/142 items (144.3s)
+[cache train] 75/142 items (235.4s)
+mmco: unref short failure
+[cache train] 100/142 items (328.3s)
+[cache train] 125/142 items (422.8s)
+[cache train] 142/142 items (468.2s)
+[cache eval] 25/62 items (83.1s)
+[cache eval] 50/62 items (172.7s)
+[cache eval] 62/62 items (210.2s)
+[step 25] epoch=1/2 loss=1.1968 r8=0.125
+[epoch 1/2] step=36 val_acc=0.484 val_r8=0.137 train_loss=1.8649
+[step 50] epoch=2/2 loss=0.2530 r8=0.000
+[epoch 2/2] step=72 val_acc=0.581 val_r8=0.141 train_loss=1.1828
+# Stage 2 Dual-Stream Codec-Foveated LoRA VLM Summary
+
+- dry_run_stub: `False`
+- foveal_mode: `sparse_foveal`
+- checkpoint_bytes: `79945317`
+
+| Model | N | Acc | Zoom R@8 | Tokens | scout_vit ms | router ms | scout_llm ms | sparse_vit ms | llm ms | wall ms |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| dual_stream_step0 | 62 | 0.468 | 0.020 | 1024.0 | 142.67 | 3.25 | 0.0 | 282.08 | 147.40 | 557.37 |
+| dual_stream_trained | 62 | 0.581 | 0.141 | 1024.0 | 142.67 | 3.57 | 0.0 | 279.90 | 161.38 | 568.85 |
+
+=== [5/6] Stage 2 Pilot B: unified_kf (06:39:04Z) ===
+`torch_dtype` is deprecated! Use `dtype` instead!
+Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]Loading checkpoint shards:  50%|█████     | 1/2 [00:01<00:01,  1.23s/it]Loading checkpoint shards: 100%|██████████| 2/2 [00:02<00:00,  1.22s/it]Loading checkpoint shards: 100%|██████████| 2/2 [00:02<00:00,  1.22s/it]
+[cache train] 25/142 items (55.9s)
+[cache train] 50/142 items (103.3s)
+[cache train] 75/142 items (164.4s)
+mmco: unref short failure
+[cache train] 100/142 items (227.2s)
+[cache train] 125/142 items (292.1s)
+[cache train] 142/142 items (327.1s)
+[cache eval] 25/62 items (66.0s)
+[cache eval] 50/62 items (141.6s)
+[cache eval] 62/62 items (170.5s)
+[step 25] epoch=1/2 loss=1.2961 r8=0.125
+[epoch 1/2] step=36 val_acc=0.484 val_r8=0.139 train_loss=1.8969
+[step 50] epoch=2/2 loss=0.2391 r8=0.000
+[epoch 2/2] step=72 val_acc=0.516 val_r8=0.137 train_loss=1.1641
+# Stage 2 Dual-Stream Codec-Foveated LoRA VLM Summary
+
+- dry_run_stub: `False`
+- foveal_mode: `unified_kf`
+- checkpoint_bytes: `79945317`
+
+| Model | N | Acc | Zoom R@8 | Tokens | scout_vit ms | router ms | scout_llm ms | sparse_vit ms | llm ms | wall ms |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| dual_stream_step0 | 62 | 0.500 | 0.020 | 1024.0 | 142.67 | 4.08 | 0.0 | 99.74 | 148.25 | 394.16 |
+| dual_stream_trained | 62 | 0.516 | 0.137 | 1024.0 | 142.67 | 2.95 | 0.0 | 121.11 | 161.19 | 405.05 |
+
+=== [6/6] Done (06:52:41Z) ===
