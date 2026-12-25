@@ -1,0 +1,326 @@
+=== [1/6] Clone & install (07:44:10Z) ===
+Cloning into '/workspace/jepacodec'...
+Updating files:  17% (40/223)Updating files:  18% (41/223)Updating files:  19% (43/223)Updating files:  20% (45/223)Updating files:  21% (47/223)Updating files:  22% (50/223)Updating files:  23% (52/223)Updating files:  24% (54/223)Updating files:  25% (56/223)Updating files:  25% (57/223)Updating files:  26% (58/223)Updating files:  27% (61/223)Updating files:  28% (63/223)Updating files:  29% (65/223)Updating files:  30% (67/223)Updating files:  31% (70/223)Updating files:  32% (72/223)Updating files:  33% (74/223)Updating files:  34% (76/223)Updating files:  35% (79/223)Updating files:  36% (81/223)Updating files:  37% (83/223)Updating files:  38% (85/223)Updating files:  39% (87/223)Updating files:  40% (90/223)Updating files:  40% (91/223)Updating files:  41% (92/223)Updating files:  42% (94/223)Updating files:  43% (96/223)Updating files:  44% (99/223)Updating files:  45% (101/223)Updating files:  45% (102/223)Updating files:  46% (103/223)Updating files:  46% (104/223)Updating files:  47% (105/223)Updating files:  48% (108/223)Updating files:  49% (110/223)Updating files:  50% (112/223)Updating files:  51% (114/223)Updating files:  52% (116/223)Updating files:  53% (119/223)Updating files:  54% (121/223)Updating files:  55% (123/223)Updating files:  56% (125/223)Updating files:  57% (128/223)Updating files:  58% (130/223)Updating files:  59% (132/223)Updating files:  60% (134/223)Updating files:  61% (137/223)Updating files:  62% (139/223)Updating files:  63% (141/223)Updating files:  64% (143/223)Updating files:  65% (145/223)Updating files:  66% (148/223)Updating files:  67% (150/223)Updating files:  68% (152/223)Updating files:  69% (154/223)Updating files:  70% (157/223)Updating files:  71% (159/223)Updating files:  72% (161/223)Updating files:  73% (163/223)Updating files:  74% (166/223)Updating files:  75% (168/223)Updating files:  76% (170/223)Updating files:  77% (172/223)Updating files:  78% (174/223)Updating files:  79% (177/223)Updating files:  80% (179/223)Updating files:  81% (181/223)Updating files:  82% (183/223)Updating files:  83% (186/223)Updating files:  84% (188/223)Updating files:  84% (189/223)Updating files:  85% (190/223)Updating files:  86% (192/223)Updating files:  87% (195/223)Updating files:  88% (197/223)Updating files:  89% (199/223)Updating files:  90% (201/223)Updating files:  91% (203/223)Updating files:  92% (206/223)Updating files:  93% (208/223)Updating files:  94% (210/223)Updating files:  95% (212/223)Updating files:  96% (215/223)Updating files:  97% (217/223)Updating files:  98% (219/223)Updating files:  99% (221/223)Updating files: 100% (223/223)Updating files: 100% (223/223), done.
+READY: rihim 4.57.6 19.1.0
+..............                                                           [100%]
+14 passed in 24.70s
+=== [2/6] Stage LVB(16) + MME + MVBench (07:45:27Z) ===
+Loaded 1337 valid val items (753 unique videos) from /workspace/data/longvideobench/lvb_val.json
+HTTP-streaming 16 tar part(s) (videos.tar.part.aa..videos.tar.part.ap) into /workspace/data/longvideobench/videos (free=212599.7 GB)...
+Streaming longvideobench/LongVideoBench/videos.tar.part.aa (part 1/16)...
+  Finished streaming videos.tar.part.aa (5.24 GB)
+Streaming longvideobench/LongVideoBench/videos.tar.part.ab (part 2/16)...
+  Finished streaming videos.tar.part.ab (5.24 GB)
+Streaming longvideobench/LongVideoBench/videos.tar.part.ac (part 3/16)...
+  Finished streaming videos.tar.part.ac (5.24 GB)
+Streaming longvideobench/LongVideoBench/videos.tar.part.ad (part 4/16)...
+  Finished streaming videos.tar.part.ad (5.24 GB)
+Streaming longvideobench/LongVideoBench/videos.tar.part.ae (part 5/16)...
+  Finished streaming videos.tar.part.ae (5.24 GB)
+Streaming longvideobench/LongVideoBench/videos.tar.part.af (part 6/16)...
+  Finished streaming videos.tar.part.af (5.24 GB)
+Streaming longvideobench/LongVideoBench/videos.tar.part.ag (part 7/16)...
+  Finished streaming videos.tar.part.ag (5.24 GB)
+Streaming longvideobench/LongVideoBench/videos.tar.part.ah (part 8/16)...
+  Finished streaming videos.tar.part.ah (5.24 GB)
+Streaming longvideobench/LongVideoBench/videos.tar.part.ai (part 9/16)...
+  Finished streaming videos.tar.part.ai (5.24 GB)
+Streaming longvideobench/LongVideoBench/videos.tar.part.aj (part 10/16)...
+  Finished streaming videos.tar.part.aj (5.24 GB)
+Streaming longvideobench/LongVideoBench/videos.tar.part.ak (part 11/16)...
+  Finished streaming videos.tar.part.ak (5.24 GB)
+Streaming longvideobench/LongVideoBench/videos.tar.part.al (part 12/16)...
+  Finished streaming videos.tar.part.al (5.24 GB)
+Streaming longvideobench/LongVideoBench/videos.tar.part.am (part 13/16)...
+  Finished streaming videos.tar.part.am (5.24 GB)
+Streaming longvideobench/LongVideoBench/videos.tar.part.an (part 14/16)...
+  Finished streaming videos.tar.part.an (5.24 GB)
+Streaming longvideobench/LongVideoBench/videos.tar.part.ao (part 15/16)...
+  Finished streaming videos.tar.part.ao (5.24 GB)
+Streaming longvideobench/LongVideoBench/videos.tar.part.ap (part 16/16)...
+  Finished streaming videos.tar.part.ap (5.24 GB)
+Streamed 83.89 GB; extracted 386 new videos (14.59 GB, skipped_existing=0, truncated=True)
+Wrote 509 visual / 686 total items across 386 videos (14.59 GB) -> /workspace/data/longvideobench/manifest_lvb_val_visual.jsonl
+Split 509 items (291 unique videos) by duration_group (eval_frac=0.35, seed=0):
+  train: 335 items, 190 videos -> /workspace/data/longvideobench/manifest_train.jsonl
+  eval:  174 items, 101 videos -> /workspace/data/longvideobench/manifest_eval.jsonl
+  bucket=15: train=43 items/43 vids | eval=24 items/23 vids
+  bucket=3600: train=150 items/53 vids | eval=76 items/28 vids
+  bucket=60: train=45 items/45 vids | eval=24 items/24 vids
+  bucket=600: train=97 items/49 vids | eval=50 items/26 vids
+Staging ['mme_videoocr', 'mvbench'] under /workspace/data (212286.6 GB free)
+[mme_videoocr] -> /workspace/data/mme_videoocr
+  manifest: dev=175 eval=600 questions, 578 videos needed, 578 not yet extracted
+  disk: 212302.6 GB free at /workspace/data/mme_videoocr, need 54.0 GB (34.0 GB Video.zip + 20 GB reserve)
+  staged: {'dev': 175, 'eval': 600} questions, decode check 4/4 ok
+[mvbench] -> /workspace/data/mvbench
+  Moments_in_Time_Raw.zip: 200 videos needed, 200 not yet extracted
+  disk: 212407.7 GB free at /workspace/data/mvbench, need 20.1 GB (0.1 GB Moments_in_Time_Raw.zip + 20 GB reserve)
+  scene_qa.zip: 200 videos needed, 200 not yet extracted
+  disk: 212422.2 GB free at /workspace/data/mvbench, need 21.1 GB (1.1 GB scene_qa.zip + 20 GB reserve)
+  ssv2_video.zip: 200 videos needed, 200 not yet extracted
+  disk: 212453.5 GB free at /workspace/data/mvbench, need 20.0 GB (0.0 GB ssv2_video.zip + 20 GB reserve)
+  staged: {'dev': 0, 'eval': 600} questions, decode check 4/4 ok
+{"combined_questions": {"dev": 175, "eval": 1200}, "combined_videos": {"dev": 154, "eval": 1024}, "free_gb_after": 212465.53}
+wrote /workspace/data/manifest_dev.jsonl, /workspace/data/manifest_eval.jsonl, /workspace/data/staging_report.json
+Filtered MME eval MCQ: 600/600
+=== [3/6] Frozen LVB holdout (08:07:13Z) ===
+`torch_dtype` is deprecated! Use `dtype` instead!
+Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00, 21.55it/s]
+[10/101 videos] records=66 (+66 new) elapsed=61.0s
+mmco: unref short failure
+[20/101 videos] records=150 (+150 new) elapsed=127.6s
+[30/101 videos] records=216 (+216 new) elapsed=192.5s
+[40/101 videos] records=288 (+288 new) elapsed=262.2s
+[50/101 videos] records=372 (+372 new) elapsed=350.8s
+[60/101 videos] records=468 (+468 new) elapsed=445.6s
+[70/101 videos] records=576 (+576 new) elapsed=551.1s
+[80/101 videos] records=708 (+708 new) elapsed=686.7s
+[90/101 videos] records=864 (+864 new) elapsed=828.5s
+[100/101 videos] records=1026 (+1026 new) elapsed=968.5s
+[101/101 videos] records=1044 (+1044 new) elapsed=983.5s
+# Phase 3 Long-Video Foveation Evaluation (qwen3vl, T=64, K=256)
+
+- items: 174 / videos: 101; direct=False; wall_s=983.5
+
+## Arms
+
+| Arm | N | Tokens | correct | decode ms | frontend ms | llm ms | wall ms | attn ent | attn peak | uniq frames |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| text_only | 174 | 0 | 0.420 | 0.0 | 0.0 | 43.6 | 43.6 | - | - | - |
+| rect_dense_t4 | 174 | 1008 | 0.546 | 2663.5 | 77.4 | 157.2 | 253.2 | - | - | - |
+| dense_t16 | 174 | 4096 | 0.580 | 2663.5 | 253.8 | 541.4 | 798.9 | - | - | - |
+| sparse_sobel_b_t64 | 174 | 1024 | 0.557 | 2663.5 | 144.2 | 160.4 | 306.0 | - | - | 44.5 |
+| scout_unified_kf | 174 | 1024 | 0.580 | 2663.5 | 268.1 | 158.7 | 426.8 | 0.889 | 49.35 | 8.0 |
+| bitstream_unified_kf | 174 | 1024 | 0.575 | 2409.1 | 695.1 | 159.2 | 854.7 | 0.891 | 47.72 | 8.0 |
+
+## Paired video-clustered bootstrap (correct, A - B)
+
+| A | B | Mean A | Mean B | Diff | CI95 | P(<=0) | V | Q |
+|---|---|---:|---:|---:|---|---:|---:|---:|
+| scout_unified_kf | text_only | 0.580 | 0.420 | +0.161 | [+0.077, +0.242] | 0.000 | 101 | 174 |
+| scout_unified_kf | rect_dense_t4 | 0.580 | 0.546 | +0.034 | [-0.027, +0.098] | 0.150 | 101 | 174 |
+| scout_unified_kf | dense_t16 | 0.580 | 0.580 | +0.000 | [-0.071, +0.068] | 0.547 | 101 | 174 |
+| scout_unified_kf | sparse_sobel_b_t64 | 0.580 | 0.557 | +0.023 | [-0.050, +0.101] | 0.287 | 101 | 174 |
+| bitstream_unified_kf | dense_t16 | 0.575 | 0.580 | -0.006 | [-0.091, +0.071] | 0.581 | 101 | 174 |
+| bitstream_unified_kf | scout_unified_kf | 0.575 | 0.580 | -0.006 | [-0.082, +0.069] | 0.590 | 101 | 174 |
+| bitstream_unified_kf | rect_dense_t4 | 0.575 | 0.546 | +0.029 | [-0.042, +0.097] | 0.236 | 101 | 174 |
+| bitstream_unified_kf | text_only | 0.575 | 0.420 | +0.155 | [+0.072, +0.239] | 0.000 | 101 | 174 |
+| dense_t16 | rect_dense_t4 | 0.580 | 0.546 | +0.034 | [-0.035, +0.107] | 0.178 | 101 | 174 |
+
+## Per-task (correct)
+
+| Task | N | text_only | rect_dense_t4 | dense_t16 | sparse_sobel_b_t64 | scout_unified_kf | bitstream_unified_kf |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| E2O | 10 | 0.200 | 0.600 | 0.400 | 0.400 | 0.500 | 0.600 |
+| E3E | 20 | 0.600 | 0.500 | 0.600 | 0.600 | 0.450 | 0.550 |
+| O2E | 12 | 0.417 | 0.750 | 0.750 | 0.417 | 0.750 | 0.500 |
+| O3O | 12 | 0.333 | 0.333 | 0.333 | 0.667 | 0.667 | 0.750 |
+| S2A | 10 | 0.700 | 1.000 | 1.000 | 0.800 | 1.000 | 1.000 |
+| S2E | 12 | 0.583 | 0.750 | 0.667 | 0.833 | 0.750 | 0.583 |
+| S2O | 18 | 0.333 | 0.667 | 0.611 | 0.444 | 0.611 | 0.444 |
+| SAA | 10 | 0.400 | 0.200 | 0.600 | 0.500 | 0.300 | 0.700 |
+| SOS | 17 | 0.471 | 0.588 | 0.647 | 0.765 | 0.647 | 0.765 |
+| SSS | 18 | 0.167 | 0.222 | 0.389 | 0.222 | 0.222 | 0.278 |
+| T2A | 2 | 0.500 | 1.000 | 0.500 | 0.500 | 1.000 | 0.500 |
+| T2E | 7 | 0.429 | 0.571 | 0.714 | 0.714 | 0.714 | 0.714 |
+| T2O | 10 | 0.500 | 0.500 | 0.600 | 0.800 | 0.700 | 0.600 |
+| T3E | 4 | 0.250 | 0.500 | 0.500 | 0.250 | 0.500 | 0.250 |
+| T3O | 3 | 0.667 | 1.000 | 1.000 | 1.000 | 1.000 | 0.667 |
+| TAA | 9 | 0.333 | 0.333 | 0.222 | 0.222 | 0.333 | 0.333 |
+
+## Per-duration-group (correct)
+
+| Duration Group (s) | N | text_only | rect_dense_t4 | dense_t16 | sparse_sobel_b_t64 | scout_unified_kf | bitstream_unified_kf |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 15 | 24 | 0.458 | 0.750 | 0.792 | 0.708 | 0.792 | 0.750 |
+| 60 | 24 | 0.542 | 0.542 | 0.583 | 0.667 | 0.708 | 0.667 |
+| 600 | 50 | 0.300 | 0.520 | 0.540 | 0.480 | 0.560 | 0.580 |
+| 3600 | 76 | 0.447 | 0.500 | 0.539 | 0.526 | 0.487 | 0.487 |
+
+=== [4/6] Frozen MME MCQ holdout (08:24:17Z) ===
+`torch_dtype` is deprecated! Use `dtype` instead!
+Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  1.23it/s]Loading checkpoint shards: 100%|██████████| 2/2 [00:02<00:00,  1.04s/it]Loading checkpoint shards: 100%|██████████| 2/2 [00:02<00:00,  1.01s/it]
+[10/144 videos] records=84 (+84 new) elapsed=59.5s
+[20/144 videos] records=168 (+168 new) elapsed=121.9s
+[30/144 videos] records=252 (+252 new) elapsed=190.4s
+[40/144 videos] records=318 (+318 new) elapsed=246.4s
+[50/144 videos] records=396 (+396 new) elapsed=304.4s
+[60/144 videos] records=474 (+474 new) elapsed=366.7s
+[70/144 videos] records=546 (+546 new) elapsed=428.1s
+[80/144 videos] records=636 (+636 new) elapsed=497.7s
+[90/144 videos] records=726 (+726 new) elapsed=554.5s
+[100/144 videos] records=822 (+822 new) elapsed=622.5s
+[110/144 videos] records=894 (+894 new) elapsed=681.0s
+[120/144 videos] records=990 (+990 new) elapsed=752.9s
+[130/144 videos] records=1092 (+1092 new) elapsed=816.2s
+[140/144 videos] records=1170 (+1170 new) elapsed=877.7s
+[144/144 videos] records=1200 (+1200 new) elapsed=902.6s
+# Phase 3 Long-Video Foveation Evaluation (qwen3vl, T=64, K=256)
+
+- items: 200 / videos: 144; direct=False; wall_s=902.6
+
+## Arms
+
+| Arm | N | Tokens | correct | decode ms | frontend ms | llm ms | wall ms | attn ent | attn peak | uniq frames |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| text_only | 200 | 0 | 0.220 | 0.0 | 0.0 | 40.9 | 40.9 | - | - | - |
+| rect_dense_t4 | 200 | 1008 | 0.520 | 1258.3 | 73.8 | 151.7 | 227.0 | - | - | - |
+| dense_t16 | 200 | 4096 | 0.540 | 1258.3 | 253.1 | 526.4 | 780.9 | - | - | - |
+| sparse_sobel_b_t64 | 200 | 1024 | 0.495 | 1258.3 | 144.3 | 154.8 | 299.8 | - | - | 47.8 |
+| scout_unified_kf | 200 | 1024 | 0.520 | 1258.3 | 253.3 | 153.3 | 406.8 | 0.895 | 27.87 | 8.0 |
+| bitstream_unified_kf | 200 | 1024 | 0.500 | 561.9 | 283.6 | 153.3 | 437.7 | 0.908 | 17.31 | 8.0 |
+
+## Paired video-clustered bootstrap (correct, A - B)
+
+| A | B | Mean A | Mean B | Diff | CI95 | P(<=0) | V | Q |
+|---|---|---:|---:|---:|---|---:|---:|---:|
+| scout_unified_kf | text_only | 0.520 | 0.220 | +0.300 | [+0.222, +0.383] | 0.000 | 144 | 200 |
+| scout_unified_kf | rect_dense_t4 | 0.520 | 0.520 | +0.000 | [-0.075, +0.074] | 0.534 | 144 | 200 |
+| scout_unified_kf | dense_t16 | 0.520 | 0.540 | -0.020 | [-0.083, +0.045] | 0.742 | 144 | 200 |
+| scout_unified_kf | sparse_sobel_b_t64 | 0.520 | 0.495 | +0.025 | [-0.045, +0.098] | 0.271 | 144 | 200 |
+| bitstream_unified_kf | dense_t16 | 0.500 | 0.540 | -0.040 | [-0.113, +0.029] | 0.877 | 144 | 200 |
+| bitstream_unified_kf | scout_unified_kf | 0.500 | 0.520 | -0.020 | [-0.078, +0.035] | 0.783 | 144 | 200 |
+| bitstream_unified_kf | rect_dense_t4 | 0.500 | 0.520 | -0.020 | [-0.093, +0.057] | 0.724 | 144 | 200 |
+| bitstream_unified_kf | text_only | 0.500 | 0.220 | +0.280 | [+0.205, +0.359] | 0.000 | 144 | 200 |
+| dense_t16 | rect_dense_t4 | 0.540 | 0.520 | +0.020 | [-0.061, +0.101] | 0.331 | 144 | 200 |
+
+## Per-task (correct)
+
+| Task | N | text_only | rect_dense_t4 | dense_t16 | sparse_sobel_b_t64 | scout_unified_kf | bitstream_unified_kf |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| change_detection | 40 | 0.275 | 0.500 | 0.600 | 0.550 | 0.525 | 0.475 |
+| spatial_grounding | 40 | 0.200 | 0.625 | 0.725 | 0.650 | 0.750 | 0.775 |
+| temporal_grounding | 41 | 0.146 | 0.390 | 0.415 | 0.463 | 0.415 | 0.439 |
+| text_centric_qa | 40 | 0.250 | 0.650 | 0.650 | 0.500 | 0.700 | 0.525 |
+| tracking | 39 | 0.231 | 0.436 | 0.308 | 0.308 | 0.205 | 0.282 |
+
+=== [5/6] Scaled Stage 2 sparse_foveal + 20ep warmup (08:40:01Z) ===
+[stage2] lazy_item_cache=True (total_items=1509, cache_dir=/workspace/stage2_cache)
+`torch_dtype` is deprecated! Use `dtype` instead!
+Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  1.32it/s]Loading checkpoint shards: 100%|██████████| 2/2 [00:01<00:00,  1.20it/s]Loading checkpoint shards: 100%|██████████| 2/2 [00:01<00:00,  1.22it/s]
+[cache train] 25/1135 items (32.4s)
+[cache train] 50/1135 items (66.1s)
+[cache train] 75/1135 items (90.6s)
+[cache train] 100/1135 items (120.0s)
+[cache train] 125/1135 items (147.0s)
+[cache train] 150/1135 items (174.9s)
+[cache train] 175/1135 items (206.6s)
+[cache train] 200/1135 items (240.5s)
+[cache train] 225/1135 items (262.6s)
+[cache train] 250/1135 items (294.7s)
+[cache train] 275/1135 items (328.0s)
+[cache train] 300/1135 items (363.6s)
+[cache train] 325/1135 items (388.9s)
+[cache train] 350/1135 items (419.5s)
+[cache train] 375/1135 items (450.4s)
+[cache train] 400/1135 items (481.5s)
+[cache train] 425/1135 items (507.3s)
+[cache train] 450/1135 items (540.2s)
+[cache train] 475/1135 items (567.1s)
+[cache train] 500/1135 items (598.3s)
+mmco: unref short failure
+[cache train] 525/1135 items (625.1s)
+[cache train] 550/1135 items (665.2s)
+[cache train] 575/1135 items (686.8s)
+[cache train] 600/1135 items (717.7s)
+[cache train] 625/1135 items (749.3s)
+[cache train] 650/1135 items (782.3s)
+[cache train] 675/1135 items (815.3s)
+[cache train] 700/1135 items (842.1s)
+[cache train] 725/1135 items (872.9s)
+[cache train] 750/1135 items (903.0s)
+[cache train] 775/1135 items (945.1s)
+[cache train] 800/1135 items (970.6s)
+[cache train] 825/1135 items (1002.9s)
+[cache train] 850/1135 items (1034.3s)
+[cache train] 875/1135 items (1071.7s)
+[cache train] 900/1135 items (1125.4s)
+[cache train] 925/1135 items (1172.3s)
+[cache train] 950/1135 items (1223.5s)
+[cache train] 975/1135 items (1279.2s)
+[cache train] 1000/1135 items (1330.3s)
+[cache train] 1025/1135 items (1383.4s)
+[cache train] 1050/1135 items (1436.2s)
+[cache train] 1075/1135 items (1487.7s)
+[cache train] 1100/1135 items (1534.5s)
+[cache train] 1125/1135 items (1585.5s)
+[cache train] 1135/1135 items (1601.5s)
+[cache eval] 25/174 items (76.7s)
+[cache eval] 50/174 items (162.3s)
+[cache eval] 75/174 items (266.8s)
+[cache eval] 100/174 items (363.4s)
+[cache eval] 125/174 items (470.1s)
+[cache eval] 150/174 items (549.2s)
+[cache eval] 174/174 items (578.8s)
+[cache extra:mme_mcq] 25/200 items (55.5s)
+[cache extra:mme_mcq] 50/200 items (117.9s)
+[cache extra:mme_mcq] 75/200 items (171.7s)
+[cache extra:mme_mcq] 100/200 items (220.8s)
+[cache extra:mme_mcq] 125/200 items (268.4s)
+[cache extra:mme_mcq] 150/200 items (318.8s)
+[cache extra:mme_mcq] 175/200 items (362.4s)
+[cache extra:mme_mcq] 200/200 items (400.1s)
+[stage2] Phase 2.5: ZoomRouterHead warm-up (20 epochs, lr=0.002, bs=32)
+[router-warmup 1/20] train_loss=1.0628 eval_loss=1.2159 eval_r8=0.058 (14.0s)
+[router-warmup 2/20] train_loss=0.9615 eval_loss=1.2040 eval_r8=0.050 (27.2s)
+[router-warmup 3/20] train_loss=0.9233 eval_loss=1.1568 eval_r8=0.056 (41.1s)
+[router-warmup 4/20] train_loss=0.9187 eval_loss=1.1180 eval_r8=0.049 (52.9s)
+[router-warmup 5/20] train_loss=0.8992 eval_loss=1.1692 eval_r8=0.058 (64.2s)
+[router-warmup 6/20] train_loss=0.8909 eval_loss=1.1693 eval_r8=0.049 (75.5s)
+[router-warmup 7/20] train_loss=0.8672 eval_loss=1.1600 eval_r8=0.040 (87.4s)
+[router-warmup 8/20] train_loss=0.8306 eval_loss=1.1441 eval_r8=0.081 (98.6s)
+[router-warmup 9/20] train_loss=0.8448 eval_loss=1.1453 eval_r8=0.099 (109.9s)
+[router-warmup 10/20] train_loss=0.8058 eval_loss=1.1691 eval_r8=0.063 (120.8s)
+[router-warmup 11/20] train_loss=0.7613 eval_loss=1.1039 eval_r8=0.069 (131.6s)
+[router-warmup 12/20] train_loss=0.7390 eval_loss=1.1223 eval_r8=0.057 (142.8s)
+[router-warmup 13/20] train_loss=0.7053 eval_loss=1.1123 eval_r8=0.070 (154.7s)
+[router-warmup 14/20] train_loss=0.6960 eval_loss=1.1162 eval_r8=0.098 (166.5s)
+[router-warmup 15/20] train_loss=0.6723 eval_loss=1.1190 eval_r8=0.086 (177.7s)
+[router-warmup 16/20] train_loss=0.6569 eval_loss=1.0922 eval_r8=0.103 (189.4s)
+[router-warmup 17/20] train_loss=0.6421 eval_loss=1.1051 eval_r8=0.106 (200.7s)
+[router-warmup 18/20] train_loss=0.6369 eval_loss=1.1007 eval_r8=0.105 (212.6s)
+[router-warmup 19/20] train_loss=0.6296 eval_loss=1.1041 eval_r8=0.106 (223.8s)
+[router-warmup 20/20] train_loss=0.6269 eval_loss=1.1040 eval_r8=0.104 (234.8s)
+[router-warmup done] best_epoch=19 eval_acc=0.569 eval_r8=0.106
+[step 25] epoch=1/2 loss=1.0730 r8=0.250
+[step 50] epoch=1/2 loss=0.6415 r8=0.250
+[step 75] epoch=1/2 loss=2.0302 r8=0.000
+[step 100] epoch=1/2 loss=1.1919 r8=0.625
+[step 125] epoch=1/2 loss=1.1443 r8=0.250
+[step 150] epoch=1/2 loss=0.8466 r8=0.125
+[step 175] epoch=1/2 loss=1.5105 r8=0.000
+[step 200] epoch=1/2 loss=0.9264 r8=0.000
+[step 225] epoch=1/2 loss=5.6815 r8=0.000
+[step 250] epoch=1/2 loss=1.0660 r8=0.250
+[step 275] epoch=1/2 loss=3.7685 r8=0.125
+[epoch 1/2] step=284 val_acc=0.609 val_r8=0.080 train_loss=1.8554
+[step 300] epoch=2/2 loss=1.7057 r8=0.125
+[step 325] epoch=2/2 loss=4.7465 r8=0.375
+[step 350] epoch=2/2 loss=0.9998 r8=0.250
+[step 375] epoch=2/2 loss=0.9691 r8=0.000
+[step 400] epoch=2/2 loss=0.4154 r8=0.250
+[step 425] epoch=2/2 loss=4.9848 r8=0.500
+[step 450] epoch=2/2 loss=2.2344 r8=0.250
+[step 475] epoch=2/2 loss=0.6916 r8=0.000
+[step 500] epoch=2/2 loss=0.7261 r8=0.000
+[step 525] epoch=2/2 loss=0.6748 r8=0.875
+[step 550] epoch=2/2 loss=0.4879 r8=0.000
+[epoch 2/2] step=568 val_acc=0.586 val_r8=0.108 train_loss=1.3286
+# Stage 2 Dual-Stream Codec-Foveated LoRA VLM Summary
+
+- dry_run_stub: `False`
+- foveal_mode: `sparse_foveal`
+- checkpoint_bytes: `79945317`
+- router_warmup: epochs=`20` best_epoch=`19` best_eval_r8=`0.106`
+
+| Model | N | Acc | Zoom R@8 | Tokens | scout_vit ms | router ms | scout_llm ms | sparse_vit ms | llm ms | wall ms |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| dual_stream_step0 | 174 | 0.575 | 0.038 | 1024.0 | 402.59 | 10.84 | 0.0 | 184.43 | 148.98 | 722.10 |
+| dual_stream_router_warmed | 174 | 0.569 | 0.106 | 1024.0 | 402.59 | 10.17 | 0.0 | 144.27 | 148.43 | 694.75 |
+| dual_stream_trained | 174 | 0.609 | 0.080 | 1024.0 | 402.59 | 3.33 | 0.0 | 112.74 | 159.49 | 676.97 |
+| extra:mme_mcq (step0) | 200 | 0.370 | 0.031 | 1024.0 | 150.74 | 10.26 | 0.0 | 160.88 | 145.84 | 483.29 |
+| extra:mme_mcq (router_warmed) | 200 | 0.435 | 0.166 | 1024.0 | 150.74 | 10.32 | 0.0 | 174.29 | 146.14 | 493.04 |
+| extra:mme_mcq (trained) | 200 | 0.390 | 0.129 | 1024.0 | 150.74 | 8.77 | 0.0 | 100.76 | 155.15 | 414.82 |
+
+=== [6/6] Done (11:53:24Z) ===

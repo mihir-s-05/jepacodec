@@ -1,0 +1,135 @@
+{
+  "data_root": "/workspace/data",
+  "datasets": [
+    "mme_videoocr",
+    "mvbench"
+  ],
+  "free_gb_after": 212465.53,
+  "combined_questions": {
+    "dev": 175,
+    "eval": 1200
+  },
+  "combined_videos": {
+    "dev": 154,
+    "eval": 1024
+  },
+  "per_dataset": {
+    "mme_videoocr": {
+      "videos_needed": 578,
+      "archive": "Video.zip",
+      "download_s": 41.9,
+      "unmatched_in_archive": [],
+      "extract": {
+        "extracted": 578,
+        "already_present": 0,
+        "bytes": 3047897100
+      },
+      "zip_deleted": true,
+      "questions_annotated": {
+        "dev": 175,
+        "eval": 600
+      },
+      "questions_staged": {
+        "dev": 175,
+        "eval": 600
+      },
+      "videos_staged": {
+        "dev": 154,
+        "eval": 424
+      },
+      "dropped_missing_video": {
+        "dev": 0,
+        "eval": 0
+      },
+      "tasks": {
+        "dev": [
+          "chart_parsing",
+          "color_recognition",
+          "counting",
+          "document_parsing"
+        ],
+        "eval": [
+          "change_detection",
+          "spatial_grounding",
+          "temporal_grounding",
+          "text_centric_qa",
+          "tracking"
+        ]
+      },
+      "decode_check": {
+        "checked": 4,
+        "ok": 4,
+        "failures": []
+      }
+    },
+    "mvbench": {
+      "archives": {
+        "Moments_in_Time_Raw.zip": {
+          "videos_needed": 200,
+          "missing_before": 200,
+          "download_s": 1.4,
+          "unmatched_in_archive": [],
+          "extract": {
+            "extracted": 200,
+            "already_present": 0,
+            "bytes": 67726518
+          },
+          "zip_deleted": true
+        },
+        "scene_qa.zip": {
+          "videos_needed": 200,
+          "missing_before": 200,
+          "download_s": 2.7,
+          "unmatched_in_archive": [],
+          "extract": {
+            "extracted": 200,
+            "already_present": 0,
+            "bytes": 534822660
+          },
+          "zip_deleted": true
+        },
+        "ssv2_video.zip": {
+          "videos_needed": 200,
+          "missing_before": 200,
+          "download_s": 0.8,
+          "unmatched_in_archive": [],
+          "extract": {
+            "extracted": 200,
+            "already_present": 0,
+            "bytes": 16835604
+          },
+          "zip_deleted": true
+        }
+      },
+      "questions_annotated": {
+        "dev": 0,
+        "eval": 600
+      },
+      "questions_staged": {
+        "dev": 0,
+        "eval": 600
+      },
+      "videos_staged": {
+        "dev": 0,
+        "eval": 600
+      },
+      "dropped_missing_video": {
+        "dev": 0,
+        "eval": 0
+      },
+      "tasks": {
+        "dev": [],
+        "eval": [
+          "action_antonym",
+          "fine_grained_action",
+          "scene_transition"
+        ]
+      },
+      "decode_check": {
+        "checked": 4,
+        "ok": 4,
+        "failures": []
+      }
+    }
+  }
+}

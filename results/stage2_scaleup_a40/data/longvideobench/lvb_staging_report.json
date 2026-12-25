@@ -1,0 +1,75 @@
+{
+  "meta_source": "/workspace/data/longvideobench/lvb_val.json",
+  "duration_groups_filter": null,
+  "start_part": 0,
+  "stream_http": true,
+  "total_raw_rows": 1337,
+  "skipped_invalid_rows": 0,
+  "total_val_items_after_filter": 1337,
+  "total_extracted_items_all": 686,
+  "total_extracted_items_visual": 509,
+  "total_extracted_videos": 386,
+  "total_extracted_video_bytes": 14594591112,
+  "all_by_duration_group": {
+    "15": 93,
+    "3600": 300,
+    "60": 95,
+    "600": 198
+  },
+  "visual_by_duration_group": {
+    "15": 67,
+    "3600": 226,
+    "60": 69,
+    "600": 147
+  },
+  "all_by_question_category": {
+    "E2O": 32,
+    "E3E": 48,
+    "O2E": 45,
+    "O3O": 33,
+    "S2A": 46,
+    "S2E": 43,
+    "S2O": 39,
+    "SAA": 39,
+    "SOS": 45,
+    "SSS": 68,
+    "T2A": 36,
+    "T2E": 36,
+    "T2O": 37,
+    "T3E": 34,
+    "T3O": 31,
+    "TAA": 44,
+    "TOS": 30
+  },
+  "visual_by_question_category": {
+    "E2O": 32,
+    "E3E": 48,
+    "O2E": 45,
+    "O3O": 33,
+    "S2A": 46,
+    "S2E": 42,
+    "S2O": 39,
+    "SAA": 37,
+    "SOS": 45,
+    "SSS": 68,
+    "T2A": 9,
+    "T2E": 10,
+    "T2O": 14,
+    "T3E": 13,
+    "T3O": 10,
+    "TAA": 18
+  },
+  "extract_stats": {
+    "n_extracted": 386,
+    "n_skipped_existing": 0,
+    "skipped_unwanted": 1597,
+    "bytes_extracted": 14594591112,
+    "truncated": true,
+    "truncated_member": null,
+    "truncated_error": "ReadError: unexpected end of data"
+  },
+  "manifests": {
+    "all": "/workspace/data/longvideobench/manifest_lvb_val_all.jsonl",
+    "visual": "/workspace/data/longvideobench/manifest_lvb_val_visual.jsonl"
+  }
+}
