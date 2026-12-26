@@ -32,6 +32,7 @@ __all__ = [
     "VideoPeripheralIndex",
     "build_video_peripheral_index",
     "parse_explicit_timestamps",
+    "preprocess_siglip_texts",
     "retrieve_candidate_intervals",
 ]
 
@@ -162,6 +163,71 @@ def _extract_feature_tensor(out: Any) -> Tensor:
     raise TypeError(f"Unsupported feature output type: {type(out)!r}")
 
 
+def preprocess_siglip_texts(texts: Sequence[str], model_id: str) -> list[str]:
+    """Preprocess text prompts for SigLIP/SigLIP 2 (lowercases for SigLIP 2 models)."""
+    is_siglip2 = "siglip2" in str(model_id).lower()
+    if is_siglip2:
+        return [str(t).lower() for t in texts]
+    return [str(t) for t in texts]
+
+
+def _run_encoder_sanity_check(
+    encoder: Any,
+    model_id: str,
+    sample_frames_tchw: Tensor,
+) -> dict[str, Any]:
+    """Encode up to 8 frames + 2 dummy prompts and verify finite unit-norm embeddings."""
+    frames = sample_frames_tchw[:8]
+    n_frames = int(frames.shape[0]) if frames.ndim >= 1 else 0
+    if n_frames == 0:
+        raise RuntimeError(f"sanity_check({model_id}): received 0 sample frames")
+
+    dummy_texts = ("a person talking indoors", "an outdoor sports stadium")
+    img_embs = encoder.encode_images(frames, batch_size=min(8, n_frames))
+    txt_embs = encoder.encode_text(dummy_texts, batch_size=2)
+
+    if img_embs.ndim != 2 or txt_embs.ndim != 2:
+        raise RuntimeError(
+            f"sanity_check({model_id}): expected 2D embeddings, got img={tuple(img_embs.shape)}, txt={tuple(txt_embs.shape)}"
+        )
+    dim = int(img_embs.shape[1])
+    if dim <= 0 or int(txt_embs.shape[1]) != dim:
+        raise RuntimeError(
+            f"sanity_check({model_id}): invalid/mismatched embedding dim img={tuple(img_embs.shape)}, txt={tuple(txt_embs.shape)}"
+        )
+
+    img_f = img_embs.detach().float().cpu()
+    txt_f = txt_embs.detach().float().cpu()
+    if not torch.isfinite(img_f).all() or not torch.isfinite(txt_f).all():
+        raise RuntimeError(f"sanity_check({model_id}): non-finite (NaN/Inf) embedding values detected")
+
+    img_norms = torch.linalg.vector_norm(img_f, dim=-1)
+    txt_norms = torch.linalg.vector_norm(txt_f, dim=-1)
+    all_norms = torch.cat([img_norms, txt_norms], dim=0)
+    if (all_norms - 1.0).abs().max().item() >= 1e-2:
+        raise RuntimeError(
+            f"sanity_check({model_id}): non-unit L2 norms detected (min={all_norms.min().item():.4f}, max={all_norms.max().item():.4f})"
+        )
+
+    if n_frames >= 2:
+        sim_ii = img_f @ img_f.T
+        tri_idx = torch.triu_indices(n_frames, n_frames, offset=1)
+        mean_interframe_cos = float(sim_ii[tri_idx[0], tri_idx[1]].mean().item())
+    else:
+        mean_interframe_cos = 0.0
+
+    sim_it = img_f @ txt_f.T
+    return {
+        "model_id": str(model_id),
+        "dim": dim,
+        "n_frames": n_frames,
+        "mean_norm": float(img_norms.mean().item()),
+        "mean_interframe_cos": mean_interframe_cos,
+        "img_text_cos_min": float(sim_it.min().item()),
+        "img_text_cos_max": float(sim_it.max().item()),
+    }
+
+
 def _stable_seed(*parts: Any) -> int:
     h = hashlib.sha256("|".join(str(p) for p in parts).encode("utf-8")).digest()
     return int.from_bytes(h[:8], "little") & 0x7FFF_FFFF
@@ -170,9 +236,10 @@ def _stable_seed(*parts: Any) -> int:
 class StubPeripheralEncoder:
     """Fast deterministic CPU image/text encoder returning L2-normalized FP16 embeddings."""
 
-    def __init__(self, dim: int = 768, seed: int = 42) -> None:
+    def __init__(self, dim: int = 768, seed: int = 42, model_id: str | None = None) -> None:
         self.dim = int(dim)
         self.seed = int(seed)
+        self.model_id = str(model_id) if model_id is not None else f"stub-d{self.dim}-s{self.seed}"
         g = torch.Generator(device="cpu").manual_seed(_stable_seed("stub-periph-img", self.seed, self.dim))
         # Pooled 4x4 RGB descriptor (48 dims) -> dim
         self._img_proj = torch.randn((48, self.dim), generator=g, dtype=torch.float32) / math.sqrt(48.0)
@@ -214,9 +281,13 @@ class StubPeripheralEncoder:
             outs.append(vec.to(torch.float16))
         return torch.stack(outs, dim=0).cpu()
 
+    def sanity_check(self, sample_frames_tchw: Tensor) -> dict[str, Any]:
+        """Verify finite unit-norm embeddings on up to 8 sample frames + 2 dummy prompts."""
+        return _run_encoder_sanity_check(self, self.model_id, sample_frames_tchw)
+
 
 class SigLIPPeripheralEncoder:  # pragma: no cover - requires HF weights + GPU
-    """Frozen SigLIP image/text encoder returning L2-normalized FP16 embeddings on CPU."""
+    """Frozen SigLIP / SigLIP 2 image/text encoder returning L2-normalized FP16 embeddings on CPU."""
 
     def __init__(
         self,
@@ -226,6 +297,7 @@ class SigLIPPeripheralEncoder:  # pragma: no cover - requires HF weights + GPU
         from transformers import AutoModel, AutoProcessor  # noqa: PLC0415
 
         self.model_id = str(model_id)
+        self.is_siglip2 = "siglip2" in self.model_id.lower()
         if device is None:
             self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         else:
@@ -237,7 +309,14 @@ class SigLIPPeripheralEncoder:  # pragma: no cover - requires HF weights + GPU
             self.dtype = torch.float32
 
         self.processor = AutoProcessor.from_pretrained(self.model_id)
-        self.model = AutoModel.from_pretrained(self.model_id, torch_dtype=self.dtype)
+        try:
+            self.model = AutoModel.from_pretrained(self.model_id, dtype=self.dtype)
+        except TypeError:
+            self.model = AutoModel.from_pretrained(self.model_id, torch_dtype=self.dtype)
+
+        raw_max_len = getattr(getattr(self.model.config, "text_config", None), "max_position_embeddings", 64)
+        self.text_max_length = int(raw_max_len) if (raw_max_len is not None and int(raw_max_len) > 0) else 64
+
         self.model.to(self.device).eval()
         for p in self.model.parameters():
             p.requires_grad_(False)
@@ -280,14 +359,24 @@ class SigLIPPeripheralEncoder:  # pragma: no cover - requires HF weights + GPU
         outs: list[Tensor] = []
         text_list = [str(t) for t in texts]
         for s in range(0, len(text_list), bs):
-            chunk = text_list[s : s + bs]
-            inputs = self.processor(text=chunk, padding="max_length", truncation=True, return_tensors="pt")
+            chunk = preprocess_siglip_texts(text_list[s : s + bs], self.model_id)
+            inputs = self.processor(
+                text=chunk,
+                padding="max_length",
+                max_length=self.text_max_length,
+                truncation=True,
+                return_tensors="pt",
+            )
             inputs = {k: v.to(self.device) for k, v in inputs.items()}
             raw_out = self.model.get_text_features(**inputs)
             feats = _extract_feature_tensor(raw_out).float()
             feats = F.normalize(feats, dim=-1, eps=1e-6)
             outs.append(feats.to(torch.float16).cpu())
         return torch.cat(outs, dim=0)
+
+    def sanity_check(self, sample_frames_tchw: Tensor) -> dict[str, Any]:
+        """Verify finite unit-norm embeddings on up to 8 sample frames + 2 dummy prompts."""
+        return _run_encoder_sanity_check(self, self.model_id, sample_frames_tchw)
 
 
 @dataclass
