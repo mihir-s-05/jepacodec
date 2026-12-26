@@ -1,0 +1,76 @@
+{
+  "data_root": "/workspace/data/lvbench",
+  "meta_source": "/workspace/data/lvbench/video_info.meta.jsonl",
+  "videos_dir": "/workspace/data/lvbench/videos",
+  "chunks": [
+    8,
+    13
+  ],
+  "seed": 42,
+  "dev_video_frac": 0.5,
+  "free_gb_after": 62.18,
+  "n_meta_videos": 103,
+  "n_local_videos": 28,
+  "n_staged_videos": 28,
+  "n_dev_videos": 13,
+  "n_confirm_videos": 15,
+  "n_questions_all": 414,
+  "n_questions_dev": 190,
+  "n_questions_confirm": 224,
+  "n_short_ref": 351,
+  "short_ref_frac": 0.8478260869565217,
+  "video_id_overlap": 0,
+  "categories_all": {
+    "cartoon": 95,
+    "documentary": 73,
+    "live": 72,
+    "selfmedia": 95,
+    "sport": 49,
+    "tv": 30
+  },
+  "categories_dev": {
+    "cartoon": 46,
+    "documentary": 32,
+    "live": 30,
+    "selfmedia": 45,
+    "sport": 26,
+    "tv": 11
+  },
+  "categories_confirm": {
+    "cartoon": 49,
+    "documentary": 41,
+    "live": 42,
+    "selfmedia": 50,
+    "sport": 23,
+    "tv": 19
+  },
+  "tasks_all": {
+    "entity recognition": 138,
+    "event understanding": 160,
+    "key information retrieval": 42,
+    "reasoning": 41,
+    "summarization": 9,
+    "temporal grounding": 24
+  },
+  "extract": {
+    "video_chunks/videos_chunk_008.zip": {
+      "extracted": 6,
+      "skipped_existing": 0,
+      "skipped_unwanted": 0,
+      "bytes": 4902303806,
+      "zip_deleted": true
+    },
+    "video_chunks/videos_chunk_013.zip": {
+      "extracted": 22,
+      "skipped_existing": 0,
+      "skipped_unwanted": 0,
+      "bytes": 5313099768,
+      "zip_deleted": true
+    }
+  },
+  "skipped_missing_video": 75,
+  "skipped_probe_error": 0,
+  "skipped_bad_time_ref": 5,
+  "skipped_bad_qa": 0,
+  "probe_errors": []
+}
