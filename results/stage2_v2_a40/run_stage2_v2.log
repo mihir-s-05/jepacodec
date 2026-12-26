@@ -1,0 +1,278 @@
+=== [1/5] Clone & install (18:23:34Z) ===
+Already up to date.
+READY: rihim 4.57.6 19.1.0
+=== [2/5] Stage MME+MVBench + LVB(16) (18:23:38Z) ===
+Staging ['mme_videoocr', 'mvbench'] under /workspace/data (119.4 GB free)
+[mme_videoocr] -> /workspace/data/mme_videoocr
+  manifest: dev=175 eval=600 questions, 578 videos needed, 578 not yet extracted
+  disk: 119.4 GB free at /workspace/data/mme_videoocr, need 44.0 GB (34.0 GB Video.zip + 10 GB reserve)
+  staged: {'dev': 175, 'eval': 600} questions, decode check 4/4 ok
+[mvbench] -> /workspace/data/mvbench
+  Moments_in_Time_Raw.zip: 200 videos needed, 200 not yet extracted
+  disk: 116.3 GB free at /workspace/data/mvbench, need 10.1 GB (0.1 GB Moments_in_Time_Raw.zip + 10 GB reserve)
+  scene_qa.zip: 200 videos needed, 200 not yet extracted
+  disk: 116.3 GB free at /workspace/data/mvbench, need 11.1 GB (1.1 GB scene_qa.zip + 10 GB reserve)
+  ssv2_video.zip: 200 videos needed, 200 not yet extracted
+  disk: 115.6 GB free at /workspace/data/mvbench, need 10.0 GB (0.0 GB ssv2_video.zip + 10 GB reserve)
+  staged: {'dev': 0, 'eval': 600} questions, decode check 4/4 ok
+{"combined_questions": {"dev": 175, "eval": 1200}, "combined_videos": {"dev": 154, "eval": 1024}, "free_gb_after": 115.6}
+wrote /workspace/data/manifest_dev.jsonl, /workspace/data/manifest_eval.jsonl, /workspace/data/staging_report.json
+Loaded 1337 valid val items (753 unique videos) from /workspace/data/longvideobench/lvb_val.json
+HTTP-streaming 16 tar part(s) (videos.tar.part.aa..videos.tar.part.ap) into /workspace/data/longvideobench/videos (free=115.7 GB)...
+Streaming longvideobench/LongVideoBench/videos.tar.part.aa (part 1/16)...
+  Finished streaming videos.tar.part.aa (5.24 GB)
+Streaming longvideobench/LongVideoBench/videos.tar.part.ab (part 2/16)...
+  Finished streaming videos.tar.part.ab (5.24 GB)
+Streaming longvideobench/LongVideoBench/videos.tar.part.ac (part 3/16)...
+  Finished streaming videos.tar.part.ac (5.24 GB)
+Streaming longvideobench/LongVideoBench/videos.tar.part.ad (part 4/16)...
+  Finished streaming videos.tar.part.ad (5.24 GB)
+Streaming longvideobench/LongVideoBench/videos.tar.part.ae (part 5/16)...
+  Finished streaming videos.tar.part.ae (5.24 GB)
+Streaming longvideobench/LongVideoBench/videos.tar.part.af (part 6/16)...
+  Finished streaming videos.tar.part.af (5.24 GB)
+Streaming longvideobench/LongVideoBench/videos.tar.part.ag (part 7/16)...
+  Finished streaming videos.tar.part.ag (5.24 GB)
+Streaming longvideobench/LongVideoBench/videos.tar.part.ah (part 8/16)...
+  Finished streaming videos.tar.part.ah (5.24 GB)
+Streaming longvideobench/LongVideoBench/videos.tar.part.ai (part 9/16)...
+  Finished streaming videos.tar.part.ai (5.24 GB)
+Streaming longvideobench/LongVideoBench/videos.tar.part.aj (part 10/16)...
+  Finished streaming videos.tar.part.aj (5.24 GB)
+Streaming longvideobench/LongVideoBench/videos.tar.part.ak (part 11/16)...
+  Finished streaming videos.tar.part.ak (5.24 GB)
+Streaming longvideobench/LongVideoBench/videos.tar.part.al (part 12/16)...
+  Finished streaming videos.tar.part.al (5.24 GB)
+Streaming longvideobench/LongVideoBench/videos.tar.part.am (part 13/16)...
+  Finished streaming videos.tar.part.am (5.24 GB)
+Streaming longvideobench/LongVideoBench/videos.tar.part.an (part 14/16)...
+  Finished streaming videos.tar.part.an (5.24 GB)
+Streaming longvideobench/LongVideoBench/videos.tar.part.ao (part 15/16)...
+  Finished streaming videos.tar.part.ao (5.24 GB)
+Streaming longvideobench/LongVideoBench/videos.tar.part.ap (part 16/16)...
+  Finished streaming videos.tar.part.ap (5.24 GB)
+Streamed 83.89 GB; extracted 386 new videos (14.59 GB, skipped_existing=0, truncated=True)
+Wrote 509 visual / 686 total items across 386 videos (14.59 GB) -> /workspace/data/longvideobench/manifest_lvb_val_visual.jsonl
+VERIFY longvideobench/manifest_train.jsonl: 335 rows, missing=0
+VERIFY longvideobench/manifest_eval.jsonl: 174 rows, missing=0
+VERIFY mme_videoocr/manifest_dev.jsonl: 531 rows, missing=0
+VERIFY mme_videoocr/manifest_eval_mcq.jsonl: 244 rows, missing=0
+VERIFY mvbench/manifest_dev.jsonl: 450 rows, missing=0
+Filesystem                                                                 Size  Used Avail Use% Mounted on
+ca-mtl-1-vast.runpod.net:/runpodfs/podvolumes/aiamgv6x3lfg/lljduvki6covw9  112G   18G   95G  16% /workspace
+=== [3/5] Stage 2 v2: sparse_foveal (18:32:36Z) ===
+[stage2] lazy_item_cache=True (total_items=1509, cache_dir=/workspace/stage2_cache)
+`torch_dtype` is deprecated! Use `dtype` instead!
+Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]Loading checkpoint shards:  50%|█████     | 1/2 [00:01<00:01,  1.58s/it]Loading checkpoint shards: 100%|██████████| 2/2 [00:03<00:00,  1.77s/it]Loading checkpoint shards: 100%|██████████| 2/2 [00:03<00:00,  1.75s/it]
+[cache train] 25/1135 items (52.0s)
+[cache train] 50/1135 items (102.8s)
+[cache train] 75/1135 items (144.3s)
+[cache train] 100/1135 items (195.9s)
+[cache train] 125/1135 items (239.8s)
+[cache train] 150/1135 items (287.4s)
+[cache train] 175/1135 items (338.1s)
+[cache train] 200/1135 items (400.2s)
+[cache train] 225/1135 items (448.3s)
+[cache train] 250/1135 items (497.9s)
+[cache train] 275/1135 items (539.3s)
+[cache train] 300/1135 items (584.1s)
+[cache train] 325/1135 items (625.7s)
+[cache train] 350/1135 items (674.0s)
+[cache train] 375/1135 items (715.6s)
+[cache train] 400/1135 items (759.4s)
+[cache train] 425/1135 items (793.6s)
+[cache train] 450/1135 items (838.5s)
+[cache train] 475/1135 items (884.1s)
+[cache train] 500/1135 items (925.1s)
+mmco: unref short failure
+[cache train] 525/1135 items (962.6s)
+[cache train] 550/1135 items (1013.0s)
+[cache train] 575/1135 items (1057.2s)
+[cache train] 600/1135 items (1103.6s)
+[cache train] 625/1135 items (1149.4s)
+[cache train] 650/1135 items (1189.3s)
+[cache train] 675/1135 items (1233.8s)
+[cache train] 700/1135 items (1278.7s)
+[cache train] 725/1135 items (1313.2s)
+[cache train] 750/1135 items (1354.6s)
+[cache train] 775/1135 items (1404.8s)
+[cache train] 800/1135 items (1447.5s)
+[cache train] 825/1135 items (1501.4s)
+[cache train] 850/1135 items (1553.5s)
+[cache train] 875/1135 items (1601.2s)
+[cache train] 900/1135 items (1655.4s)
+[cache train] 925/1135 items (1702.6s)
+[cache train] 950/1135 items (1751.2s)
+[cache train] 975/1135 items (1804.7s)
+[cache train] 1000/1135 items (1852.1s)
+[cache train] 1025/1135 items (1902.9s)
+[cache train] 1050/1135 items (1952.1s)
+[cache train] 1075/1135 items (1999.9s)
+[cache train] 1100/1135 items (2041.9s)
+[cache train] 1125/1135 items (2089.0s)
+[cache train] 1135/1135 items (2103.7s)
+[cache eval] 25/174 items (74.7s)
+[cache eval] 50/174 items (159.3s)
+[cache eval] 75/174 items (262.7s)
+[cache eval] 100/174 items (357.9s)
+[cache eval] 125/174 items (463.3s)
+[cache eval] 150/174 items (545.0s)
+[cache eval] 174/174 items (569.7s)
+[cache extra:mme_mcq] 25/200 items (58.0s)
+[cache extra:mme_mcq] 50/200 items (120.0s)
+[cache extra:mme_mcq] 75/200 items (176.9s)
+[cache extra:mme_mcq] 100/200 items (230.1s)
+[cache extra:mme_mcq] 125/200 items (279.0s)
+[cache extra:mme_mcq] 150/200 items (327.7s)
+[cache extra:mme_mcq] 175/200 items (369.2s)
+[cache extra:mme_mcq] 200/200 items (405.7s)
+[stage2] Phase 2.5: ZoomRouterHead warm-up (20 epochs, lr=0.002, bs=32)
+[router-warmup 1/20] train_loss=1.0635 eval_loss=1.2247 eval_r8=0.063 (11.6s)
+[router-warmup 2/20] train_loss=0.9418 eval_loss=1.1296 eval_r8=0.045 (22.2s)
+[router-warmup 3/20] train_loss=0.9077 eval_loss=1.1334 eval_r8=0.054 (33.3s)
+[router-warmup 4/20] train_loss=0.8775 eval_loss=1.1209 eval_r8=0.052 (44.5s)
+[router-warmup 5/20] train_loss=0.8168 eval_loss=1.1307 eval_r8=0.078 (55.7s)
+[router-warmup 6/20] train_loss=0.7603 eval_loss=1.1073 eval_r8=0.046 (66.9s)
+[router-warmup 7/20] train_loss=0.7773 eval_loss=1.0646 eval_r8=0.085 (77.7s)
+[router-warmup 8/20] train_loss=0.6948 eval_loss=1.1477 eval_r8=0.099 (88.0s)
+[router-warmup 9/20] train_loss=0.7106 eval_loss=1.1257 eval_r8=0.124 (98.4s)
+[router-warmup 10/20] train_loss=0.6625 eval_loss=1.2188 eval_r8=0.080 (108.4s)
+[router-warmup 11/20] train_loss=0.6122 eval_loss=1.1097 eval_r8=0.126 (119.2s)
+[router-warmup 12/20] train_loss=0.5761 eval_loss=1.1365 eval_r8=0.134 (130.5s)
+[router-warmup 13/20] train_loss=0.5226 eval_loss=1.1302 eval_r8=0.136 (140.7s)
+[router-warmup 14/20] train_loss=0.5043 eval_loss=1.1729 eval_r8=0.122 (149.9s)
+[router-warmup 15/20] train_loss=0.4845 eval_loss=1.1472 eval_r8=0.156 (159.8s)
+[router-warmup 16/20] train_loss=0.4723 eval_loss=1.1322 eval_r8=0.142 (169.6s)
+[router-warmup 17/20] train_loss=0.4610 eval_loss=1.1490 eval_r8=0.142 (180.0s)
+[router-warmup 18/20] train_loss=0.4538 eval_loss=1.1663 eval_r8=0.147 (190.2s)
+[router-warmup 19/20] train_loss=0.4496 eval_loss=1.1647 eval_r8=0.147 (200.9s)
+[router-warmup 20/20] train_loss=0.4476 eval_loss=1.1650 eval_r8=0.149 (211.4s)
+[router-warmup done] best_epoch=15 eval_acc=0.575 eval_r8=0.156
+[step 25] epoch=1/2 loss=0.6581 r8=0.375
+[step 50] epoch=1/2 loss=0.7663 r8=0.250
+[step 75] epoch=1/2 loss=0.8893 r8=0.375
+[step 100] epoch=1/2 loss=0.7253 r8=0.125
+[step 125] epoch=1/2 loss=0.1200 r8=0.125
+[epoch 1/2] step=142 val_acc=0.598 mme_mcq=0.475 sel_acc=0.536 val_r8=0.156 train_loss=0.9907
+[step 150] epoch=2/2 loss=0.0244 r8=0.250
+[step 175] epoch=2/2 loss=0.0450 r8=0.500
+[step 200] epoch=2/2 loss=0.1855 r8=0.250
+[step 225] epoch=2/2 loss=1.3398 r8=0.250
+[step 250] epoch=2/2 loss=1.2551 r8=0.125
+[step 275] epoch=2/2 loss=0.0270 r8=0.125
+[epoch 2/2] step=284 val_acc=0.580 mme_mcq=0.500 sel_acc=0.540 val_r8=0.156 train_loss=0.7358
+# Stage 2 Dual-Stream Codec-Foveated LoRA VLM Summary
+
+- dry_run_stub: `False`
+- foveal_mode: `sparse_foveal`
+- query_embed_mode: `contextual`
+- adaptive_ctx_budget: `True`
+- router_phase3_lr_scale: `0.0`
+- checkpoint_bytes: `79945573`
+- router_warmup: epochs=`20` best_epoch=`15` best_eval_r8=`0.156`
+
+| Model | N | Acc | Zoom R@8 | Tokens | scout_vit ms | q_enc ms | router ms | scout_llm ms | sparse_vit ms | llm ms | wall ms |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| dual_stream_step0 | 174 | 0.569 | 0.037 | 1024.0 | 502.12 | 164.83 | 9.50 | 0.0 | 172.53 | 143.18 | 1015.33 |
+| dual_stream_router_warmed | 174 | 0.575 | 0.156 | 1024.0 | 502.12 | 164.83 | 3.35 | 0.0 | 133.92 | 144.45 | 983.58 |
+| dual_stream_trained | 174 | 0.580 | 0.156 | 1024.0 | 502.12 | 164.83 | 2.81 | 0.0 | 128.80 | 154.68 | 1003.26 |
+| extra:mme_mcq (step0) | 200 | 0.385 | 0.032 | 1024.0 | 191.94 | 51.99 | 9.68 | 0.0 | 182.34 | 140.23 | 608.85 |
+| extra:mme_mcq (router_warmed) | 200 | 0.445 | 0.184 | 1024.0 | 191.94 | 51.99 | 7.04 | 0.0 | 177.09 | 141.12 | 596.11 |
+| extra:mme_mcq (trained) | 200 | 0.500 | 0.184 | 1024.0 | 191.94 | 51.99 | 4.32 | 0.0 | 149.12 | 151.60 | 581.03 |
+
+=== [4/5] Matched LoRA Uniform Control (21:42:22Z) ===
+[stage2] lazy_item_cache=True (total_items=1509, cache_dir=/workspace/stage2_cache)
+`torch_dtype` is deprecated! Use `dtype` instead!
+Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00, 25.67it/s]
+[cache train] 25/1135 items (1.7s)
+[cache train] 50/1135 items (3.0s)
+[cache train] 75/1135 items (4.1s)
+[cache train] 100/1135 items (5.3s)
+[cache train] 125/1135 items (6.5s)
+[cache train] 150/1135 items (7.8s)
+[cache train] 175/1135 items (9.1s)
+[cache train] 200/1135 items (10.4s)
+[cache train] 225/1135 items (11.5s)
+[cache train] 250/1135 items (12.8s)
+[cache train] 275/1135 items (14.1s)
+[cache train] 300/1135 items (15.4s)
+[cache train] 325/1135 items (16.6s)
+[cache train] 350/1135 items (17.9s)
+[cache train] 375/1135 items (19.0s)
+[cache train] 400/1135 items (20.3s)
+[cache train] 425/1135 items (21.6s)
+[cache train] 450/1135 items (22.8s)
+[cache train] 475/1135 items (24.0s)
+[cache train] 500/1135 items (25.4s)
+[cache train] 525/1135 items (26.7s)
+[cache train] 550/1135 items (27.9s)
+[cache train] 575/1135 items (29.2s)
+[cache train] 600/1135 items (30.5s)
+[cache train] 625/1135 items (31.7s)
+[cache train] 650/1135 items (32.9s)
+[cache train] 675/1135 items (34.2s)
+[cache train] 700/1135 items (35.5s)
+[cache train] 725/1135 items (36.7s)
+[cache train] 750/1135 items (37.9s)
+[cache train] 775/1135 items (39.1s)
+[cache train] 800/1135 items (40.3s)
+[cache train] 825/1135 items (41.6s)
+[cache train] 850/1135 items (42.9s)
+[cache train] 875/1135 items (44.1s)
+[cache train] 900/1135 items (45.2s)
+[cache train] 925/1135 items (46.4s)
+[cache train] 950/1135 items (47.6s)
+[cache train] 975/1135 items (48.8s)
+[cache train] 1000/1135 items (50.1s)
+[cache train] 1025/1135 items (51.3s)
+[cache train] 1050/1135 items (52.5s)
+[cache train] 1075/1135 items (53.6s)
+[cache train] 1100/1135 items (54.7s)
+[cache train] 1125/1135 items (55.9s)
+[cache train] 1135/1135 items (56.4s)
+[cache eval] 25/174 items (0.4s)
+[cache eval] 50/174 items (0.6s)
+[cache eval] 75/174 items (0.9s)
+[cache eval] 100/174 items (1.1s)
+[cache eval] 125/174 items (1.3s)
+[cache eval] 150/174 items (1.5s)
+[cache eval] 174/174 items (1.7s)
+[cache extra:mme_mcq] 25/200 items (0.4s)
+[cache extra:mme_mcq] 50/200 items (0.6s)
+[cache extra:mme_mcq] 75/200 items (0.8s)
+[cache extra:mme_mcq] 100/200 items (1.0s)
+[cache extra:mme_mcq] 125/200 items (1.2s)
+[cache extra:mme_mcq] 150/200 items (1.4s)
+[cache extra:mme_mcq] 175/200 items (1.7s)
+[cache extra:mme_mcq] 200/200 items (1.9s)
+mmco: unref short failure
+[step 25] epoch=1/2 loss=1.0369 r8=0.000
+[step 50] epoch=1/2 loss=0.6342 r8=0.000
+[step 75] epoch=1/2 loss=0.7118 r8=0.000
+[step 100] epoch=1/2 loss=0.8062 r8=0.000
+[step 125] epoch=1/2 loss=0.2745 r8=0.000
+[epoch 1/2] step=142 val_acc=0.626 mme_mcq=0.530 sel_acc=0.578 val_r8=0.000 train_loss=0.9909
+[step 150] epoch=2/2 loss=0.1144 r8=0.000
+[step 175] epoch=2/2 loss=0.0516 r8=0.000
+[step 200] epoch=2/2 loss=0.1157 r8=0.000
+[step 225] epoch=2/2 loss=1.9754 r8=0.000
+[step 250] epoch=2/2 loss=0.0422 r8=0.000
+[step 275] epoch=2/2 loss=0.0248 r8=0.000
+[epoch 2/2] step=284 val_acc=0.632 mme_mcq=0.540 sel_acc=0.586 val_r8=0.000 train_loss=0.7475
+# Stage 2 Dual-Stream Codec-Foveated LoRA VLM Summary
+
+- dry_run_stub: `False`
+- foveal_mode: `uniform_dense_ctrl`
+- query_embed_mode: `contextual`
+- adaptive_ctx_budget: `False`
+- router_phase3_lr_scale: `0.0`
+- checkpoint_bytes: `79945573`
+
+| Model | N | Acc | Zoom R@8 | Tokens | scout_vit ms | q_enc ms | router ms | scout_llm ms | sparse_vit ms | llm ms | wall ms |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| dual_stream_step0 | 174 | 0.598 | 0.000 | 1024.0 | 0.00 | 0.00 | 0.00 | 0.0 | 83.74 | 143.87 | 230.30 |
+| dual_stream_trained | 174 | 0.632 | 0.000 | 1024.0 | 0.00 | 0.00 | 0.00 | 0.0 | 130.32 | 154.79 | 286.27 |
+| extra:mme_mcq (step0) | 200 | 0.525 | 0.000 | 1024.0 | 0.00 | 0.00 | 0.00 | 0.0 | 84.34 | 140.81 | 226.16 |
+| extra:mme_mcq (trained) | 200 | 0.540 | 0.000 | 1024.0 | 0.00 | 0.00 | 0.00 | 0.0 | 133.31 | 151.91 | 285.24 |
+
+=== [5/5] Done (00:06:19Z) ===
