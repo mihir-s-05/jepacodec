@@ -122,3 +122,140 @@ def test_video_smoke_keeps_recipient_question(tmp_path, monkeypatch):
             continue
         donor = qs[r["source_id"]]
         assert r["requested_timestamps_sec"] == donor["times"][r["arm"].removesuffix("_shuffled")]
+
+
+def test_reference_tolerance_and_ties():
+    from phase63 import report
+
+    x = {"cand_logprobs": [-2.0, -1.0, -1.0, -3.0], "actual_timestamps_sec": [2.0, 15.0]}
+    label = {"answer_idx": 2, "metadata": {"ref_start_sec": 10.0, "ref_end_sec": 10.0}}
+    s = report.score(x, label)
+    assert (s["correct"], s["prediction"], s["fractional"], s["tied"]) == (0, 1, 0.5, True)
+    assert s["hit"] and not s["exact"]
+    x["actual_timestamps_sec"] = [4.99]
+    assert not report.score(x, label)["hit"]
+    x["cand_logprobs"][1] = float("nan")
+    with pytest.raises(ValueError, match="finite"):
+        report.score(x, label)
+
+
+def test_video_bootstrap_is_paired_and_question_weighted():
+    from phase63 import report
+
+    q = {e: {"video_id": "x" if e < 3 else "y"} for e in range(4)}
+    scores = {k: {e: {"correct": int(e == 3)} for e in q} for k in spec.ARMS}
+    scores["F2"] = {e: {"correct": int(e < 3)} for e in q}
+    table = report.compare(scores, list(q), q)
+    r = table["F2 vs P8"]
+    assert r["delta_pp"] == 50 and r["ci95"] == [-100, 100]
+    assert r["net_by_video"] == {"x": 3, "y": -1}
+    assert (r["wins"], r["losses"]) == (3, 1)
+    assert r["leave_one_video_out"] == [-100, 100]
+    assert table["F4 vs P8"]["ci95"] == [0, 0]
+    assert table["F2 vs F2_shuffled"]["ci95"] == r["ci95"]
+    assert table["F1 vs P8"]["joint95"][1] > 0
+
+
+def test_cached_uniform_and_independent_retrieval_costs():
+    from phase63 import report
+
+    qs = {e: {"video_id": "v"} for e in ("a", "b")}
+    plan = {"questions": qs}
+    index = {
+        "plan_digest": p.digest(plan),
+        "videos": {
+            "v": {
+                "decode_ms": 100,
+                "prepare_ms": 10,
+                "base_ms": 20,
+                "strong_ms": 30,
+                "rank_ms": {"a": 6, "b": 4},
+                "index_frames": 10,
+                "decoded_frames": 1000,
+            }
+        },
+    }
+    times = {"plan_digest": p.digest(plan), "query_ms": {m: {"a": 1, "b": 3} for m in spec.ENCODERS}}
+    rows = [
+        {
+            "arm": arm,
+            "video_id": "v",
+            "example_id": e,
+            "source_id": e,
+            "decode_ms": 5,
+            "vision_ms": 10,
+            "acquire_ms": 18,
+            "gop_ms": 10 if arm == "P8" else 0,
+            "llm_ms": 8,
+            "n_decoded_frames": 80,
+            "n_seeks": 4,
+            "final_visual_tokens": 960,
+        }
+        for arm in spec.ARMS
+        for e in qs
+    ]
+    table = report.cost_report(plan, rows, index, times)["arms"]
+    assert table["P8"]["actual_mix_ms_per_query"] == 22
+    assert table["P8"]["mean_ms_by_reuse"]["4"] == 15
+    assert table["U8"]["actual_mix_ms_per_query"] == 17
+    assert table["F2"]["actual_mix_ms_per_query"] == 115
+    assert table["F2"]["warm_ms_per_query"] == 35
+    assert table["Oracle"]["warm_ms_per_query"] == 26
+    times["query_ms"].pop(spec.ENCODERS[0])
+    with pytest.raises(ValueError, match="both text encoders"):
+        report.cost_report(plan, rows, index, times)
+
+
+def test_report_rejects_wrong_donor_budget_and_decode_errors():
+    from phase63 import report
+
+    q = spec.read(spec.PLAN)["questions"]
+    e = next(iter(q))
+    donor = q[e]["shuffled_id"]
+    expected = q[donor]["times"]["F2"]
+    prior = {(e, "U8"): {"final_visual_tokens": 960}}
+    r = {
+        "example_id": e,
+        "arm": "F2_shuffled",
+        "video_id": q[e]["video_id"],
+        "source_id": donor,
+        "requested_timestamps_sec": expected,
+        "actual_timestamps_sec": list(expected),
+        "final_visual_tokens": 960,
+        "n_distinct_actual_frames": 8,
+        "n_fallback_frames": 0,
+        "llm_ms": 1,
+        "acquire_ms": 1,
+        "decode_ms": 1,
+        "vision_ms": 1,
+        "gop_ms": 0,
+        "n_seeks": 2,
+        "n_decoded_frames": 100,
+    }
+    report.validate_row(r, q, prior)
+    for update in (
+        {"source_id": e},
+        {"final_visual_tokens": 1024},
+        {"n_fallback_frames": 1},
+        {"actual_timestamps_sec": [t + 0.25 for t in expected]},
+        {"vision_ms": float("inf")},
+    ):
+        with pytest.raises(ValueError):
+            report.validate_row({**r, **update}, q, prior)
+
+
+def test_reports_never_accept_cpu_stub_or_incomplete_scores():
+    from phase63 import report
+
+    small = {"questions": {"e": {}}}
+    meta = {
+        "model": spec.MODEL,
+        "scoring_protocol": "answer_colon_space",
+        "plan_digest": p.digest(small),
+        "dry_run_stub": True,
+    }
+    with pytest.raises(ValueError, match="Wrong run"):
+        report.validate(small, {}, [], meta, {})
+    meta["dry_run_stub"] = False
+    with pytest.raises(ValueError, match="missing"):
+        report.validate(small, {}, [], meta, {})
