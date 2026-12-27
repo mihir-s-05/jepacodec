@@ -302,3 +302,38 @@ def test_separate_format_report(plan, tmp_path):
     assert result["format_check"][report.name(p.TEN, 1)]["word_top"] == 123
     assert result["format_check"][report.name(p.FIVE, 0)]["median_word_prob"] == 0.75
     assert "Post hoc" in (tmp_path / "phase62a_summary.md").read_text(encoding="utf-8")
+
+
+def test_recorded_format_check_reproduces_the_original_boundary(plan):
+    """The two archived Prime runs differ by one forced listwise token. Replay without weights."""
+    root = p.RESULTS / "phase62a_prime_rtx6000"
+    runs = []
+    for directory, suffix in (("out", False), ("format_check", True)):
+        path = root / directory
+        meta = json.loads((path / "run.json").read_text(encoding="utf-8"))
+        rows = p.read_lines(path / "scores.jsonl")
+        saved = json.loads((path / "phase62a_summary.json").read_text(encoding="utf-8"))
+        report.check_scores(plan, rows, meta)
+        assert meta.get("candidate_prefix", False) is suffix
+        assert all(r["n"] == r["argmax_agree"] == 2 and r["max_abs_logp_diff"] == 0 for r in meta["parity"])
+        picks, swaps, costs = report.select(rows)
+        assert picks == saved["selections_zero_based"]
+        assert report.gates(saved["metrics"], costs) == saved["decision"]
+        for perm, group in enumerate(saved["swaps"]):
+            for pair in group["pairs"]:
+                assert swaps[pair["source"], pair["query"], perm] == pair["swapped_pick"]
+        runs.append((meta, rows))
+
+    (primary, original), (followup, extended) = runs
+    assert primary["token_ids"] == followup["token_ids"]
+    for vid, first in primary["videos"].items():
+        other = followup["videos"][vid]
+        for field in ("times", "size", "tokens_per_frame"):
+            assert first[field] == other[field]
+        assert first["stats"]["actual_timestamps_sec"] == other["stats"]["actual_timestamps_sec"]
+    for before, after in zip(original, extended, strict=True):
+        for field in ("arm", "source", "query", "perm", "order", "labels", "visual_tokens"):
+            assert before[field] == after[field]
+        independent = before["arm"] == p.POINT
+        assert after["tokens"] == before["tokens"] + (0 if independent else 1)
+        assert before["logp"] == after["logp" if independent else "direct_logp"]

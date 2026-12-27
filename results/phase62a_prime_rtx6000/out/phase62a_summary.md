@@ -1,6 +1,6 @@
 # Phase 6.2A · Natural occurrence verification
 
-**NO-GO for QA replay.** The frozen development set contains 123 questions from 13 videos. Hits measure reference localization, not answer accuracy.
+**NO-GO for QA replay.** The frozen development set contains 123 questions from 13 videos. A hit measures whether the selected window covers the reference. This run does not score answers.
 
 ## Selection on all questions
 
