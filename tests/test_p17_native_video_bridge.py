@@ -114,7 +114,8 @@ def _offline_oracle():
     torch.manual_seed(0)
     cfg = Qwen3VLConfig(
         text_config=dict(vocab_size=len(tok), hidden_size=16, intermediate_size=32, num_hidden_layers=2,
-                         num_attention_heads=2, num_key_value_heads=1, head_dim=8),
+                         num_attention_heads=2, num_key_value_heads=1, head_dim=8,
+                         rope_scaling={"rope_type": "default", "mrope_section": [2, 1, 1]}),
         vision_config=dict(depth=2, hidden_size=16, num_heads=2, intermediate_size=32, out_hidden_size=16,
                            patch_size=16, deepstack_visual_indexes=[0], num_position_embeddings=64),
     )
