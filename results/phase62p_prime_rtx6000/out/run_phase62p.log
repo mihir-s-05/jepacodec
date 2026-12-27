@@ -1,0 +1,25 @@
+Start 2026-12-27T07:53:41Z
+WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+ENV 2.8.0+cu128 18.1.1 4.57.6 NVIDIA RTX PRO 6000 Blackwell Server Edition
+Staging 2026-12-27T07:53:49Z
+chunk 8: {'extracted': 4, 'skipped_existing': 0, 'skipped_unwanted': 2, 'bytes': 3306598043}
+chunk 13: {'extracted': 9, 'skipped_existing': 0, 'skipped_unwanted': 13, 'bytes': 2253652370}
+Inference 2026-12-27T07:54:35Z
+Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  2.14it/s]Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  2.28it/s]Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  2.26it/s]
+Loaded Qwen/Qwen3-VL-4B-Instruct on NVIDIA RTX PRO 6000 Blackwell Server Edition in 37.6s
+Parity {'arm': 'eight', 'n': 4, 'max_abs_logp_diff': 0.0, 'argmax_agree': 4}
+Parity {'arm': 'two', 'n': 4, 'max_abs_logp_diff': 0.0, 'argmax_agree': 4}
+Completed 1/13 4LA_tH-VSnQ · 2 pairs · 32 trials · 42.1s
+Completed 2/13 Mcggugol2ts · 15 pairs · 248 trials · 56.3s
+Completed 3/13 QWXlvx1GoTY · 11 pairs · 176 trials · 66.7s
+Completed 4/13 RbpKkvlHYTw · 3 pairs · 48 trials · 69.7s
+Completed 5/13 S8vPx-u9p_A · 21 pairs · 340 trials · 89.9s
+Completed 6/13 XNtNNplAwiI · 10 pairs · 160 trials · 99.2s
+Completed 7/13 _T2Avd3tFHc · 16 pairs · 260 trials · 120.1s
+Completed 8/13 aJI8XTa_DII · 19 pairs · 312 trials · 138.2s
+Completed 9/13 cWEnogdsW78 · 4 pairs · 64 trials · 141.9s
+Completed 10/13 gXnhqF0TqqI · 11 pairs · 176 trials · 151.7s
+Completed 11/13 ihfjEFGdZdc · 10 pairs · 164 trials · 161.3s
+Completed 12/13 o-gLbgpzCc8 · 14 pairs · 224 trials · 198.5s
+Completed 13/13 rp4NKWb7dXk · 20 pairs · 328 trials · 251.0s
+Done 2026-12-27T07:58:47Z

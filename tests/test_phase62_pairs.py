@@ -164,3 +164,125 @@ def test_runner_emits_every_presentation_once_and_stops_on_parity_mismatch(froze
     with pytest.raises(ValueError, match="parity"):
         pairs.run(spec, tmp_path, tmp_path / "bad")
     assert not (tmp_path / "bad/run.json").exists()
+
+
+@pytest.fixture(scope="module")
+def oracle_run(frozen):
+    """Use known perfect choices and fixed letter/slot biases with the real pair geometry."""
+    from phase62a.prompts import candidate_mass
+
+    spec, _, _, truth = frozen
+    meta = {
+        "model": qwen.MODEL,
+        "revision": qwen.REVISION,
+        "sha256": pairs.PIN,
+        "gpu": "fixture",
+        "elapsed_s": 10,
+        "peak_bytes": 2048,
+        "candidate_prefix": True,
+        "token_ids": {"A": 362, "B": 425},
+        "offsets": {str(n): list(d) for n, d in OFFSETS.items()},
+        "parity": [{"arm": a, "n": 4, "argmax_agree": 4, "max_abs_logp_diff": 0} for a in ("eight", "two")],
+        "videos": {},
+    }
+    rows = []
+    for vid, keys in pairs.grouped_pairs(spec).items():
+        ts = pairs.timestamps(spec, keys)
+        jobs = list(pairs.trials(spec, keys))
+        meta["videos"][vid] = {
+            "source_size": [1280, 720],
+            "low_size": [384, 224],
+            "times": ts,
+            "actual": ts,
+            "seeks": len(ts),
+            "frames_decoded": len(ts),
+            "rows": dict(Counter(t.arm for t in jobs)),
+        }
+        for t in jobs:
+            pair = spec["pairs"][t.source]
+            query = t.query if t.arm == "swap" else pair["question"]
+            valid = p.hit_indices(pair["centers"], truth[query]["ref"])
+            choice = int(t.order[1] in valid and t.order[0] not in valid)
+            if t.arm == "blind":
+                choice = 0
+            elif t.arm == "two":
+                choice = t.labels.index("A")
+            elif t.arm == "shuffled":
+                choice = 1 - choice
+            lp = [-1.0 if i == choice else -2.0 for i in [0, 1]]
+            visual = 2 * pairs.FRAMES[t.arm] * 84
+            rows.append(
+                dict(
+                    **t.record(),
+                    logp=lp,
+                    mass=candidate_mass(lp),
+                    direct_logp=[-4.0, -5.0],
+                    candidate_word_prob=0.8,
+                    tokens=visual + 50,
+                    padded_tokens=visual + 50,
+                    visual_tokens=visual,
+                    prefill_ms=10.0,
+                    prepare_ms=1.0,
+                )
+            )
+    return meta, rows
+
+
+def test_perfect_reversal_and_constant_letter_and_slot_controls(frozen, oracle_run):
+    from phase62a import pairs_report as report
+
+    meta, rows = oracle_run
+    s = report.compute(*frozen, meta, list(reversed(rows)))
+    diag = s["candidate"]["diagnostic"]
+    natural = s["candidate"]["natural"]
+    assert diag["fusion"] == natural["fusion"] == 39
+    assert diag["arms"]["eight"]["mean_counts"] == {"hits": 81, "kept": 39, "rescued": 42, "lost": 0}
+    assert diag["arms"]["eight"]["unanimous_override"]["hits"] == 81
+    assert natural["arms"]["eight"]["mean_counts"] == {"hits": 54, "kept": 39, "rescued": 15, "lost": 0}
+    assert natural["arms"]["eight"]["unanimous_override"]["hits"] == 54
+    assert diag["arms"]["eight"]["all_correct"] == 81
+    assert diag["arms"]["two"]["accuracy"] == diag["arms"]["blind"]["accuracy"] == 0.5
+    assert diag["arms"]["blind"]["same_after_reorder"] == 0
+    assert diag["arms"]["blind"]["same_after_relabel"] == 162
+    assert diag["arms"]["two"]["same_after_relabel"] == 0
+    assert diag["arms"]["shuffled"]["never_correct"] == 81
+    assert diag["contrasts"]["chance"]["ci95_pp"] == [50.0, 50.0]
+    assert s["direct"]["diagnostic"]["arms"]["eight"]["accuracy"] == 0.5
+    assert s["candidate"]["swaps"]["stable"] == 9
+    assert s["direct"]["swaps"]["stable"] == 0
+    assert s["descriptive"]["shared_n"] == 48
+    assert s["descriptive"]["shared_fusion_hits"] == 33
+    assert s["descriptive"]["shared_correct_presentations"] == 48 * 4
+    ranks = s["descriptive"]["diagnostic_rescue_ranks"]
+    assert len(ranks) == 42 and list(ranks.values()).count(2) == 15
+    assert "Unanimous rule" in report.render(s)
+
+
+def test_tie_never_overrides_first_rank():
+    from phase62a import pairs_report as report
+
+    t = {"order": [1, 0], "labels": "AB", "logp": [-1.0, -1.0], "prefill_ms": 1.0, "visual_tokens": 32}
+    table = {"e": {"index": 0, "valid": {1}, "rows": [t, *[{**t, "logp": [-1.0, -2.0]}] * 3]}}
+    summary, scores, delta = report.evaluate(table, "logp")
+    assert summary["ties"] == 1 and scores == {"e": 1}
+    assert delta == {"e": 0} and summary["unanimous_override"]["changed"] == 0
+
+
+def test_report_rejects_missing_duplicate_or_misaligned_inputs(frozen, oracle_run):
+    from phase62a import pairs_report as report
+
+    spec = frozen[0]
+    meta, rows = oracle_run
+    for change in ({"token_ids": {"A": 362}}, {"sha256": "no"}, {"parity": []}, {"videos": {}}):
+        with pytest.raises(ValueError):
+            report.validate(spec, {**meta, **change}, rows)
+    for broken in (
+        rows[1:],
+        [rows[0], *rows],
+        [{**rows[0], "order": [0, 0]}, *rows[1:]],
+        [{**rows[0], "logp": [float("nan"), -2]}, *rows[1:]],
+        [{**rows[0], "visual_tokens": 0}, *rows[1:]],
+        [{**rows[0], "labels": "BA"}, *rows[1:]],
+    ):
+        with pytest.raises(ValueError):
+            report.validate(spec, meta, broken)
