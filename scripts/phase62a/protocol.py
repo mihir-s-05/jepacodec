@@ -104,8 +104,10 @@ def dev_rows():
     return rows, truth
 
 
-def rank(rows, directory):
+def rank(rows, directory, *, timings=None):
     """Accept only IDs, text, and video metadata here. No reference or historical score participates."""
+    from time import perf_counter
+
     import torch
     import torch.nn.functional as F
     from eval_phase61a_occurrence_cpu import (
@@ -120,13 +122,25 @@ def rank(rows, directory):
         data = torch.load(directory / f"{vid}.pt", map_location="cpu", weights_only=True)
         if data["video_id"] != vid:
             raise ValueError(f"Wrong embedding file for {vid}")
+        start = perf_counter()
         times = list(map(float, data["timestamps_sec"]))
         order = sorted(range(len(times)), key=times.__getitem__)
         features = {
             m: F.normalize(data[m + "_embs"][order].float(), dim=-1, eps=1e-6) for m in ("base", "strong")
         }
         duration = float(data["duration_sec"])
+        if timings is not None:
+            timings[vid] = {
+                "prepare_ms": (perf_counter() - start) * 1000,
+                "decode_ms": data["decode_stats"]["decode_ms"],
+                "base_ms": data["base_encode_ms"],
+                "strong_ms": data["strong_encode_ms"],
+                "index_frames": len(times),
+                "decoded_frames": data["decode_stats"]["n_decoded_frames"],
+                "rank_ms": {},
+            }
         for eid in ids:
+            start = perf_counter()
             curves = []
             for m, z in features.items():
                 probes = _make_query_probe_matrix(query[m + "_q_embs"][eid], query[m + "_choice_embs"][eid])
@@ -134,6 +148,8 @@ def rank(rows, directory):
             windows = _full_nms_windows(sorted(times), sum(curves), duration, window_sec=20, min_sep_sec=20)[
                 :10
             ]
+            if timings is not None:
+                timings[vid]["rank_ms"][eid] = (perf_counter() - start) * 1000
             questions[eid] = dict(
                 rows[eid],
                 duration=duration,
