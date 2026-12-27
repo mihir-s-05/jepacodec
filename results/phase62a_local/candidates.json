@@ -1,0 +1,4756 @@
+{
+  "questions": {
+    "lvbench_4LA_tH-VSnQ_4985": {
+      "question": "How old is Katherine, according to the subtitles?",
+      "choices": [
+        "20",
+        "19",
+        "16",
+        "25"
+      ],
+      "video_id": "4LA_tH-VSnQ",
+      "file_bytes": 221856432,
+      "duration": 2893.307083333333,
+      "centers": [
+        160.034875,
+        95.01158333333333,
+        1725.0149583333334,
+        1660.033375,
+        1570.0267916666667,
+        245.03645833333334,
+        1935.0164166666666,
+        2750.0389583333335,
+        185.01816666666667,
+        1550.0067916666667
+      ],
+      "scores": [
+        5.508776545524597,
+        4.424637089172999,
+        3.9765520095825195,
+        3.56396484375,
+        3.4977609117825823,
+        3.2086277157068253,
+        3.187433362007141,
+        3.1514420310656233,
+        3.13842436671257,
+        2.8170001407464347
+      ]
+    },
+    "lvbench_4LA_tH-VSnQ_4992": {
+      "question": "Can you determine the location or context of the video when the woman refusing the man?",
+      "choices": [
+        "Backstage",
+        "Family counseling center",
+        "On stage",
+        "Courtroom"
+      ],
+      "video_id": "4LA_tH-VSnQ",
+      "file_bytes": 221856432,
+      "duration": 2893.307083333333,
+      "centers": [
+        2125.039583333333,
+        1095.0105833333334,
+        2165.037875,
+        1970.0097083333333,
+        2075.0312916666667,
+        1030.029,
+        590.0060833333333,
+        1915.038125,
+        2565.020791666667,
+        2105.0195833333332
+      ],
+      "scores": [
+        3.8532400131225586,
+        3.332222620646159,
+        3.203452279170354,
+        3.1778658231099444,
+        3.15683392683665,
+        3.115375280380249,
+        2.644241730372111,
+        2.6266725460688276,
+        2.61174339056015,
+        2.5615772406260175
+      ]
+    },
+    "lvbench_Mcggugol2ts_2815": {
+      "question": "Why does the vlogger not take the Narita express?",
+      "choices": [
+        "Because the vlogger is a foreigner",
+        "Because the vlogger comes too late and misses the train time",
+        "Because the train is suspended",
+        "Because the vlogger does not make a reservation"
+      ],
+      "video_id": "Mcggugol2ts",
+      "file_bytes": 202306212,
+      "duration": 2667.801134467801,
+      "centers": [
+        205.00500500500502,
+        225.02502502502503,
+        175.00834167500835,
+        475.00834167500835,
+        365.0316983650317,
+        295.02836169502837,
+        275.00834167500835,
+        25.02502502502503,
+        80.01334668001334,
+        50.016683350016685
+      ],
+      "scores": [
+        4.890894254048666,
+        4.653778513272604,
+        4.445090969403585,
+        3.3791817029317217,
+        3.2867099444071455,
+        3.2622836033503217,
+        3.20458706219991,
+        2.9829741319020586,
+        2.8742545048395796,
+        2.8193140029907227
+      ]
+    },
+    "lvbench_Mcggugol2ts_2817": {
+      "question": "What is the time when the vlogger gets out of the Shinjuku Station?",
+      "choices": [
+        "Afternoon",
+        "Midnight",
+        "Morning",
+        "Evening"
+      ],
+      "video_id": "Mcggugol2ts",
+      "file_bytes": 202306212,
+      "duration": 2667.801134467801,
+      "centers": [
+        440.00667334000667,
+        585.0183516850184,
+        480.01334668001334,
+        355.0216883550217,
+        2340.0066733400067,
+        545.0116783450117,
+        325.025025025025,
+        1940.0066733400067,
+        1560.0266933600267,
+        2225.025025025025
+      ],
+      "scores": [
+        3.7761595646540327,
+        3.124227523803711,
+        3.038129250208537,
+        2.9237096707026167,
+        2.8572890361150103,
+        2.612392743428548,
+        2.602213303248088,
+        2.5387453238169355,
+        2.512250741322835,
+        2.496927777926127
+      ]
+    },
+    "lvbench_Mcggugol2ts_2819": {
+      "question": "What is the best word that describes Tokyo's night view?",
+      "choices": [
+        "Dark",
+        "Colorful",
+        "Bright white",
+        "Sparkling"
+      ],
+      "video_id": "Mcggugol2ts",
+      "file_bytes": 202306212,
+      "duration": 2667.801134467801,
+      "centers": [
+        590.0233566900233,
+        2630.03003003003,
+        2565.031698365032,
+        2520.02002002002,
+        1620.02002002002,
+        1645.0116783450117,
+        2325.025025025025,
+        2010.01001001001,
+        615.015015015015,
+        890.0233566900233
+      ],
+      "scores": [
+        3.7441258430480957,
+        3.385680317878723,
+        3.3846732775370283,
+        3.2384785413742065,
+        3.1174130042394,
+        2.905176719029744,
+        2.861313223838806,
+        2.8420742750167847,
+        2.7483633756637573,
+        2.717747191588084
+      ]
+    },
+    "lvbench_Mcggugol2ts_2823": {
+      "question": "What does the vlogger do first after finishing dinner at the restaurant?",
+      "choices": [
+        "Go to the vending machine to buy beer",
+        "Go to the 82 Ale House to buy beer",
+        "Go to the vending machine to buy water",
+        "Go to the 82 Ale House to buy water"
+      ],
+      "video_id": "Mcggugol2ts",
+      "file_bytes": 202306212,
+      "duration": 2667.801134467801,
+      "centers": [
+        1125.0250250250251,
+        1155.0216883550218,
+        910.01001001001,
+        1050.0166833500166,
+        2255.0216883550215,
+        2295.0283616950283,
+        1275.0083416750083,
+        960.0266933600267,
+        1765.0316983650316,
+        1025.0250250250251
+      ],
+      "scores": [
+        4.091457009315491,
+        3.9243254264195757,
+        3.492387255032857,
+        3.390435377756755,
+        2.957356770833333,
+        2.9458277622858686,
+        2.9199464718500776,
+        2.855133692423503,
+        2.6521142323811846,
+        2.6399038036664324
+      ]
+    },
+    "lvbench_Mcggugol2ts_2825": {
+      "question": "What is the most likely way the vlogger hold the phone?",
+      "choices": [
+        "By another friend",
+        "By a tripod",
+        "By a selfie stick",
+        "By hand"
+      ],
+      "video_id": "Mcggugol2ts",
+      "file_bytes": 202306212,
+      "duration": 2667.801134467801,
+      "centers": [
+        505.00500500500493,
+        525.025025025025,
+        1765.0316983650316,
+        2655.0216883550215,
+        475.00834167500835,
+        565.0316983650317,
+        1925.0250250250251,
+        1355.0216883550218,
+        1175.0083416750083,
+        910.01001001001
+      ],
+      "scores": [
+        4.082400282224019,
+        4.007714708646138,
+        3.6323002576828003,
+        3.4919493198394775,
+        3.431395173072815,
+        3.3740943272908526,
+        3.2926671107610064,
+        3.238862067461014,
+        3.1875277757644653,
+        3.053391893704732
+      ]
+    },
+    "lvbench_Mcggugol2ts_2828": {
+      "question": "What does the vlogger buy after coming out of the bookstore?",
+      "choices": [
+        "Beer",
+        "Coke",
+        "Juice",
+        "Sparkling water"
+      ],
+      "video_id": "Mcggugol2ts",
+      "file_bytes": 202306212,
+      "duration": 2667.801134467801,
+      "centers": [
+        2065.031698365032,
+        2030.03003003003,
+        60.026693360026684,
+        480.01334668001334,
+        2090.0233566900233,
+        2115.015015015015,
+        1925.0250250250251,
+        910.01001001001,
+        1150.0166833500166,
+        530.03003003003
+      ],
+      "scores": [
+        5.780099948247274,
+        5.506312449773153,
+        3.791840434074402,
+        3.7077343463897705,
+        3.569003105163574,
+        3.2224334875742597,
+        3.0732817252477007,
+        2.969754636287689,
+        2.8613497018814087,
+        2.625967303911845
+      ]
+    },
+    "lvbench_Mcggugol2ts_2829": {
+      "question": "What vehicle passes on the right side of the vlogger when there is a SUBNADE sign above?",
+      "choices": [
+        "Bike",
+        "Train",
+        "Motobike",
+        "Car"
+      ],
+      "video_id": "Mcggugol2ts",
+      "file_bytes": 202306212,
+      "duration": 2667.801134467801,
+      "centers": [
+        2657.801134467801,
+        2325.025025025025,
+        860.0266933600267,
+        575.0083416750083,
+        930.03003003003,
+        910.01001001001,
+        610.01001001001,
+        1220.02002002002,
+        1260.0266933600267,
+        525.025025025025
+      ],
+      "scores": [
+        3.3897638718287153,
+        3.2840096950531006,
+        3.2753331263860064,
+        3.233731985092163,
+        3.1782784064610796,
+        3.0507632096608477,
+        2.883080502351125,
+        2.7910232941309614,
+        2.7483490705490112,
+        2.58147128423055
+      ]
+    },
+    "lvbench_Mcggugol2ts_2832": {
+      "question": "Which floor is the bookoff on?",
+      "choices": [
+        "4",
+        "5",
+        "3",
+        "6"
+      ],
+      "video_id": "Mcggugol2ts",
+      "file_bytes": 202306212,
+      "duration": 2667.801134467801,
+      "centers": [
+        2025.0250250250251,
+        2065.031698365032,
+        165.0316983650317,
+        2405.005005005005,
+        2090.0233566900233,
+        2115.015015015015,
+        65.0316983650317,
+        2160.026693360027,
+        290.0233566900234,
+        485.01835168501833
+      ],
+      "scores": [
+        6.634691794713339,
+        5.698704401652018,
+        3.8499700476725893,
+        3.610091867546241,
+        3.354997396469116,
+        2.8859187364578247,
+        2.727948149045308,
+        2.642786592245102,
+        2.6202003558476767,
+        2.433667679627736
+      ]
+    },
+    "lvbench_Mcggugol2ts_2833": {
+      "question": "The vlogger spend ___  yen to buy water from the vending machine for the second time.",
+      "choices": [
+        "150",
+        "130",
+        "110",
+        "100"
+      ],
+      "video_id": "Mcggugol2ts",
+      "file_bytes": 202306212,
+      "duration": 2667.801134467801,
+      "centers": [
+        2165.031698365032,
+        1105.005005005005,
+        1080.0133466800135,
+        2145.0116783450117,
+        1190.0233566900233,
+        1965.0316983650316,
+        1155.0216883550218,
+        960.0266933600267,
+        1990.0233566900233,
+        815.015015015015
+      ],
+      "scores": [
+        5.859903971354166,
+        5.537489334742228,
+        4.813383420308432,
+        4.648328224817911,
+        4.5993527968724575,
+        4.413816928863525,
+        4.337198495864868,
+        3.8147806723912554,
+        3.572483777999878,
+        3.410857041676839
+      ]
+    },
+    "lvbench_Mcggugol2ts_2834": {
+      "question": "What is the overall expression of the vlogger on the train?",
+      "choices": [
+        "Shocked",
+        "Happy",
+        "Tired",
+        "Upset"
+      ],
+      "video_id": "Mcggugol2ts",
+      "file_bytes": 202306212,
+      "duration": 2667.801134467801,
+      "centers": [
+        205.00500500500502,
+        225.02502502502503,
+        175.00834167500835,
+        295.02836169502837,
+        375.00834167500835,
+        265.0316983650317,
+        545.0116783450117,
+        10.0,
+        40.00667334000667,
+        475.00834167500835
+      ],
+      "scores": [
+        5.601688623428345,
+        4.91668430964152,
+        4.143229802449544,
+        3.8377189238866167,
+        3.7450902859369917,
+        3.60982604821523,
+        3.367269078890483,
+        3.35781995455424,
+        3.263502637545268,
+        3.2215059995651245
+      ]
+    },
+    "lvbench_QWXlvx1GoTY_2453": {
+      "question": "Which moderator is the last to speak?",
+      "choices": [
+        "The hostess of the green skirt",
+        "The male host in a black suit",
+        "The male host in the blue jacket",
+        "The hostess in a green suit"
+      ],
+      "video_id": "QWXlvx1GoTY",
+      "file_bytes": 803863608,
+      "duration": 8395.5,
+      "centers": [
+        2030.0,
+        1020.0,
+        1000.0,
+        2055.0,
+        1040.0,
+        1970.0,
+        8350.0,
+        1950.0,
+        945.0,
+        7630.0
+      ],
+      "scores": [
+        2.6827534039815264,
+        2.562325080235799,
+        2.521385471026103,
+        2.5116037130355835,
+        2.450491150220235,
+        2.445979356765747,
+        2.4367050727208452,
+        2.4130388498306274,
+        2.3512202501296997,
+        2.345133423805237
+      ]
+    },
+    "lvbench_QWXlvx1GoTY_2455": {
+      "question": "What color are the cups on the table of the two presenters?",
+      "choices": [
+        "Red",
+        "Write",
+        "Blue",
+        "Black"
+      ],
+      "video_id": "QWXlvx1GoTY",
+      "file_bytes": 803863608,
+      "duration": 8395.5,
+      "centers": [
+        525.0,
+        190.0,
+        720.0,
+        1780.0,
+        265.0,
+        1160.0,
+        1800.0,
+        545.0,
+        1180.0,
+        1735.0
+      ],
+      "scores": [
+        4.9154558181762695,
+        4.5947013696034755,
+        4.55357019106547,
+        4.465535879135132,
+        4.455093224843344,
+        4.358202219009399,
+        4.332864999771118,
+        4.332517623901367,
+        4.246909459431967,
+        4.2025331656138105
+      ]
+    },
+    "lvbench_QWXlvx1GoTY_2456": {
+      "question": "What color is the hostess of the first set of live hosts they connected wearing?",
+      "choices": [
+        "Grey suit",
+        "Black suit",
+        "Red suit",
+        "Dark blue suit"
+      ],
+      "video_id": "QWXlvx1GoTY",
+      "file_bytes": 803863608,
+      "duration": 8395.5,
+      "centers": [
+        7610.0,
+        1410.0,
+        7570.0,
+        7520.0,
+        1330.0,
+        1240.0,
+        1430.0,
+        1380.0,
+        7540.0,
+        845.0
+      ],
+      "scores": [
+        4.274175405502319,
+        4.123959978421529,
+        4.116067290306091,
+        4.0475417375564575,
+        4.0150695244471235,
+        3.9362941582997637,
+        3.8914686044057207,
+        3.874849398930867,
+        3.7615292072296143,
+        3.721716443697612
+      ]
+    },
+    "lvbench_QWXlvx1GoTY_2457": {
+      "question": "Who interviews Rodney Clark?",
+      "choices": [
+        "The male host in the green suit",
+        "The hostess in a black suit",
+        "The male host in the blue suit",
+        "The hostess in the red suit"
+      ],
+      "video_id": "QWXlvx1GoTY",
+      "file_bytes": 803863608,
+      "duration": 8395.5,
+      "centers": [
+        845.0,
+        1035.0,
+        925.0,
+        950.0,
+        990.0,
+        865.0,
+        905.0,
+        1010.0,
+        885.0,
+        1055.0
+      ],
+      "scores": [
+        4.662664175033569,
+        3.0555247863133745,
+        2.991101185480754,
+        2.989199638366699,
+        2.963517904281616,
+        2.9628654321034746,
+        2.9332862695058184,
+        2.9057312806447344,
+        2.871441761652629,
+        2.866498788197835
+      ]
+    },
+    "lvbench_QWXlvx1GoTY_2459": {
+      "question": "Who is interviewed before Nieves Navarro?",
+      "choices": [
+        "Britney Bartlett",
+        "Steve Multer",
+        "Rodney Clark",
+        "Carrie Palin"
+      ],
+      "video_id": "QWXlvx1GoTY",
+      "file_bytes": 803863608,
+      "duration": 8395.5,
+      "centers": [
+        1225.0,
+        410.0,
+        390.0,
+        430.0,
+        1295.0,
+        1315.0,
+        1045.0,
+        840.0,
+        1005.0,
+        7895.0
+      ],
+      "scores": [
+        5.185430367787679,
+        4.275344689687094,
+        3.7549954255421953,
+        3.5660269260406494,
+        3.4484829902648926,
+        3.4034920930862427,
+        3.360605239868164,
+        3.2250261704126997,
+        3.2237292925516767,
+        3.2140684127807617
+      ]
+    },
+    "lvbench_QWXlvx1GoTY_2463": {
+      "question": "Who is the second person to speak on stage?",
+      "choices": [
+        "Carrie Palin",
+        "Jonathan Davidson",
+        "Rodney Clark",
+        "Britney Bartlett"
+      ],
+      "video_id": "QWXlvx1GoTY",
+      "file_bytes": 803863608,
+      "duration": 8395.5,
+      "centers": [
+        6260.0,
+        6280.0,
+        8355.0,
+        6180.0,
+        6070.0,
+        6200.0,
+        6300.0,
+        6385.0,
+        6235.0,
+        8195.0
+      ],
+      "scores": [
+        2.6866336663564043,
+        2.5517863035202026,
+        2.488157033920288,
+        2.4826009273529053,
+        2.4772443771362305,
+        2.3554950952529907,
+        2.294614831606547,
+        2.292853633562724,
+        2.2894164721171064,
+        2.2216875553131104
+      ]
+    },
+    "lvbench_QWXlvx1GoTY_2469": {
+      "question": "Which guest does Ronak Desai invite on stage in the middle of his speech?",
+      "choices": [
+        "Steve Multer",
+        "Britney Bartlett",
+        "Carrie Palin",
+        "Petek Ergul"
+      ],
+      "video_id": "QWXlvx1GoTY",
+      "file_bytes": 803863608,
+      "duration": 8395.5,
+      "centers": [
+        865.0,
+        845.0,
+        2055.0,
+        2435.0,
+        2075.0,
+        5940.0,
+        2240.0,
+        5625.0,
+        6285.0,
+        1020.0
+      ],
+      "scores": [
+        2.858612060546875,
+        2.754968563715617,
+        2.7478333711624146,
+        2.574966510136922,
+        2.573431233565013,
+        2.5597795645395918,
+        2.524959246317546,
+        2.4837254484494524,
+        2.414510389169057,
+        2.405398031075795
+      ]
+    },
+    "lvbench_QWXlvx1GoTY_2473": {
+      "question": "What does Fletcher Previn do when he gets on stage?",
+      "choices": [
+        "He hugs the man on the stage",
+        "He high-fives the man on the stage",
+        "He bows to the man on the stage",
+        "He shakes hands with the man on the stage"
+      ],
+      "video_id": "QWXlvx1GoTY",
+      "file_bytes": 803863608,
+      "duration": 8395.5,
+      "centers": [
+        8360.0,
+        8185.0,
+        7985.0,
+        8320.0,
+        8205.0,
+        6990.0,
+        1950.0,
+        3445.0,
+        8005.0,
+        1970.0
+      ],
+      "scores": [
+        2.942507227261861,
+        2.937979022661845,
+        2.8474122683207197,
+        2.815098762512207,
+        2.716111461321513,
+        2.6422410408655805,
+        2.6229705413182574,
+        2.6030836900075274,
+        2.5655438502629595,
+        2.553069670995076
+      ]
+    },
+    "lvbench_QWXlvx1GoTY_2474": {
+      "question": "What is the video doing at the beginning?",
+      "choices": [
+        "The staff is helping the host make up at that time",
+        "The staff is explaining the process to the host at that time",
+        "The staff is repairing the microphone for the host at that time",
+        "The staff is helping the host with his hairstyle"
+      ],
+      "video_id": "QWXlvx1GoTY",
+      "file_bytes": 803863608,
+      "duration": 8395.5,
+      "centers": [
+        95.0,
+        8355.0,
+        50.0,
+        150.0,
+        30.0,
+        1830.0,
+        1765.0,
+        170.0,
+        525.0,
+        1075.0
+      ],
+      "scores": [
+        3.2986479600270586,
+        3.1477863788604736,
+        3.098012526830037,
+        3.047052661577861,
+        3.007007797559102,
+        2.991280237833659,
+        2.9600828488667803,
+        2.958038906256358,
+        2.95792555809021,
+        2.923487663269043
+      ]
+    },
+    "lvbench_QWXlvx1GoTY_2475": {
+      "question": "What's the name of the host in the green skirt?",
+      "choices": [
+        "Steve Multer",
+        "Petek Ergul",
+        "Nish Parkar",
+        "Carrie Palin"
+      ],
+      "video_id": "QWXlvx1GoTY",
+      "file_bytes": 803863608,
+      "duration": 8395.5,
+      "centers": [
+        7535.0,
+        7515.0,
+        180.0,
+        1005.0,
+        7635.0,
+        7555.0,
+        875.0,
+        7655.0,
+        15.0,
+        2075.0
+      ],
+      "scores": [
+        3.9419031143188477,
+        3.5270135402679443,
+        3.487098455429077,
+        3.3229371706644697,
+        3.2793701489766436,
+        3.176627477010091,
+        3.115332841873169,
+        3.0345518092314405,
+        2.915875295797984,
+        2.8571973840395612
+      ]
+    },
+    "lvbench_RbpKkvlHYTw_2787": {
+      "question": "How does the vlogger get to Hannam?",
+      "choices": [
+        "By plane",
+        "By subway",
+        "By train",
+        "By car"
+      ],
+      "video_id": "RbpKkvlHYTw",
+      "file_bytes": 807282833,
+      "duration": 6533.560366666667,
+      "centers": [
+        4465.027233333333,
+        3030.027,
+        2380.0109666666667,
+        4160.022533333334,
+        1380.0119666666667,
+        4760.021933333333,
+        6485.011866666667,
+        4000.0293666666666,
+        320.0197,
+        5465.026233333333
+      ],
+      "scores": [
+        4.266362428665161,
+        4.2124652067820225,
+        4.124670664469401,
+        3.88741135597229,
+        3.739535729090373,
+        3.715369462966919,
+        3.7082693179448443,
+        3.677254954973857,
+        3.664587338765462,
+        3.6318741242090864
+      ]
+    },
+    "lvbench_RbpKkvlHYTw_2805": {
+      "question": "Where is the vlogger at when there is gondola above him?",
+      "choices": [
+        "On a beach",
+        "By the sea",
+        "In a mountain",
+        "At an amusement park"
+      ],
+      "video_id": "RbpKkvlHYTw",
+      "file_bytes": 807282833,
+      "duration": 6533.560366666667,
+      "centers": [
+        2145.0095333333334,
+        3810.0062,
+        5430.0246,
+        1930.0281,
+        3520.0165,
+        4470.032233333333,
+        4430.0256,
+        4930.0251,
+        5480.007866666667,
+        4910.0051
+      ],
+      "scores": [
+        5.083645582199097,
+        5.025276819864908,
+        4.518177032470703,
+        4.262041767438253,
+        4.248111883799235,
+        4.071216940879822,
+        3.9913121859232588,
+        3.7459077437718706,
+        3.7248754898707075,
+        3.679517984390259
+      ]
+    },
+    "lvbench_RbpKkvlHYTw_2807": {
+      "question": "Why does the vlogger do push-ups in hotel?",
+      "choices": [
+        "He is in a push-up competition",
+        "Hotel asks all guests to do so",
+        "He eats too much food these days",
+        "He is engaged in a workout"
+      ],
+      "video_id": "RbpKkvlHYTw",
+      "file_bytes": 807282833,
+      "duration": 6533.560366666667,
+      "centers": [
+        4795.023566666667,
+        1775.0065666666667,
+        5925.0191,
+        355.02133333333336,
+        4865.026833333333,
+        390.02296666666666,
+        4835.0302,
+        4160.022533333334,
+        6465.025233333334,
+        6445.005233333333
+      ],
+      "scores": [
+        7.377067804336548,
+        5.313487768173218,
+        5.191514333089193,
+        4.936264514923096,
+        4.934327125549316,
+        4.886746406555176,
+        3.8828336397806806,
+        3.767364025115967,
+        3.747582058111827,
+        3.5745467344919843
+      ]
+    },
+    "lvbench_S8vPx-u9p_A_596": {
+      "question": "What does the person want to pull out from the book?",
+      "choices": [
+        "A blue umbrella and a white umbrella",
+        "A white umbrella and a black umbrella",
+        "A red umbrella and a blue umbrella",
+        "A red umbrella and a black umbrella"
+      ],
+      "video_id": "S8vPx-u9p_A",
+      "file_bytes": 221991741,
+      "duration": 4243.12,
+      "centers": [
+        90.0,
+        110.0,
+        70.0,
+        3440.0,
+        320.0,
+        2085.0,
+        2815.0,
+        340.0,
+        260.0,
+        2465.0
+      ],
+      "scores": [
+        5.332464536031088,
+        4.605180025100708,
+        4.592199802398682,
+        3.596246361732483,
+        3.5011957089106245,
+        3.489016691843669,
+        3.4742279052734375,
+        3.3664517998695374,
+        3.3372236092885332,
+        3.3049921592076617
+      ]
+    },
+    "lvbench_S8vPx-u9p_A_598": {
+      "question": "Where does the rain come from when the man in black first open his umbrella?",
+      "choices": [
+        "A girl is watering the flowers",
+        "A boy is crying",
+        "A girl is crying",
+        "A boy is watering the flowers"
+      ],
+      "video_id": "S8vPx-u9p_A",
+      "file_bytes": 221991741,
+      "duration": 4243.12,
+      "centers": [
+        335.0,
+        355.0,
+        705.0,
+        260.0,
+        125.0,
+        230.0,
+        725.0,
+        280.0,
+        170.0,
+        310.0
+      ],
+      "scores": [
+        5.3881977796554565,
+        4.818482955296834,
+        4.429862459500631,
+        4.279932498931885,
+        4.215815981229146,
+        3.8961275815963745,
+        3.8647972345352173,
+        3.7744476795196533,
+        3.7592529853185015,
+        3.690637429555257
+      ]
+    },
+    "lvbench_S8vPx-u9p_A_599": {
+      "question": "How many swallows live in the birdhouse?",
+      "choices": [
+        "1",
+        "2",
+        "0",
+        "3"
+      ],
+      "video_id": "S8vPx-u9p_A",
+      "file_bytes": 221991741,
+      "duration": 4243.12,
+      "centers": [
+        345.0,
+        365.0,
+        1200.0,
+        1180.0,
+        415.0,
+        435.0,
+        285.0,
+        305.0,
+        325.0,
+        395.0
+      ],
+      "scores": [
+        8.341216723124186,
+        8.166706164677938,
+        7.037250558535257,
+        6.7354155381520595,
+        5.603559573491415,
+        4.725611368815104,
+        4.647655487060547,
+        4.409841338793436,
+        4.3118066390355425,
+        4.15823761622111
+      ]
+    },
+    "lvbench_S8vPx-u9p_A_600": {
+      "question": "What color is the flower planted by the boy when he and the girl plant the flower?",
+      "choices": [
+        "Red",
+        "White",
+        "Yellow",
+        "Blue"
+      ],
+      "video_id": "S8vPx-u9p_A",
+      "file_bytes": 221991741,
+      "duration": 4243.12,
+      "centers": [
+        390.0,
+        410.0,
+        3600.0,
+        370.0,
+        340.0,
+        1420.0,
+        1440.0,
+        735.0,
+        3620.0,
+        3490.0
+      ],
+      "scores": [
+        7.224812825520834,
+        6.3621797164281215,
+        6.243218580881754,
+        6.037024736404419,
+        5.603991429011026,
+        5.52778434753418,
+        5.180338462193808,
+        4.694963057835897,
+        3.886967107653618,
+        3.7964653968811035
+      ]
+    },
+    "lvbench_S8vPx-u9p_A_601": {
+      "question": "What kind of weather follows the first rainy days?",
+      "choices": [
+        "Foggy days",
+        "Sunny days",
+        "Cloudy days",
+        "Snowy days"
+      ],
+      "video_id": "S8vPx-u9p_A",
+      "file_bytes": 221991741,
+      "duration": 4243.12,
+      "centers": [
+        3255.0,
+        3275.0,
+        705.0,
+        1570.0,
+        3235.0,
+        945.0,
+        1520.0,
+        725.0,
+        350.0,
+        1490.0
+      ],
+      "scores": [
+        5.182093222935995,
+        5.090511480967203,
+        5.011321624120077,
+        4.773315787315369,
+        4.536683599154154,
+        4.485880176226298,
+        4.484539111455282,
+        4.434315999348958,
+        4.295075396696727,
+        4.257292032241821
+      ]
+    },
+    "lvbench_S8vPx-u9p_A_602": {
+      "question": "What is located in the sea?",
+      "choices": [
+        "A bird house",
+        "A flower house",
+        "A palace",
+        "A garden"
+      ],
+      "video_id": "S8vPx-u9p_A",
+      "file_bytes": 221991741,
+      "duration": 4243.12,
+      "centers": [
+        2105.0,
+        1045.0,
+        650.0,
+        495.0,
+        1510.0,
+        3990.0,
+        950.0,
+        3250.0,
+        1490.0,
+        4035.0
+      ],
+      "scores": [
+        6.337553183237711,
+        4.97552994887034,
+        4.900972525278727,
+        4.803737084070841,
+        4.739498138427734,
+        4.711905658245087,
+        4.662338614463806,
+        4.541261037190756,
+        4.342881401379903,
+        4.33587517340978
+      ]
+    },
+    "lvbench_S8vPx-u9p_A_603": {
+      "question": "What does the queen living in the palace have?",
+      "choices": [
+        "A big garden",
+        "A big bed",
+        "A big sculpture",
+        "A big mirror"
+      ],
+      "video_id": "S8vPx-u9p_A",
+      "file_bytes": 221991741,
+      "duration": 4243.12,
+      "centers": [
+        1930.0,
+        1320.0,
+        2040.0,
+        2320.0,
+        1700.0,
+        1260.0,
+        2125.0,
+        2265.0,
+        2060.0,
+        1910.0
+      ],
+      "scores": [
+        4.604769150416056,
+        4.561819394429525,
+        4.461010853449503,
+        4.454690297444662,
+        4.42751959959666,
+        4.425870895385742,
+        4.308863520622253,
+        4.2842237552007045,
+        3.965836564699809,
+        3.9629645943641663
+      ]
+    },
+    "lvbench_S8vPx-u9p_A_604": {
+      "question": "What happens that makes the flowers in the pot die?",
+      "choices": [
+        "A heavy rain comes to the town so does the queen. The temperature decreases drastically",
+        "A storm comes to the town and so does the queen. The temperature decreases drastically",
+        "A heavy rain comes to the town. The temperature decreases drastically",
+        "A storm comes to the town. The temperature decreases drastically"
+      ],
+      "video_id": "S8vPx-u9p_A",
+      "file_bytes": 221991741,
+      "duration": 4243.12,
+      "centers": [
+        400.0,
+        380.0,
+        420.0,
+        360.0,
+        3595.0,
+        1385.0,
+        705.0,
+        340.0,
+        475.0,
+        3250.0
+      ],
+      "scores": [
+        6.00417160987854,
+        5.661606391270956,
+        4.924460927645366,
+        4.710728247960409,
+        4.687203804651896,
+        4.41603954633077,
+        4.1981345017751055,
+        4.019717534383138,
+        4.0117504596710205,
+        3.994518518447876
+      ]
+    },
+    "lvbench_S8vPx-u9p_A_608": {
+      "question": "What does the queen do to the little boy after bringing him to the wild?",
+      "choices": [
+        "She kills him",
+        "She freezes him",
+        "She hugs him",
+        "She beats him"
+      ],
+      "video_id": "S8vPx-u9p_A",
+      "file_bytes": 221991741,
+      "duration": 4243.12,
+      "centers": [
+        2740.0,
+        2615.0,
+        1045.0,
+        2760.0,
+        2310.0,
+        995.0,
+        2685.0,
+        2585.0,
+        2635.0,
+        2290.0
+      ],
+      "scores": [
+        4.631241877873739,
+        3.8260170618693037,
+        3.6771074930826826,
+        3.673184235890706,
+        3.6703918774922686,
+        3.646420081456502,
+        3.6048701604207354,
+        3.567941864331563,
+        3.5397532780965166,
+        3.409072458744049
+      ]
+    },
+    "lvbench_S8vPx-u9p_A_609": {
+      "question": "What is on the other side of the river when the girl rides on a boat in spring?",
+      "choices": [
+        "The entry to another world",
+        "A larger river",
+        "A high mountain",
+        "A beautiful palace"
+      ],
+      "video_id": "S8vPx-u9p_A",
+      "file_bytes": 221991741,
+      "duration": 4243.12,
+      "centers": [
+        1225.0,
+        1185.0,
+        1145.0,
+        1205.0,
+        1165.0,
+        3560.0,
+        1125.0,
+        3540.0,
+        1245.0,
+        3225.0
+      ],
+      "scores": [
+        7.135695457458496,
+        6.995530207951864,
+        6.702624559402466,
+        6.5819573402404785,
+        6.537471771240234,
+        5.760858337084452,
+        5.482300559679667,
+        4.315922498703003,
+        4.2413282717267675,
+        3.9185363849004107
+      ]
+    },
+    "lvbench_S8vPx-u9p_A_611": {
+      "question": "What is the facial expression of the little girl when she wakes up in the garden and walks alone?",
+      "choices": [
+        "Excited",
+        "Angry",
+        "Depressed",
+        "Happy"
+      ],
+      "video_id": "S8vPx-u9p_A",
+      "file_bytes": 221991741,
+      "duration": 4243.12,
+      "centers": [
+        1400.0,
+        1745.0,
+        1420.0,
+        1470.0,
+        705.0,
+        1555.0,
+        725.0,
+        2630.0,
+        1440.0,
+        1575.0
+      ],
+      "scores": [
+        4.585050264994303,
+        4.43028446038564,
+        4.386602878570557,
+        4.3294559717178345,
+        4.094671289126078,
+        3.9795388778050738,
+        3.755499045054118,
+        3.6405132611592608,
+        3.5783391396204633,
+        3.5766312281290693
+      ]
+    },
+    "lvbench_S8vPx-u9p_A_612": {
+      "question": "Where does the black bird on the beach take the little girl to?",
+      "choices": [
+        "A river",
+        "A palace",
+        "A mountain",
+        "A garden"
+      ],
+      "video_id": "S8vPx-u9p_A",
+      "file_bytes": 221991741,
+      "duration": 4243.12,
+      "centers": [
+        1550.0,
+        1585.0,
+        1530.0,
+        1605.0,
+        1510.0,
+        1625.0,
+        1775.0,
+        1825.0,
+        1875.0,
+        1645.0
+      ],
+      "scores": [
+        6.980782985687256,
+        6.756064573923746,
+        6.735121885935465,
+        6.082979202270508,
+        4.386624654134114,
+        4.2879157066345215,
+        4.152979532877604,
+        4.1194604237874355,
+        3.898205518722534,
+        3.8204830090204878
+      ]
+    },
+    "lvbench_S8vPx-u9p_A_614": {
+      "question": "What are put into the  gold carriage?",
+      "choices": [
+        "Some bombs",
+        "Some toys",
+        "Hard to observe",
+        "Delicious food"
+      ],
+      "video_id": "S8vPx-u9p_A",
+      "file_bytes": 221991741,
+      "duration": 4243.12,
+      "centers": [
+        3575.0,
+        2290.0,
+        2330.0,
+        2350.0,
+        2310.0,
+        3555.0,
+        2270.0,
+        2530.0,
+        2550.0,
+        2380.0
+      ],
+      "scores": [
+        6.903805573781332,
+        6.305501937866211,
+        6.221354325612387,
+        6.072724978129068,
+        6.054941336313883,
+        5.916504085063934,
+        5.863839189211527,
+        5.497608979543051,
+        5.05136239528656,
+        4.951887130737305
+      ]
+    },
+    "lvbench_S8vPx-u9p_A_616": {
+      "question": "Are there foxes in the place that has a cage with rabbits?",
+      "choices": [
+        "Hard to observe",
+        "No",
+        "Yes",
+        "I don't know"
+      ],
+      "video_id": "S8vPx-u9p_A",
+      "file_bytes": 221991741,
+      "duration": 4243.12,
+      "centers": [
+        2885.0,
+        2600.0,
+        2905.0,
+        2865.0,
+        2620.0,
+        2800.0,
+        2820.0,
+        2925.0,
+        3590.0,
+        4080.0
+      ],
+      "scores": [
+        8.786233186721802,
+        8.022548596064249,
+        7.989047686258951,
+        7.4197686314582825,
+        6.140435357888539,
+        5.897000799576442,
+        5.682984339694182,
+        4.9578032692273455,
+        4.57063074906667,
+        4.032908419768016
+      ]
+    },
+    "lvbench_S8vPx-u9p_A_617": {
+      "question": "What does the old witch take from the little girl's arm while she is sleeping?",
+      "choices": [
+        "A fish",
+        "A flower",
+        "A book",
+        "A snowball"
+      ],
+      "video_id": "S8vPx-u9p_A",
+      "file_bytes": 221991741,
+      "duration": 4243.12,
+      "centers": [
+        3090.0,
+        1320.0,
+        3110.0,
+        1940.0,
+        1395.0,
+        1300.0,
+        2440.0,
+        750.0,
+        3130.0,
+        705.0
+      ],
+      "scores": [
+        4.86523962020874,
+        4.8486549854278564,
+        4.696036179860433,
+        3.9975790977478027,
+        3.98204763730367,
+        3.9338498512903852,
+        3.8786617517471313,
+        3.8607696294784546,
+        3.7191429138183594,
+        3.4235548973083496
+      ]
+    },
+    "lvbench_XNtNNplAwiI_786": {
+      "question": "Why is this old man shaking when he appears?",
+      "choices": [
+        "He feels excited",
+        "He feels cold",
+        "He feels shocked",
+        "He feels scared"
+      ],
+      "video_id": "XNtNNplAwiI",
+      "file_bytes": 285161357,
+      "duration": 5008.92,
+      "centers": [
+        4445.0,
+        4170.0,
+        3770.0,
+        3385.0,
+        1700.0,
+        1590.0,
+        3425.0,
+        140.0,
+        215.0,
+        910.0
+      ],
+      "scores": [
+        5.803767601648966,
+        5.69685697555542,
+        5.562181552251181,
+        5.321303288141886,
+        5.250130454699199,
+        5.21294093132019,
+        4.901612917582193,
+        4.882707993189493,
+        4.879754861195883,
+        4.859370628992716
+      ]
+    },
+    "lvbench_XNtNNplAwiI_796": {
+      "question": "When does the second calabash boy come out of the calabash?",
+      "choices": [
+        "19:39",
+        "18:39",
+        "20:39",
+        "21:39"
+      ],
+      "video_id": "XNtNNplAwiI",
+      "file_bytes": 285161357,
+      "duration": 5008.92,
+      "centers": [
+        500.0,
+        1240.0,
+        520.0,
+        3150.0,
+        820.0,
+        695.0,
+        1325.0,
+        1220.0,
+        2500.0,
+        2580.0
+      ],
+      "scores": [
+        4.955980459849039,
+        4.909348011016846,
+        4.818352460861206,
+        4.345455487569173,
+        4.268442153930664,
+        4.244280219078064,
+        4.053480744361877,
+        3.933358033498128,
+        3.8339400688807173,
+        3.7940800189971924
+      ]
+    },
+    "lvbench_XNtNNplAwiI_797": {
+      "question": "How does the snake find out that the orange calabash boy had arrived?",
+      "choices": [
+        "The leaves",
+        "The bloodstain",
+        "The markers",
+        "The footprints"
+      ],
+      "video_id": "XNtNNplAwiI",
+      "file_bytes": 285161357,
+      "duration": 5008.92,
+      "centers": [
+        765.0,
+        695.0,
+        505.0,
+        1240.0,
+        715.0,
+        1325.0,
+        1500.0,
+        820.0,
+        1875.0,
+        785.0
+      ],
+      "scores": [
+        5.70410148302714,
+        5.668217658996582,
+        5.2078076998392735,
+        5.194356203079224,
+        4.7523252964019775,
+        4.595284461975098,
+        4.52528936167558,
+        4.427291909853617,
+        4.371224761009216,
+        4.238329768180847
+      ]
+    },
+    "lvbench_XNtNNplAwiI_799": {
+      "question": "What happens after the orange calabash boy come to save grandpa?",
+      "choices": [
+        "He gets deaf",
+        "He gets unconscious",
+        "He gets drunk",
+        "He gets blind"
+      ],
+      "video_id": "XNtNNplAwiI",
+      "file_bytes": 285161357,
+      "duration": 5008.92,
+      "centers": [
+        510.0,
+        3145.0,
+        2570.0,
+        1625.0,
+        3165.0,
+        1590.0,
+        705.0,
+        3185.0,
+        1645.0,
+        3125.0
+      ],
+      "scores": [
+        5.496369202931723,
+        4.550443967183432,
+        4.444830099741617,
+        4.432748277982077,
+        4.270260492960612,
+        4.169908205668132,
+        4.152788241704305,
+        4.118494947751363,
+        3.9848144849141436,
+        3.9501969019571943
+      ]
+    },
+    "lvbench_XNtNNplAwiI_800": {
+      "question": "Who does the orange calabash boy meet after he drops into the cliff?",
+      "choices": [
+        "The red calabash boy",
+        "The yellow calabash boy",
+        "The grandpa",
+        "The snake"
+      ],
+      "video_id": "XNtNNplAwiI",
+      "file_bytes": 285161357,
+      "duration": 5008.92,
+      "centers": [
+        1325.0,
+        500.0,
+        520.0,
+        3145.0,
+        2580.0,
+        1235.0,
+        2560.0,
+        695.0,
+        2195.0,
+        805.0
+      ],
+      "scores": [
+        4.475520730018616,
+        4.396650870641073,
+        4.235732436180115,
+        4.168911774953206,
+        4.106211026509603,
+        3.949488639831543,
+        3.720280369122823,
+        3.6434985001881914,
+        3.4714730580647783,
+        3.4602740804354353
+      ]
+    },
+    "lvbench_XNtNNplAwiI_802": {
+      "question": "Who rescues the orange calabash boy and the grandfather",
+      "choices": [
+        "The green calabash boy",
+        "The red calabash boy",
+        "The blue calabash boy",
+        "The pangolin"
+      ],
+      "video_id": "XNtNNplAwiI",
+      "file_bytes": 285161357,
+      "duration": 5008.92,
+      "centers": [
+        510.0,
+        700.0,
+        820.0,
+        3145.0,
+        3165.0,
+        490.0,
+        2190.0,
+        1240.0,
+        3185.0,
+        1325.0
+      ],
+      "scores": [
+        5.453256766001383,
+        4.583642562230429,
+        4.194923162460327,
+        4.182184060414633,
+        4.162429014841715,
+        4.151140133539836,
+        4.132304827372233,
+        4.078847567240397,
+        3.9332038561503095,
+        3.9106415510177612
+      ]
+    },
+    "lvbench_XNtNNplAwiI_810": {
+      "question": "Who saves the grandfather who fell on the cliff?",
+      "choices": [
+        "The pangolin",
+        "A deer",
+        "A eagle",
+        "A little bird"
+      ],
+      "video_id": "XNtNNplAwiI",
+      "file_bytes": 285161357,
+      "duration": 5008.92,
+      "centers": [
+        1795.0,
+        260.0,
+        3410.0,
+        140.0,
+        3320.0,
+        205.0,
+        170.0,
+        400.0,
+        3300.0,
+        3380.0
+      ],
+      "scores": [
+        4.625999927520752,
+        4.329083442687988,
+        4.299146254857382,
+        4.280982971191406,
+        4.222771922747294,
+        4.187422355016073,
+        4.1506078243255615,
+        3.997806469599406,
+        3.8389515057206154,
+        3.832470138867696
+      ]
+    },
+    "lvbench_XNtNNplAwiI_813": {
+      "question": "What is the first animal to be frozen?",
+      "choices": [
+        "A squirrel",
+        "A bird",
+        "A deer",
+        "A pangolin"
+      ],
+      "video_id": "XNtNNplAwiI",
+      "file_bytes": 285161357,
+      "duration": 5008.92,
+      "centers": [
+        595.0,
+        615.0,
+        310.0,
+        210.0,
+        145.0,
+        230.0,
+        250.0,
+        1835.0,
+        190.0,
+        290.0
+      ],
+      "scores": [
+        6.865642388661703,
+        6.358521580696106,
+        5.940444072087606,
+        5.645746548970541,
+        5.591859896977743,
+        5.402611096700033,
+        5.151023546854654,
+        4.881648659706116,
+        4.7245192130406695,
+        4.616710727413495
+      ]
+    },
+    "lvbench__T2Avd3tFHc_2869": {
+      "question": "What is the destination of the trip?",
+      "choices": [
+        "Romania",
+        "Croatia",
+        "Albania",
+        "Moldova"
+      ],
+      "video_id": "_T2Avd3tFHc",
+      "file_bytes": 271615396,
+      "duration": 1844.8012916666667,
+      "centers": [
+        60.01829166666667,
+        445.02791666666667,
+        110.02658333333333,
+        205.03816666666665,
+        235.02645833333332,
+        1600.0150833333332,
+        1775.02325,
+        30.03,
+        90.00658333333334,
+        1575.0317916666668
+      ],
+      "scores": [
+        5.403743902842204,
+        4.2618372440338135,
+        3.958475410938263,
+        3.8507204055786133,
+        3.449297587076823,
+        3.3910419543584185,
+        3.3157408833503723,
+        3.1501363913218183,
+        2.9942089716593427,
+        2.9501915276050568
+      ]
+    },
+    "lvbench__T2Avd3tFHc_2872": {
+      "question": "After exiting the airport, what does the vlogger team do before seeking directions from an elder?",
+      "choices": [
+        "They visit different places, including a theater, the national museum, and a restaurant",
+        "They eat at different places, including a restaurant, a local shop, and a gelato shop",
+        "They eat at different places, including a restaurant, a local shop, and a coffee shop",
+        "They visit different places, including a theater, the national museum, and an abandoned amusement park"
+      ],
+      "video_id": "_T2Avd3tFHc",
+      "file_bytes": 271615396,
+      "duration": 1844.8012916666667,
+      "centers": [
+        1695.0266666666666,
+        365.03133333333335,
+        180.01316666666668,
+        955.0374166666667,
+        255.00475,
+        1095.0105833333334,
+        1720.0099583333333,
+        1125.0405833333334,
+        415.039625,
+        1550.0067916666667
+      ],
+      "scores": [
+        4.581459363301596,
+        3.1993199586868286,
+        3.0215768416722613,
+        2.689247779548168,
+        2.651843150456746,
+        2.6356778144836426,
+        2.6159797559181848,
+        2.3900082111358643,
+        2.3387504021326704,
+        2.3277281522750854
+      ]
+    },
+    "lvbench__T2Avd3tFHc_2873": {
+      "question": "What is the name of the elder who joins the vlogger on their travel?",
+      "choices": [
+        "Mikhail",
+        "Staffan",
+        "Eric",
+        "Nathan"
+      ],
+      "video_id": "_T2Avd3tFHc",
+      "file_bytes": 271615396,
+      "duration": 1844.8012916666667,
+      "centers": [
+        10.0,
+        910.034125,
+        455.03791666666666,
+        40.04,
+        1100.0155833333333,
+        1635.008375,
+        1245.0354583333333,
+        1125.0405833333334,
+        1070.0272916666668,
+        1700.0316666666668
+      ],
+      "scores": [
+        2.751826186974843,
+        2.6197409828503924,
+        2.520907560984294,
+        2.4842643390099206,
+        2.382232228914897,
+        2.33722589413325,
+        2.2520594994227094,
+        2.2036699453989663,
+        2.1991653790076575,
+        2.1147537430127463
+      ]
+    },
+    "lvbench__T2Avd3tFHc_2876": {
+      "question": "What is the first place the elder goes with the vlogger team?",
+      "choices": [
+        "His home",
+        "A bar",
+        "An amusement park",
+        "A church"
+      ],
+      "video_id": "_T2Avd3tFHc",
+      "file_bytes": 271615396,
+      "duration": 1844.8012916666667,
+      "centers": [
+        465.00620833333335,
+        340.0063333333333,
+        1645.018375,
+        815.0225416666667,
+        1610.0250833333334,
+        1095.0105833333334,
+        435.0179166666667,
+        360.02633333333335,
+        1070.0272916666668,
+        680.0126666666666
+      ],
+      "scores": [
+        3.6187994082768755,
+        3.1960147221883135,
+        3.0903437001009784,
+        3.080100705226262,
+        3.0472839275995893,
+        2.9888280232747393,
+        2.9216613968213396,
+        2.747665509581566,
+        2.4159162640571594,
+        2.2816853125890093
+      ]
+    },
+    "lvbench__T2Avd3tFHc_2877": {
+      "question": "What color of clothes does Mikhail wear on the first day?",
+      "choices": [
+        "Black",
+        "Pink",
+        "Yellow",
+        "Green"
+      ],
+      "video_id": "_T2Avd3tFHc",
+      "file_bytes": 271615396,
+      "duration": 1844.8012916666667,
+      "centers": [
+        285.03475,
+        390.014625,
+        425.0079166666667,
+        1100.0155833333333,
+        700.0326666666666,
+        1385.008625,
+        915.039125,
+        885.009125,
+        1590.0050833333332,
+        365.03133333333335
+      ],
+      "scores": [
+        4.019725362459819,
+        3.276777307192485,
+        3.139270782470703,
+        3.053104341030121,
+        2.9298538962999983,
+        2.685742497444153,
+        2.519696354866028,
+        2.4923210938771563,
+        2.4918376207351685,
+        2.487160012125969
+      ]
+    },
+    "lvbench__T2Avd3tFHc_2882": {
+      "question": "How many people, including the vlogger himself, have lunch together on the first day?",
+      "choices": [
+        "Six",
+        "Three",
+        "Five",
+        "Eight"
+      ],
+      "video_id": "_T2Avd3tFHc",
+      "file_bytes": 271615396,
+      "duration": 1844.8012916666667,
+      "centers": [
+        540.0395,
+        1035.034,
+        505.0045,
+        365.03133333333335,
+        705.0376666666667,
+        1070.0272916666668,
+        435.0179166666667,
+        150.024875,
+        805.0125416666667,
+        1245.0354583333333
+      ],
+      "scores": [
+        3.91591481367747,
+        3.7320876518885298,
+        3.2079798380533857,
+        2.7010414799054465,
+        2.3908554911613464,
+        2.3876511653264365,
+        2.3020088275273642,
+        2.132302870353063,
+        2.0485748648643494,
+        1.9870697657267251
+      ]
+    },
+    "lvbench__T2Avd3tFHc_2883": {
+      "question": "Who have quarrel with a grey T-shirt elder in the Monastery?",
+      "choices": [
+        "Eric",
+        "Mikhail",
+        "Matt, Eric, and Mikhail",
+        "Matt"
+      ],
+      "video_id": "_T2Avd3tFHc",
+      "file_bytes": 271615396,
+      "duration": 1844.8012916666667,
+      "centers": [
+        465.00620833333335,
+        725.0159583333333,
+        425.0079166666667,
+        1590.0050833333332,
+        885.009125,
+        360.02633333333335,
+        1615.0300833333333,
+        10.0,
+        255.00475,
+        285.03475
+      ],
+      "scores": [
+        5.039335489273071,
+        3.429847240447998,
+        3.1052756905555725,
+        3.063602924346924,
+        2.8740499814351397,
+        2.7849433422088623,
+        2.655846471587817,
+        2.640168229738871,
+        2.595855474472046,
+        2.5446203152338667
+      ]
+    },
+    "lvbench__T2Avd3tFHc_2884": {
+      "question": "Compared to most other amusement parks, the one the vlogger team visits in the afternoon on the first day is ___.",
+      "choices": [
+        "Not well maintained",
+        "Not as well functioning",
+        "Smaller",
+        "More modern"
+      ],
+      "video_id": "_T2Avd3tFHc",
+      "file_bytes": 271615396,
+      "duration": 1844.8012916666667,
+      "centers": [
+        685.0176666666666,
+        575.0327916666666,
+        630.004375,
+        605.0210833333333,
+        245.03645833333334,
+        305.01304166666665,
+        435.0179166666667,
+        650.024375,
+        705.0376666666667,
+        755.00425
+      ],
+      "scores": [
+        5.576941331227621,
+        4.5733115673065186,
+        4.251684904098511,
+        3.9939539035161333,
+        3.4636419614156084,
+        2.702440659205119,
+        2.4168496603767076,
+        2.4108491341272993,
+        2.2967170278231306,
+        2.08683850367864
+      ]
+    },
+    "lvbench__T2Avd3tFHc_2886": {
+      "question": "On which day does one of the vlogger team members ring a bell?",
+      "choices": [
+        "First",
+        "Fourth",
+        "Third",
+        "Second"
+      ],
+      "video_id": "_T2Avd3tFHc",
+      "file_bytes": 271615396,
+      "duration": 1844.8012916666667,
+      "centers": [
+        1600.0150833333332,
+        730.0209583333333,
+        705.0376666666667,
+        910.034125,
+        950.0324166666667,
+        435.0179166666667,
+        1075.0322916666667,
+        115.03158333333333,
+        755.00425,
+        840.0058333333334
+      ],
+      "scores": [
+        5.344186544418335,
+        2.9797494411468506,
+        2.961780548095703,
+        2.736417253812154,
+        2.542894879976908,
+        2.495057781537374,
+        2.495028078556061,
+        2.451600310703119,
+        2.3822568555672965,
+        2.317222833633423
+      ]
+    },
+    "lvbench__T2Avd3tFHc_2888": {
+      "question": "How many kinds of desserts do the vlogger team and Mikhail have on the third day?",
+      "choices": [
+        "0",
+        "2",
+        "1",
+        "3"
+      ],
+      "video_id": "_T2Avd3tFHc",
+      "file_bytes": 271615396,
+      "duration": 1844.8012916666667,
+      "centers": [
+        1035.034,
+        1645.018375,
+        355.02133333333336,
+        1430.0119166666666,
+        1550.0067916666667,
+        505.0045,
+        550.0077916666667,
+        910.034125,
+        435.0179166666667,
+        1245.0354583333333
+      ],
+      "scores": [
+        4.101877907911937,
+        3.8286223113536835,
+        3.6709781885147095,
+        3.3996007045110064,
+        3.33829665184021,
+        3.029117951790492,
+        2.936991850535075,
+        2.793131709098816,
+        2.7732724348704023,
+        2.66909950474898
+      ]
+    },
+    "lvbench__T2Avd3tFHc_2890": {
+      "question": "Where do the vlogger team members invite Mikhail on the first night?",
+      "choices": [
+        "They invite Mikhail to the pub",
+        "They invite Mikhail to the park",
+        "They invite Mikhail to the swimming pool",
+        "They invite Mikhail to the hotel"
+      ],
+      "video_id": "_T2Avd3tFHc",
+      "file_bytes": 271615396,
+      "duration": 1844.8012916666667,
+      "centers": [
+        955.0374166666667,
+        1430.0119166666666,
+        810.0175416666667,
+        830.0375416666667,
+        425.0079166666667,
+        355.02133333333336,
+        1245.0354583333333,
+        705.0376666666667,
+        465.00620833333335,
+        1115.0305833333334
+      ],
+      "scores": [
+        3.0283553401629133,
+        3.021490355332692,
+        3.014439682165782,
+        2.7441401878992715,
+        2.7428153554598493,
+        2.7098371260799468,
+        2.633419007062912,
+        2.601416091124217,
+        2.5164480805397034,
+        2.3486082951227827
+      ]
+    },
+    "lvbench__T2Avd3tFHc_2893": {
+      "question": "What does the vlogger team do before going to a tailer store?",
+      "choices": [
+        "They go for fishing",
+        "They go for shopping",
+        "They go for swimming",
+        "They go for finding food"
+      ],
+      "video_id": "_T2Avd3tFHc",
+      "file_bytes": 271615396,
+      "duration": 1844.8012916666667,
+      "centers": [
+        1370.0353333333333,
+        1080.0372916666668,
+        430.0129166666667,
+        715.0059583333333,
+        100.01658333333333,
+        520.0195,
+        1115.0305833333334,
+        885.009125,
+        150.024875,
+        290.03975
+      ],
+      "scores": [
+        4.069868008295695,
+        3.874970018863678,
+        2.890300701061885,
+        2.887831687927246,
+        2.8508687367041907,
+        2.8458581765492754,
+        2.6247222423553467,
+        2.607755919297536,
+        2.4771022001902265,
+        2.314986964066823
+      ]
+    },
+    "lvbench__T2Avd3tFHc_2894": {
+      "question": "What color of shirts does the vlogger team wear on the second day evening event?",
+      "choices": [
+        "Pink",
+        "Black",
+        "Brown",
+        "White"
+      ],
+      "video_id": "_T2Avd3tFHc",
+      "file_bytes": 271615396,
+      "duration": 1844.8012916666667,
+      "centers": [
+        925.0074166666667,
+        885.009125,
+        520.0195,
+        805.0125416666667,
+        965.0057083333334,
+        145.019875,
+        1385.008625,
+        725.0159583333333,
+        755.00425,
+        425.0079166666667
+      ],
+      "scores": [
+        3.6015668710072832,
+        3.533622622489929,
+        3.5275382598241167,
+        3.280400951703389,
+        3.1853485107421875,
+        2.9458046158154803,
+        2.8729447325070696,
+        2.864117980003357,
+        2.8208824197451277,
+        2.808287056783835
+      ]
+    },
+    "lvbench__T2Avd3tFHc_2896": {
+      "question": "At what timestamp in the video does the third morning occur?",
+      "choices": [
+        "27:35",
+        "25:00",
+        "02:00",
+        "16:59"
+      ],
+      "video_id": "_T2Avd3tFHc",
+      "file_bytes": 271615396,
+      "duration": 1844.8012916666667,
+      "centers": [
+        1025.024,
+        1495.0352083333332,
+        1660.033375,
+        60.01829166666667,
+        1635.008375,
+        755.00425,
+        1600.0150833333332,
+        1070.0272916666668,
+        980.0207083333333,
+        700.0326666666666
+      ],
+      "scores": [
+        6.028274377187094,
+        5.818702896436055,
+        4.342358708381653,
+        3.728850682576497,
+        3.4325445791085563,
+        3.0089805225531263,
+        2.847079674402873,
+        2.7654816011587777,
+        2.5891256729761762,
+        2.5804007450739546
+      ]
+    },
+    "lvbench_aJI8XTa_DII_1225": {
+      "question": "Who first comes out of the golden door?",
+      "choices": [
+        "Joe Biden",
+        "Vladimir Putin",
+        "Two soldiers",
+        "Donald John Trump"
+      ],
+      "video_id": "aJI8XTa_DII",
+      "file_bytes": 220116657,
+      "duration": 3167.1973666666668,
+      "centers": [
+        45.011633333333336,
+        290.0230666666667,
+        445.01123333333334,
+        2145.0095333333334,
+        2245.009433333333,
+        325.0247,
+        1045.0106333333333,
+        920.0191,
+        625.0244,
+        1865.0298333333333
+      ],
+      "scores": [
+        4.786907076835632,
+        3.9737052520116167,
+        3.175509909788768,
+        2.8483017285664873,
+        2.6616183916727705,
+        2.5660025278727217,
+        2.5551898280779524,
+        2.5341815749804177,
+        2.456941882769267,
+        2.3961880207061768
+      ]
+    },
+    "lvbench_aJI8XTa_DII_1227": {
+      "question": "How many flags of the Russian Federation are there on the stage when Putin delivers the first speech?",
+      "choices": [
+        "5",
+        "1",
+        "9",
+        "4"
+      ],
+      "video_id": "aJI8XTa_DII",
+      "file_bytes": 220116657,
+      "duration": 3167.1973666666668,
+      "centers": [
+        55.02163333333334,
+        1540.0051333333333,
+        2300.0310666666664,
+        320.0197,
+        495.0278666666667,
+        660.0260333333333,
+        110.0099,
+        2540.0041333333334,
+        15.015,
+        2585.015766666667
+      ],
+      "scores": [
+        4.9286257425944004,
+        4.229109128316243,
+        4.221182743708292,
+        4.0480538209279375,
+        4.006118734677632,
+        3.886102557182312,
+        3.7867720524470014,
+        3.53492467602094,
+        3.226312617460887,
+        3.192210415999095
+      ]
+    },
+    "lvbench_aJI8XTa_DII_1229": {
+      "question": "What color is Putin's tie between the interview with Antony Blinkoen and interview with Marie Yovanovitch?",
+      "choices": [
+        "Blue",
+        "Black",
+        "Wine red",
+        "White"
+      ],
+      "video_id": "aJI8XTa_DII",
+      "file_bytes": 220116657,
+      "duration": 3167.1973666666668,
+      "centers": [
+        705.0043,
+        320.0197,
+        2540.0041333333334,
+        1340.0053333333333,
+        915.0141,
+        60.026633333333336,
+        660.0260333333333,
+        2195.0261666666665,
+        2310.0077,
+        115.0149
+      ],
+      "scores": [
+        3.4043420155843096,
+        3.357595721880595,
+        2.990336348613103,
+        2.9754087924957275,
+        2.783411641915639,
+        2.732813199361165,
+        2.720219175020854,
+        2.5739667415618896,
+        2.5599645773569746,
+        2.558954020341237
+      ]
+    },
+    "lvbench_aJI8XTa_DII_1231": {
+      "question": "What did the audience do first after the soldiers wearing red hats shouted?",
+      "choices": [
+        "They didn't do anything",
+        "They applauded",
+        "They squatted down",
+        "They stood up"
+      ],
+      "video_id": "aJI8XTa_DII",
+      "file_bytes": 220116657,
+      "duration": 3167.1973666666668,
+      "centers": [
+        495.0278666666667,
+        475.00786666666664,
+        45.011633333333336,
+        1710.0083,
+        205.0048,
+        2380.0109666666667,
+        850.0158333333334,
+        1620.0184,
+        2460.0242333333335,
+        520.0195
+      ],
+      "scores": [
+        5.693690299987793,
+        4.298870146274567,
+        4.19846006234487,
+        4.17546792825063,
+        3.993725538253784,
+        3.9429182211558027,
+        3.887088656425476,
+        3.736609021822612,
+        3.6067770918210345,
+        3.3246459364891052
+      ]
+    },
+    "lvbench_aJI8XTa_DII_1232": {
+      "question": "Who is the lady in green who is being interviewed?",
+      "choices": [
+        "Marie Yovanovitch",
+        "John Bolton",
+        "Fiona Hill",
+        "Heather Conley"
+      ],
+      "video_id": "aJI8XTa_DII",
+      "file_bytes": 220116657,
+      "duration": 3167.1973666666668,
+      "centers": [
+        560.0261333333333,
+        90.02326666666667,
+        980.0123666666667,
+        2945.008733333333,
+        1910.0081,
+        685.0176666666666,
+        615.0144,
+        190.02316666666667,
+        225.0248,
+        2430.0276
+      ],
+      "scores": [
+        4.78693962097168,
+        4.492069562276205,
+        4.271179993947347,
+        4.267413059870401,
+        4.245474179585775,
+        4.013148188591003,
+        3.8550285299619036,
+        3.841850161552429,
+        3.829564968744914,
+        3.7459203501542406
+      ]
+    },
+    "lvbench_aJI8XTa_DII_1233": {
+      "question": "What did the man use to cover the sculpture's face?",
+      "choices": [
+        "Flag of the Russian Federation",
+        "Flag of the United States of America",
+        "A piece of white cloth",
+        "A piece of black cloth"
+      ],
+      "video_id": "aJI8XTa_DII",
+      "file_bytes": 220116657,
+      "duration": 3167.1973666666668,
+      "centers": [
+        755.0209333333333,
+        280.01306666666665,
+        2240.0044333333335,
+        1975.0063666666667,
+        1575.0067666666666,
+        3030.027,
+        320.0197,
+        2380.0109666666667,
+        795.0275666666666,
+        2425.0226
+      ],
+      "scores": [
+        5.301832139492035,
+        4.996505995591481,
+        4.500759482383728,
+        3.2651433149973554,
+        3.0723089774449663,
+        2.954512556393941,
+        2.5305835008621216,
+        2.4216728409131365,
+        2.4198656876881914,
+        2.379470944404602
+      ]
+    },
+    "lvbench_aJI8XTa_DII_1234": {
+      "question": "When Putin spoke for the first time in the video, how many microphones were on the stage?",
+      "choices": [
+        "4",
+        "3",
+        "2",
+        "1"
+      ],
+      "video_id": "aJI8XTa_DII",
+      "file_bytes": 220116657,
+      "duration": 3167.1973666666668,
+      "centers": [
+        320.0197,
+        55.02163333333334,
+        705.0043,
+        660.0260333333333,
+        1540.0051333333333,
+        2300.0310666666664,
+        915.0141,
+        465.0312333333333,
+        940.0057333333333,
+        495.0278666666667
+      ],
+      "scores": [
+        4.482560157775879,
+        4.422368367513021,
+        4.337488810221354,
+        4.001860459645589,
+        3.852339029312134,
+        3.7722644805908203,
+        3.2977395057678223,
+        3.248794476191203,
+        3.1256631811459856,
+        3.0418172279993696
+      ]
+    },
+    "lvbench_aJI8XTa_DII_1235": {
+      "question": "During Putin's first speech on stage in the video, how many women appeared when the camera panned offstage?",
+      "choices": [
+        "2",
+        "4",
+        "1",
+        "0"
+      ],
+      "video_id": "aJI8XTa_DII",
+      "file_bytes": 220116657,
+      "duration": 3167.1973666666668,
+      "centers": [
+        55.02163333333334,
+        1540.0051333333333,
+        320.0197,
+        705.0043,
+        290.0230666666667,
+        660.0260333333333,
+        2300.0310666666664,
+        495.0278666666667,
+        25.025,
+        930.0291
+      ],
+      "scores": [
+        4.070906440416972,
+        3.915988842646281,
+        3.843995491663615,
+        3.273846944173177,
+        3.265873471895854,
+        3.243724127610524,
+        3.145619034767151,
+        3.074731667836507,
+        2.9258618156115217,
+        2.888222912947337
+      ]
+    },
+    "lvbench_aJI8XTa_DII_1237": {
+      "question": "Who are the two people who appear in the next frame after Evan Osnos finishes speaking?",
+      "choices": [
+        "Trump and Biden",
+        "Obama and Putin",
+        "Obama and Trump",
+        "Obama and Biden"
+      ],
+      "video_id": "aJI8XTa_DII",
+      "file_bytes": 220116657,
+      "duration": 3167.1973666666668,
+      "centers": [
+        1380.0119666666667,
+        1875.0064666666667,
+        2520.0175,
+        625.0244,
+        2220.0178,
+        1940.0047333333334,
+        2380.0109666666667,
+        1175.0071666666668,
+        1060.0256333333334,
+        1285.0170666666668
+      ],
+      "scores": [
+        3.875327905019124,
+        3.602500518163045,
+        3.5943771203358965,
+        3.3444747924804688,
+        3.205154796441396,
+        3.181967193881671,
+        3.1498796939849854,
+        2.951615373293559,
+        2.93368665377299,
+        2.8965638875961304
+      ]
+    },
+    "lvbench_aJI8XTa_DII_1240": {
+      "question": "How many microphones are on stage during Donald Trump's speech?",
+      "choices": [
+        "3",
+        "2",
+        "0",
+        "1"
+      ],
+      "video_id": "aJI8XTa_DII",
+      "file_bytes": 220116657,
+      "duration": 3167.1973666666668,
+      "centers": [
+        2280.0110666666665,
+        2445.009233333333,
+        2095.0262666666667,
+        2380.0109666666667,
+        2300.0310666666664,
+        2255.0194333333334,
+        2165.0295333333333,
+        530.0295,
+        2355.019333333333,
+        1540.0051333333333
+      ],
+      "scores": [
+        5.9210704167683925,
+        5.671541005373001,
+        5.057197570800781,
+        4.87848424911499,
+        4.7673288981119795,
+        4.404627362887065,
+        4.122816443443298,
+        3.991953571637471,
+        3.9176795085271197,
+        3.8990321954091387
+      ]
+    },
+    "lvbench_aJI8XTa_DII_1241": {
+      "question": "What color of coat does Melania Trump wear for the meeting that is hosted at Helsinki, Finland?",
+      "choices": [
+        "Green",
+        "Dark blue",
+        "Bright red",
+        "Yellow"
+      ],
+      "video_id": "aJI8XTa_DII",
+      "file_bytes": 220116657,
+      "duration": 3167.1973666666668,
+      "centers": [
+        2145.0095333333334,
+        2165.0295333333333,
+        2280.0110666666665,
+        2300.0310666666664,
+        45.011633333333336,
+        285.01806666666664,
+        2250.0144333333333,
+        20.02,
+        1910.0081,
+        2380.0109666666667
+      ],
+      "scores": [
+        7.104960203170776,
+        4.681279261906941,
+        4.398028413454691,
+        3.718916893005371,
+        3.6064558029174805,
+        3.567400574684143,
+        3.381415456533432,
+        3.363828857739766,
+        3.362681359052658,
+        3.166997989018758
+      ]
+    },
+    "lvbench_aJI8XTa_DII_1243": {
+      "question": "What was Putin's expression when he heard the speech Trump made?",
+      "choices": [
+        "Angry and expressionless",
+        "Without any expression",
+        "Laugh with excitement",
+        "Sneaking and smiling"
+      ],
+      "video_id": "aJI8XTa_DII",
+      "file_bytes": 220116657,
+      "duration": 3167.1973666666668,
+      "centers": [
+        705.0043,
+        320.0197,
+        3025.022,
+        55.02163333333334,
+        2300.0310666666664,
+        2195.0261666666665,
+        1560.0251333333333,
+        2175.0061666666666,
+        860.0258333333334,
+        2230.0278
+      ],
+      "scores": [
+        3.523128867149353,
+        3.064055720965068,
+        2.962858597437541,
+        2.91428663333257,
+        2.908347884813945,
+        2.892425735791524,
+        2.882283131281535,
+        2.8421999613444013,
+        2.7960088551044464,
+        2.778586784998576
+      ]
+    },
+    "lvbench_aJI8XTa_DII_1246": {
+      "question": "How many trucks are there in the garage with soldiers in white direct the way in the next scene after the Russian plane takes off?",
+      "choices": [
+        "12",
+        "9",
+        "8",
+        "10"
+      ],
+      "video_id": "aJI8XTa_DII",
+      "file_bytes": 220116657,
+      "duration": 3167.1973666666668,
+      "centers": [
+        2620.0174,
+        2925.0221,
+        2650.0140333333334,
+        1750.0149333333334,
+        2880.0104666666666,
+        1710.0083,
+        495.0278666666667,
+        1115.0139,
+        595.0277666666667,
+        10.0
+      ],
+      "scores": [
+        6.3991938432057704,
+        4.90185809135437,
+        4.487935463587443,
+        4.239176074663798,
+        4.077573577562968,
+        3.964045524597168,
+        3.8967367211977644,
+        3.7011240522066755,
+        3.6468926668167114,
+        3.396210193634033
+      ]
+    },
+    "lvbench_aJI8XTa_DII_1247": {
+      "question": "What is the number on the tank can be seen, with two tanks appear in front of it, in the snow?",
+      "choices": [
+        "321",
+        "123",
+        "132",
+        "312"
+      ],
+      "video_id": "aJI8XTa_DII",
+      "file_bytes": 220116657,
+      "duration": 3167.1973666666668,
+      "centers": [
+        2625.0224,
+        2650.0140333333334,
+        2925.0221,
+        2880.0104666666666,
+        1825.0232,
+        1115.0139,
+        880.0124666666667,
+        730.0293,
+        2340.0043333333333,
+        1750.0149333333334
+      ],
+      "scores": [
+        9.48963228861491,
+        6.070823351542154,
+        5.66447901725769,
+        5.5884363651275635,
+        4.368613595763843,
+        4.181242103377978,
+        4.158216277758281,
+        4.09615433216095,
+        4.055007100105286,
+        3.862443685531616
+      ]
+    },
+    "lvbench_aJI8XTa_DII_1248": {
+      "question": "After Yevgenia Albats spoke, how did Putin and Biden communicate in the next scene?",
+      "choices": [
+        "Communicate by letter",
+        "Face-to-face communication",
+        "Online video communication",
+        "Communicate by telephone"
+      ],
+      "video_id": "aJI8XTa_DII",
+      "file_bytes": 220116657,
+      "duration": 3167.1973666666668,
+      "centers": [
+        2765.0289333333335,
+        465.0312333333333,
+        705.0043,
+        1590.0217666666667,
+        2525.0225,
+        915.0141,
+        1445.0102333333334,
+        1465.0302333333334,
+        2580.0107666666668,
+        1540.0051333333333
+      ],
+      "scores": [
+        3.596826195716858,
+        3.428919831911723,
+        3.3912830352783203,
+        3.013649339477221,
+        2.9210378726323443,
+        2.811655918757121,
+        2.6972469488779707,
+        2.672720233599345,
+        2.6379433621962862,
+        2.591695825258891
+      ]
+    },
+    "lvbench_aJI8XTa_DII_1249": {
+      "question": "Which country's flag is on the flagpole on the top of the building with gold clock?",
+      "choices": [
+        "Russian Federation",
+        "The Republic of Belarus",
+        "Ukraine",
+        "France"
+      ],
+      "video_id": "aJI8XTa_DII",
+      "file_bytes": 220116657,
+      "duration": 3167.1973666666668,
+      "centers": [
+        2960.0237333333334,
+        10.0,
+        490.0228666666667,
+        1440.0052333333333,
+        840.0058333333334,
+        55.02163333333334,
+        2830.0272,
+        2590.0207666666665,
+        2295.026066666667,
+        110.0099
+      ],
+      "scores": [
+        7.3560201575358715,
+        5.653622309366861,
+        5.586990237236023,
+        4.562851260105769,
+        3.5202191670735674,
+        3.4890196323394775,
+        3.4462093512217207,
+        3.4287084341049194,
+        3.3385567665100098,
+        3.2286070187886553
+      ]
+    },
+    "lvbench_cWEnogdsW78_4058": {
+      "question": "Who's going to go first?",
+      "choices": [
+        "Fire Hulk",
+        "Acid Skeleton",
+        "Old Bruce Lee",
+        "At the same time"
+      ],
+      "video_id": "cWEnogdsW78",
+      "file_bytes": 276078415,
+      "duration": 1871.2026666666668,
+      "centers": [
+        1850.0148333333334,
+        90.02326666666667,
+        30.03,
+        115.0149,
+        660.0260333333333,
+        865.0308333333334,
+        225.0248,
+        690.0226666666666,
+        505.0045,
+        1575.0067666666666
+      ],
+      "scores": [
+        4.35150820016861,
+        3.250416527191798,
+        2.610215663909912,
+        2.5104321241378784,
+        2.385623812675476,
+        2.1505589485168457,
+        2.1075984636942544,
+        2.0952444473902383,
+        2.035624623298645,
+        2.0062968134880066
+      ]
+    },
+    "lvbench_cWEnogdsW78_4062": {
+      "question": "What is the hair color of Old Bruce Lee?",
+      "choices": [
+        "Brown",
+        "All white",
+        "White with some black",
+        "All black"
+      ],
+      "video_id": "cWEnogdsW78",
+      "file_bytes": 276078415,
+      "duration": 1871.2026666666668,
+      "centers": [
+        90.02326666666667,
+        115.0149,
+        890.0224666666667,
+        1575.0067666666666,
+        10.0,
+        65.03163333333333,
+        265.0314333333333,
+        1740.0049333333334,
+        660.0260333333333,
+        205.0048
+      ],
+      "scores": [
+        5.333655595779419,
+        4.8399882316589355,
+        3.698690712451935,
+        2.727831145127614,
+        2.6925342778364816,
+        2.378398140271505,
+        2.3509781161944074,
+        2.164532393217087,
+        2.0991427898406982,
+        2.057052214940389
+      ]
+    },
+    "lvbench_gXnhqF0TqqI_343": {
+      "question": "What does the first animal appear in the cartoon do when it just appears?",
+      "choices": [
+        "He cleans the sofa",
+        "He paints the ceiling",
+        "He makes the boat",
+        "He paints the floor"
+      ],
+      "video_id": "gXnhqF0TqqI",
+      "file_bytes": 276007868,
+      "duration": 4393.52,
+      "centers": [
+        170.0,
+        190.0,
+        2265.0,
+        1290.0,
+        2165.0,
+        375.0,
+        285.0,
+        2425.0,
+        610.0,
+        305.0
+      ],
+      "scores": [
+        3.0868160724639893,
+        3.0102546215057373,
+        2.8281101783116656,
+        2.6676868597666425,
+        2.575829943021138,
+        2.530679066975911,
+        2.5102942784627276,
+        2.4322010278701782,
+        2.425926228364309,
+        2.411519805590312
+      ]
+    },
+    "lvbench_gXnhqF0TqqI_344": {
+      "question": "Why does the first animal appear in the cartoon rub his eyes?",
+      "choices": [
+        "The river water is shiny",
+        "The sun is shiny",
+        "The star is shiny",
+        "The river water is risky"
+      ],
+      "video_id": "gXnhqF0TqqI",
+      "file_bytes": 276007868,
+      "duration": 4393.52,
+      "centers": [
+        2265.0,
+        375.0,
+        285.0,
+        3370.0,
+        305.0,
+        265.0,
+        345.0,
+        1200.0,
+        440.0,
+        3025.0
+      ],
+      "scores": [
+        3.6755419572194414,
+        3.410669167836507,
+        3.390889525413513,
+        3.284635265668233,
+        3.1248849232991533,
+        2.971806923548381,
+        2.905038833618164,
+        2.8946503798166914,
+        2.871987223625183,
+        2.871749361356099
+      ]
+    },
+    "lvbench_gXnhqF0TqqI_346": {
+      "question": "What color of clothes does the water vole wear when it first appears?",
+      "choices": [
+        "Blue",
+        "White",
+        "Red",
+        "Green"
+      ],
+      "video_id": "gXnhqF0TqqI",
+      "file_bytes": 276007868,
+      "duration": 4393.52,
+      "centers": [
+        460.0,
+        3025.0,
+        355.0,
+        1340.0,
+        3315.0,
+        1300.0,
+        375.0,
+        535.0,
+        1155.0,
+        285.0
+      ],
+      "scores": [
+        4.346457163492838,
+        4.035010655721028,
+        3.9666697581609087,
+        3.853350043296814,
+        3.7957752148310346,
+        3.7922757863998413,
+        3.6984877586364746,
+        3.6474642753601074,
+        3.621606806914012,
+        3.6196140448252363
+      ]
+    },
+    "lvbench_gXnhqF0TqqI_353": {
+      "question": "What happens after the frog first picks up the whip?",
+      "choices": [
+        "The toad drives a man's car",
+        "The toad chases the horse",
+        "The toad chases the car",
+        "The mole chases the horse"
+      ],
+      "video_id": "gXnhqF0TqqI",
+      "file_bytes": 276007868,
+      "duration": 4393.52,
+      "centers": [
+        1085.0,
+        875.0,
+        3565.0,
+        1005.0,
+        3585.0,
+        1055.0,
+        855.0,
+        2355.0,
+        1025.0,
+        3840.0
+      ],
+      "scores": [
+        4.539804299672445,
+        4.492098331451416,
+        4.247171640396118,
+        4.098891695340474,
+        4.024062554041545,
+        3.8091502984364825,
+        3.735167821248372,
+        3.701916615168254,
+        3.658814787864685,
+        3.641875346501668
+      ]
+    },
+    "lvbench_gXnhqF0TqqI_354": {
+      "question": "What happens first in the second day in the cartoon?",
+      "choices": [
+        "A horse passes and the carriage overturns",
+        "A car overturns and the carriage passes",
+        "A horse passes and the car overturns",
+        "A car passes and the carriage overturns"
+      ],
+      "video_id": "gXnhqF0TqqI",
+      "file_bytes": 276007868,
+      "duration": 4393.52,
+      "centers": [
+        3640.0,
+        2540.0,
+        3595.0,
+        3575.0,
+        1085.0,
+        2315.0,
+        3660.0,
+        1025.0,
+        3615.0,
+        2520.0
+      ],
+      "scores": [
+        5.818251729011536,
+        5.001568476359049,
+        4.980408986409506,
+        4.902493953704834,
+        4.829550464948019,
+        4.7578963836034145,
+        4.498030344645182,
+        4.428587237993876,
+        4.322452004998922,
+        4.25906229019165
+      ]
+    },
+    "lvbench_gXnhqF0TqqI_362": {
+      "question": "What happens to the toad after a man stops his blue car?",
+      "choices": [
+        "The toad drives a man's car",
+        "The toad chases the horse",
+        "The toad chases the car",
+        "The toad drives the car into the river"
+      ],
+      "video_id": "gXnhqF0TqqI",
+      "file_bytes": 276007868,
+      "duration": 4393.52,
+      "centers": [
+        2530.0,
+        2550.0,
+        2510.0,
+        1085.0,
+        3655.0,
+        3630.0,
+        3675.0,
+        1025.0,
+        3120.0,
+        2890.0
+      ],
+      "scores": [
+        6.2407279809316005,
+        5.76840353012085,
+        5.1983422835667925,
+        4.407960255940756,
+        4.384161551793417,
+        3.89434011777242,
+        3.7718915541966753,
+        3.6732207536697388,
+        3.631089011828105,
+        3.612017869949341
+      ]
+    },
+    "lvbench_ihfjEFGdZdc_1581": {
+      "question": "Who is the president of Bugatti?",
+      "choices": [
+        "Stephen Winklemann",
+        "Chris Piochon",
+        "Christophe Piochon",
+        "Stephan Winklemann"
+      ],
+      "video_id": "ihfjEFGdZdc",
+      "file_bytes": 278518292,
+      "duration": 2944.92,
+      "centers": [
+        200.0,
+        975.0,
+        2415.0,
+        2435.0,
+        355.0,
+        885.0,
+        1280.0,
+        905.0,
+        925.0,
+        1870.0
+      ],
+      "scores": [
+        4.333831866582235,
+        4.081043124198914,
+        3.9871466159820557,
+        3.859232346216838,
+        3.853372573852539,
+        3.8379104137420654,
+        3.7588570713996887,
+        3.7396196126937866,
+        3.6625800132751465,
+        3.561379273732503
+      ]
+    },
+    "lvbench_ihfjEFGdZdc_1583": {
+      "question": "What color are the staff uniforms of Bugatti workers?",
+      "choices": [
+        "Blue",
+        "White",
+        "Grey",
+        "Black"
+      ],
+      "video_id": "ihfjEFGdZdc",
+      "file_bytes": 278518292,
+      "duration": 2944.92,
+      "centers": [
+        910.0,
+        890.0,
+        870.0,
+        80.0,
+        2465.0,
+        2305.0,
+        940.0,
+        1685.0,
+        975.0,
+        2735.0
+      ],
+      "scores": [
+        3.7991158962249756,
+        3.7229948441187544,
+        3.3517321348190308,
+        3.254194100697835,
+        3.2499741713205976,
+        3.17833153406779,
+        3.163033366203308,
+        3.0927921533584595,
+        3.07852307955424,
+        3.0311000744501753
+      ]
+    },
+    "lvbench_ihfjEFGdZdc_1589": {
+      "question": "What does the test driver do before he enters the car with license plate \"W392DB\"?",
+      "choices": [
+        "He puts on his coat",
+        "He checks his car",
+        "He takes off his coat",
+        "He finds his car key"
+      ],
+      "video_id": "ihfjEFGdZdc",
+      "file_bytes": 278518292,
+      "duration": 2944.92,
+      "centers": [
+        1245.0,
+        2660.0,
+        2815.0,
+        2640.0,
+        1350.0,
+        1305.0,
+        2885.0,
+        2680.0,
+        2315.0,
+        1265.0
+      ],
+      "scores": [
+        4.316550413767497,
+        3.8920685450236006,
+        3.790441195170085,
+        3.214833776156108,
+        3.214106758435567,
+        3.184039533138275,
+        3.1453672250111895,
+        3.052342077096303,
+        3.04416561126709,
+        3.0091677010059357
+      ]
+    },
+    "lvbench_ihfjEFGdZdc_1591": {
+      "question": "What colour is the car Andy test?",
+      "choices": [
+        "Black with three orange stripes on the top",
+        "Orange with two black stripes on the top",
+        "Orange with three black stripes on the top",
+        "Black with two orange stripes on the top"
+      ],
+      "video_id": "ihfjEFGdZdc",
+      "file_bytes": 278518292,
+      "duration": 2944.92,
+      "centers": [
+        1415.0,
+        1295.0,
+        1325.0,
+        1345.0,
+        10.0,
+        1275.0,
+        1395.0,
+        1435.0,
+        2660.0,
+        2370.0
+      ],
+      "scores": [
+        6.4317797025044765,
+        5.889961640040079,
+        5.649038950602213,
+        4.926517963409424,
+        4.903834263483684,
+        4.855713951090972,
+        4.213953733444214,
+        4.035720070203145,
+        3.6959229707717896,
+        3.551119228204091
+      ]
+    },
+    "lvbench_ihfjEFGdZdc_1593": {
+      "question": "Why is everyone celebrating after the test drive is over?",
+      "choices": [
+        "Because they really like the car",
+        "Because Andy shows off his skills during the test drive",
+        "Because Andy drives to a very fast speed",
+        "Because there is no accident during the test drive"
+      ],
+      "video_id": "ihfjEFGdZdc",
+      "file_bytes": 278518292,
+      "duration": 2944.92,
+      "centers": [
+        1415.0,
+        2725.0,
+        2745.0,
+        1275.0,
+        1295.0,
+        1435.0,
+        1350.0,
+        1315.0,
+        1370.0,
+        115.0
+      ],
+      "scores": [
+        4.584298054377237,
+        3.951000452041626,
+        3.764657775561015,
+        3.711065649986267,
+        3.68621043364207,
+        3.6838810940583544,
+        3.444121877352397,
+        3.307176351547241,
+        3.273058255513509,
+        3.0857384602228803
+      ]
+    },
+    "lvbench_ihfjEFGdZdc_1595": {
+      "question": "How are the two parts, one for the front seats and one for the back seats, put together and then assembled?",
+      "choices": [
+        "Controlled by computer",
+        "Rely on manpower",
+        "Rely on a forklift",
+        "Rely on gravity"
+      ],
+      "video_id": "ihfjEFGdZdc",
+      "file_bytes": 278518292,
+      "duration": 2944.92,
+      "centers": [
+        300.0,
+        1885.0,
+        390.0,
+        1580.0,
+        2690.0,
+        1980.0,
+        410.0,
+        1720.0,
+        2275.0,
+        1740.0
+      ],
+      "scores": [
+        4.185543696085612,
+        3.980243444442749,
+        3.919908920923869,
+        3.8969353437423706,
+        3.769341826438904,
+        3.5527708530426025,
+        3.5152253309885664,
+        3.5095164378484087,
+        3.4072901407877607,
+        3.3763668537139893
+      ]
+    },
+    "lvbench_ihfjEFGdZdc_1596": {
+      "question": "Which tire is put on first during assembly?",
+      "choices": [
+        "Left rear wheel",
+        "Left front wheel",
+        "Right rear wheel",
+        "Right front wheel"
+      ],
+      "video_id": "ihfjEFGdZdc",
+      "file_bytes": 278518292,
+      "duration": 2944.92,
+      "centers": [
+        2085.0,
+        2105.0,
+        2065.0,
+        2180.0,
+        1830.0,
+        2210.0,
+        2230.0,
+        1810.0,
+        1550.0,
+        2490.0
+      ],
+      "scores": [
+        7.473567167917887,
+        6.7140709559122715,
+        5.062528053919475,
+        5.046180923779805,
+        5.013697465260824,
+        4.574872732162476,
+        4.486786683400472,
+        4.438470701376597,
+        3.596458236376445,
+        3.489231328169505
+      ]
+    },
+    "lvbench_ihfjEFGdZdc_1598": {
+      "question": "What is the installation process after installing the tires?",
+      "choices": [
+        "Add various fluids to the car, including engine oil and gasoline",
+        "Install other casings on the car",
+        "Test drive",
+        "Power up the car"
+      ],
+      "video_id": "ihfjEFGdZdc",
+      "file_bytes": 278518292,
+      "duration": 2944.92,
+      "centers": [
+        2090.0,
+        1820.0,
+        2110.0,
+        2070.0,
+        2175.0,
+        2490.0,
+        1895.0,
+        2215.0,
+        1840.0,
+        2020.0
+      ],
+      "scores": [
+        5.205063263575235,
+        4.379215558369955,
+        4.057118376096089,
+        4.03218428293864,
+        3.6629412174224854,
+        3.559629837671916,
+        3.506621877352397,
+        3.4677230914433794,
+        3.454765399297078,
+        3.3623805046081543
+      ]
+    },
+    "lvbench_o-gLbgpzCc8_2393": {
+      "question": "What is the first animal to appear on the stage?",
+      "choices": [
+        "Horse",
+        "Camel",
+        "Sheep",
+        "Dog"
+      ],
+      "video_id": "o-gLbgpzCc8",
+      "file_bytes": 845073642,
+      "duration": 2736.1667666666667,
+      "centers": [
+        50.01663333333333,
+        75.00826666666667,
+        730.0293,
+        1260.0254333333332,
+        1810.0082,
+        1295.0270666666668,
+        115.0149,
+        595.0277666666667,
+        140.00653333333332,
+        710.0093
+      ],
+      "scores": [
+        7.259467681248983,
+        5.945640563964844,
+        5.667617837587992,
+        5.3939930597941075,
+        5.277108510335287,
+        4.948236068089804,
+        4.377202232678731,
+        4.205225070317586,
+        3.407680908838908,
+        3.1610744396845503
+      ]
+    },
+    "lvbench_o-gLbgpzCc8_2394": {
+      "question": "What crutch is the man in the cloak holding?",
+      "choices": [
+        "Tiger head walking stick",
+        "Dragon head crutch",
+        "Sheep head walking stick",
+        "Cobra crutch"
+      ],
+      "video_id": "o-gLbgpzCc8",
+      "file_bytes": 845073642,
+      "duration": 2736.1667666666667,
+      "centers": [
+        2295.026066666667,
+        545.0111333333333,
+        580.0127666666667,
+        2230.0278,
+        150.01653333333334,
+        2145.0095333333334,
+        2255.0194333333334,
+        1175.0071666666668,
+        175.00816666666665,
+        1220.0188
+      ],
+      "scores": [
+        5.395301024119059,
+        4.991368055343628,
+        4.430928707122803,
+        4.379415194193522,
+        4.001084645589192,
+        3.7316393852233887,
+        3.5947383642196655,
+        3.487652023633321,
+        3.3295112053553266,
+        3.302781383196513
+      ]
+    },
+    "lvbench_o-gLbgpzCc8_2395": {
+      "question": "What is the first kind of bird to appear on the stage?",
+      "choices": [
+        "Bat",
+        "Parrot",
+        "Lark",
+        "Sparrow"
+      ],
+      "video_id": "o-gLbgpzCc8",
+      "file_bytes": 845073642,
+      "duration": 2736.1667666666667,
+      "centers": [
+        1580.0117666666667,
+        175.00816666666665,
+        1160.0255333333334,
+        730.0293,
+        85.01826666666666,
+        1190.0221666666666,
+        150.01653333333334,
+        1795.0265666666667,
+        1985.0163666666667,
+        2440.0042333333336
+      ],
+      "scores": [
+        5.306715289751688,
+        4.201050043106079,
+        3.756598780552546,
+        3.6902021169662476,
+        3.5565249125162763,
+        3.4572373628616333,
+        3.410365104675293,
+        3.358333071072896,
+        3.1736036141713457,
+        2.905291795730591
+      ]
+    },
+    "lvbench_o-gLbgpzCc8_2396": {
+      "question": "What color is the belt which worn by the character appear on stage first?",
+      "choices": [
+        "Red",
+        "White",
+        "Black",
+        "Blue"
+      ],
+      "video_id": "o-gLbgpzCc8",
+      "file_bytes": 845073642,
+      "duration": 2736.1667666666667,
+      "centers": [
+        1510.0085,
+        2625.0224,
+        1680.0116666666668,
+        2100.031266666667,
+        675.0076666666666,
+        2275.006066666667,
+        525.0245,
+        1615.0134,
+        1530.0285,
+        2675.0056666666665
+      ],
+      "scores": [
+        3.9984421730041504,
+        3.6176187594731646,
+        3.5268102884292603,
+        3.440925359725952,
+        2.9603425463040667,
+        2.958813617626826,
+        2.8550367057323456,
+        2.8233537276585894,
+        2.627210934956868,
+        2.514150381088257
+      ]
+    },
+    "lvbench_o-gLbgpzCc8_2398": {
+      "question": "What color pants are the first woman dancing on stage wearing?",
+      "choices": [
+        "Blue",
+        "Purple",
+        "Green",
+        "Black"
+      ],
+      "video_id": "o-gLbgpzCc8",
+      "file_bytes": 845073642,
+      "duration": 2736.1667666666667,
+      "centers": [
+        1610.0084,
+        675.0076666666666,
+        1560.0251333333333,
+        1640.0050333333334,
+        1680.0116666666668,
+        2545.0091333333335,
+        275.00806666666665,
+        2640.004033333333,
+        2660.024033333333,
+        2690.020666666667
+      ],
+      "scores": [
+        4.75775651137034,
+        4.107292095820109,
+        3.9366753101348877,
+        3.813282648722331,
+        3.7672358353932696,
+        3.4874636332194013,
+        3.1995703180631,
+        3.1736927429835005,
+        3.165393789609273,
+        2.821529467900594
+      ]
+    },
+    "lvbench_o-gLbgpzCc8_2400": {
+      "question": "What color is the background of the stage when Aladdin is arrested by three men with knives?",
+      "choices": [
+        "Blue and white",
+        "Red and blue",
+        "White and red",
+        "Orange and red"
+      ],
+      "video_id": "o-gLbgpzCc8",
+      "file_bytes": 845073642,
+      "duration": 2736.1667666666667,
+      "centers": [
+        205.0048,
+        2385.015966666667,
+        360.02633333333335,
+        510.0095,
+        225.0248,
+        340.0063333333333,
+        2410.0076,
+        890.0224666666667,
+        305.0047,
+        925.0241
+      ],
+      "scores": [
+        3.8593301375706988,
+        3.108859459559123,
+        2.92462154229482,
+        2.7980887095133467,
+        2.571430007616679,
+        2.256488800048828,
+        2.182419975598653,
+        2.0906644662221274,
+        2.059157888094584,
+        2.056557595729828
+      ]
+    },
+    "lvbench_o-gLbgpzCc8_2401": {
+      "question": "When the black screen appears on the stage for the first time, from the perspective of the audience, from which direction does Aladdin appear?",
+      "choices": [
+        "Upper left corner",
+        "Lower left corner",
+        "Upper right corner",
+        "Lower right corner"
+      ],
+      "video_id": "o-gLbgpzCc8",
+      "file_bytes": 845073642,
+      "duration": 2736.1667666666667,
+      "centers": [
+        360.02633333333335,
+        1260.0254333333332,
+        205.0048,
+        1795.0265666666667,
+        1545.0101333333334,
+        1165.0305333333333,
+        1750.0149333333334,
+        305.0047,
+        1355.0203333333334,
+        1285.0170666666668
+      ],
+      "scores": [
+        3.9779461224873858,
+        3.907762209574382,
+        3.5949894587198896,
+        3.5881833235422773,
+        3.2365072568257647,
+        2.933315073450406,
+        2.869641423225403,
+        2.767187734444936,
+        2.7061119476954145,
+        2.6221922636032104
+      ]
+    },
+    "lvbench_o-gLbgpzCc8_2407": {
+      "question": "What kind of clothes does the genie wear when he appears for the second time?",
+      "choices": [
+        "Black suit",
+        "Golden suit",
+        "Blue suit",
+        "White suit"
+      ],
+      "video_id": "o-gLbgpzCc8",
+      "file_bytes": 845073642,
+      "duration": 2736.1667666666667,
+      "centers": [
+        1510.0085,
+        1465.0302333333334,
+        2095.0262666666667,
+        1390.0219666666667,
+        1425.0236,
+        2030.028,
+        2010.008,
+        90.02326666666667,
+        2075.0062666666668,
+        1230.0288
+      ],
+      "scores": [
+        5.162398815155029,
+        3.283107916514079,
+        3.05808424949646,
+        2.829599102338155,
+        2.773251573244731,
+        2.720831473668416,
+        2.5106628735860186,
+        2.3643917242685957,
+        2.3256570498148603,
+        2.2158440947532654
+      ]
+    },
+    "lvbench_o-gLbgpzCc8_2408": {
+      "question": "What are the actors not doing among the audience?",
+      "choices": [
+        "Hug the audience",
+        "Toss and catch",
+        "Riding an elephant",
+        "Riding horses"
+      ],
+      "video_id": "o-gLbgpzCc8",
+      "file_bytes": 845073642,
+      "duration": 2736.1667666666667,
+      "centers": [
+        1260.0254333333332,
+        1285.0170666666668,
+        220.0198,
+        315.0147,
+        1325.0237,
+        290.0230666666667,
+        485.0178666666667,
+        255.02143333333333,
+        195.02816666666666,
+        2115.0129
+      ],
+      "scores": [
+        5.049088716506958,
+        3.9133275747299194,
+        3.571760018666585,
+        3.362701614697774,
+        3.057846625645955,
+        2.641803900400798,
+        2.627254366874695,
+        2.6056695381800337,
+        2.582475781440735,
+        2.3320191502571106
+      ]
+    },
+    "lvbench_o-gLbgpzCc8_2411": {
+      "question": "When the Buddha statue appears, how many people are next to it?",
+      "choices": [
+        "2",
+        "3",
+        "1",
+        "4"
+      ],
+      "video_id": "o-gLbgpzCc8",
+      "file_bytes": 845073642,
+      "duration": 2736.1667666666667,
+      "centers": [
+        1850.0148333333334,
+        2720.0173,
+        2625.0224,
+        1825.0232,
+        690.0226666666666,
+        1285.0170666666668,
+        1465.0302333333334,
+        1530.0285,
+        650.0160333333333,
+        1260.0254333333332
+      ],
+      "scores": [
+        10.150070190429688,
+        4.24699725707372,
+        4.072355270385742,
+        3.965626358985901,
+        3.5720335841178894,
+        3.337812105814616,
+        3.1539549827575684,
+        3.0528389016787214,
+        2.9282200932502747,
+        2.7212240298589068
+      ]
+    },
+    "lvbench_o-gLbgpzCc8_2413": {
+      "question": "When the actors take their final call, how many people in white and purple clothes are the first to appear on the stage?",
+      "choices": [
+        "14",
+        "12",
+        "11",
+        "13"
+      ],
+      "video_id": "o-gLbgpzCc8",
+      "file_bytes": 845073642,
+      "duration": 2736.1667666666667,
+      "centers": [
+        2610.0074,
+        2695.025666666667,
+        2640.004033333333,
+        1050.0156333333334,
+        1745.0099333333333,
+        95.02826666666667,
+        2675.0056666666665,
+        1095.0272666666667,
+        2545.0091333333335,
+        1875.0064666666667
+      ],
+      "scores": [
+        3.4179717302322388,
+        3.41573828458786,
+        3.4050747950871783,
+        2.8458913167317705,
+        2.73881193002065,
+        2.5415362914403277,
+        2.4153865973154707,
+        2.4083159764607744,
+        2.3968297640482588,
+        2.3262234230836234
+      ]
+    },
+    "lvbench_o-gLbgpzCc8_2414": {
+      "question": "When the genie of the magic lamp comes on stage for the curtain call, what is he holding in his hand?",
+      "choices": [
+        "A plastic bag",
+        "A suitcase",
+        "A basket",
+        "A leather bag"
+      ],
+      "video_id": "o-gLbgpzCc8",
+      "file_bytes": 845073642,
+      "duration": 2736.1667666666667,
+      "centers": [
+        2140.0045333333333,
+        1995.0263666666667,
+        785.0175666666667,
+        2030.028,
+        925.0241,
+        965.0307333333334,
+        2195.0261666666665,
+        810.0092,
+        2445.009233333333,
+        2410.0076
+      ],
+      "scores": [
+        3.0241302251815796,
+        2.769138177235921,
+        2.712209701538086,
+        2.7003538211186724,
+        2.640409668286641,
+        2.5412973165512085,
+        2.3910577694574995,
+        2.377128640810649,
+        2.2880992889404297,
+        2.206792175769806
+      ]
+    },
+    "lvbench_o-gLbgpzCc8_2417": {
+      "question": "Where does the red fruit that Aladdin give to the princess come from?",
+      "choices": [
+        "He picked it from the tree",
+        "He bought it from the fruit merchant",
+        "He stole it from the fruit cart",
+        "He stole it from the basket behind someone else's back"
+      ],
+      "video_id": "o-gLbgpzCc8",
+      "file_bytes": 845073642,
+      "duration": 2736.1667666666667,
+      "centers": [
+        390.02296666666666,
+        250.01643333333334,
+        305.0047,
+        2140.0045333333333,
+        2430.0276,
+        415.0146,
+        2200.0311666666666,
+        980.0123666666667,
+        2000.0313666666666,
+        610.0094
+      ],
+      "scores": [
+        4.7836674451828,
+        2.84705251455307,
+        2.6099667946497602,
+        2.488479395707448,
+        2.467751622200012,
+        2.4586219390233355,
+        2.4477380514144897,
+        2.218264540036519,
+        2.2155972719192505,
+        2.1753808657328286
+      ]
+    },
+    "lvbench_rp4NKWb7dXk_4110": {
+      "question": "What is the main color of the venue?",
+      "choices": [
+        "Black",
+        "Red",
+        "Pink",
+        "Blue"
+      ],
+      "video_id": "rp4NKWb7dXk",
+      "file_bytes": 850377960,
+      "duration": 1996.28,
+      "centers": [
+        85.0,
+        15.0,
+        1925.0,
+        1590.0,
+        1905.0,
+        105.0,
+        65.0,
+        35.0,
+        125.0,
+        660.0
+      ],
+      "scores": [
+        4.276565392812093,
+        4.1423929532368975,
+        4.118165214856465,
+        3.8109930753707886,
+        3.7663350105285645,
+        3.72328116496404,
+        3.7068456013997393,
+        3.640064239501953,
+        3.5719690322875977,
+        3.1933774948120117
+      ]
+    },
+    "lvbench_rp4NKWb7dXk_4114": {
+      "question": "Who starts the game first?",
+      "choices": [
+        "ELISABETH SEITZ",
+        "YAO JINNAN",
+        "HE KEXIN",
+        "VICTORIA KOMOVA"
+      ],
+      "video_id": "rp4NKWb7dXk",
+      "file_bytes": 850377960,
+      "duration": 1996.28,
+      "centers": [
+        80.0,
+        230.0,
+        100.0,
+        135.0,
+        800.0,
+        965.0,
+        250.0,
+        560.0,
+        660.0,
+        1950.0
+      ],
+      "scores": [
+        3.880479494730632,
+        3.2400156259536743,
+        3.1934932470321655,
+        3.071131467819214,
+        2.720493634541829,
+        2.617181698481242,
+        2.5633037984371185,
+        2.5137839913368225,
+        2.477365692456563,
+        2.435917685429255
+      ]
+    },
+    "lvbench_rp4NKWb7dXk_4118": {
+      "question": "What action did she take?",
+      "choices": [
+        "She lies down",
+        "She sticks out her tongue",
+        "She squats down",
+        "She sits down"
+      ],
+      "video_id": "rp4NKWb7dXk",
+      "file_bytes": 850377960,
+      "duration": 1996.28,
+      "centers": [
+        625.0,
+        605.0,
+        585.0,
+        645.0,
+        725.0,
+        1140.0,
+        745.0,
+        985.0,
+        365.0,
+        965.0
+      ],
+      "scores": [
+        4.046939412752788,
+        3.9709197282791138,
+        3.6968160072962446,
+        3.6124749581019087,
+        3.023873031139374,
+        2.9782871405283613,
+        2.8578781684239702,
+        2.6259253422419233,
+        2.5014013449350996,
+        2.3444697161515555
+      ]
+    },
+    "lvbench_rp4NKWb7dXk_4119": {
+      "question": "What does the first thing the second athlete do when she comes to playing field?",
+      "choices": [
+        "She bows to the audience",
+        "She puts on magnesium powder",
+        "She sprays disinfectant on the parallel bars",
+        "She talks to the coach"
+      ],
+      "video_id": "rp4NKWb7dXk",
+      "file_bytes": 850377960,
+      "duration": 1996.28,
+      "centers": [
+        455.0,
+        240.0,
+        630.0,
+        1680.0,
+        1040.0,
+        520.0,
+        975.0,
+        1335.0,
+        710.0,
+        475.0
+      ],
+      "scores": [
+        3.201581637064616,
+        2.55651851495107,
+        2.5391435225804644,
+        2.4893916249275208,
+        2.4448764721552534,
+        2.4207570155461626,
+        2.323907196521759,
+        2.293204168478648,
+        2.2313828269640603,
+        2.2095505545536676
+      ]
+    },
+    "lvbench_rp4NKWb7dXk_4120": {
+      "question": "What is the second athlete's number?",
+      "choices": [
+        "403",
+        "205",
+        "120",
+        "304"
+      ],
+      "video_id": "rp4NKWb7dXk",
+      "file_bytes": 850377960,
+      "duration": 1996.28,
+      "centers": [
+        1970.0,
+        80.0,
+        315.0,
+        790.0,
+        1145.0,
+        335.0,
+        100.0,
+        650.0,
+        810.0,
+        1165.0
+      ],
+      "scores": [
+        5.088038444519043,
+        4.74731699625651,
+        3.6089832981427508,
+        3.3610599637031555,
+        3.2625580430030823,
+        3.249094933271408,
+        3.2462306519349418,
+        2.6952162881692248,
+        2.6911119744181633,
+        2.622715502977371
+      ]
+    },
+    "lvbench_rp4NKWb7dXk_4121": {
+      "question": "How does Athlete No. 403 feel after completing her movements?",
+      "choices": [
+        "She is very excited",
+        "She's a little upset",
+        "She is angry",
+        "She is very satisfied"
+      ],
+      "video_id": "rp4NKWb7dXk",
+      "file_bytes": 850377960,
+      "duration": 1996.28,
+      "centers": [
+        965.0,
+        645.0,
+        150.0,
+        985.0,
+        605.0,
+        795.0,
+        195.0,
+        625.0,
+        440.0,
+        1130.0
+      ],
+      "scores": [
+        2.988709171613057,
+        2.941706260045369,
+        2.9319554964701338,
+        2.801041940848033,
+        2.740235249201457,
+        2.7025276621182757,
+        2.687833944956462,
+        2.650673945744832,
+        2.594585756460826,
+        2.5579402844111128
+      ]
+    },
+    "lvbench_rp4NKWb7dXk_4125": {
+      "question": "Which country does Athlete No. 365 come from?",
+      "choices": [
+        "China",
+        "Russia",
+        "Germany",
+        "US"
+      ],
+      "video_id": "rp4NKWb7dXk",
+      "file_bytes": 850377960,
+      "duration": 1996.28,
+      "centers": [
+        1975.0,
+        80.0,
+        1295.0,
+        790.0,
+        1720.0,
+        1875.0,
+        1275.0,
+        1740.0,
+        100.0,
+        810.0
+      ],
+      "scores": [
+        4.07711386680603,
+        3.9038848876953125,
+        3.2140083710352583,
+        2.8536119262377424,
+        2.7419876654942827,
+        2.692113598187764,
+        2.5865453084309897,
+        2.5723803540070853,
+        2.5185082455476127,
+        2.270010933279991
+      ]
+    },
+    "lvbench_rp4NKWb7dXk_4126": {
+      "question": "What is this athlete's number?",
+      "choices": [
+        "332",
+        "365",
+        "23",
+        "335"
+      ],
+      "video_id": "rp4NKWb7dXk",
+      "file_bytes": 850377960,
+      "duration": 1996.28,
+      "centers": [
+        335.0,
+        315.0,
+        790.0,
+        810.0,
+        1970.0,
+        1145.0,
+        80.0,
+        1165.0,
+        170.0,
+        645.0
+      ],
+      "scores": [
+        4.478059947490692,
+        4.4128569314877195,
+        4.209622760613759,
+        3.7505835493405657,
+        3.6582941611607867,
+        3.6183823744455976,
+        3.2592809597651167,
+        2.9331744834780693,
+        2.7909607489903765,
+        2.7851495544115705
+      ]
+    },
+    "lvbench_rp4NKWb7dXk_4128": {
+      "question": "What color-based gymnastics clothes do the athletes with number 354 wear?",
+      "choices": [
+        "Baby blue",
+        "Light red",
+        "Yellow",
+        "Bark blue"
+      ],
+      "video_id": "rp4NKWb7dXk",
+      "file_bytes": 850377960,
+      "duration": 1996.28,
+      "centers": [
+        260.0,
+        990.0,
+        830.0,
+        335.0,
+        645.0,
+        315.0,
+        1175.0,
+        520.0,
+        1515.0,
+        1490.0
+      ],
+      "scores": [
+        3.2692129611968994,
+        3.2097045580546064,
+        3.085494140783946,
+        3.0330580373605094,
+        2.988075812657674,
+        2.9196139723062515,
+        2.8400992552439375,
+        2.828222393989563,
+        2.797468264897664,
+        2.7800439198811846
+      ]
+    },
+    "lvbench_rp4NKWb7dXk_4129": {
+      "question": "What color gloves does athlete 404 have on his hand?",
+      "choices": [
+        "Yellow",
+        "Black",
+        "Write",
+        "Red"
+      ],
+      "video_id": "rp4NKWb7dXk",
+      "file_bytes": 850377960,
+      "duration": 1996.28,
+      "centers": [
+        1240.0,
+        640.0,
+        370.0,
+        1260.0,
+        1665.0,
+        390.0,
+        1685.0,
+        620.0,
+        1480.0,
+        1290.0
+      ],
+      "scores": [
+        4.352754712104797,
+        4.051641424496968,
+        3.9535393714904785,
+        3.6663175622622175,
+        3.361384391784668,
+        3.2777201731999717,
+        3.0266203482945757,
+        2.980778247117996,
+        2.844765305519104,
+        2.7885770201683044
+      ]
+    },
+    "lvbench_rp4NKWb7dXk_4130": {
+      "question": "How many countries send two athletes?",
+      "choices": [
+        "2",
+        "1",
+        "4",
+        "3"
+      ],
+      "video_id": "rp4NKWb7dXk",
+      "file_bytes": 850377960,
+      "duration": 1996.28,
+      "centers": [
+        1980.0,
+        80.0,
+        550.0,
+        915.0,
+        1960.0,
+        790.0,
+        570.0,
+        870.0,
+        1295.0,
+        290.0
+      ],
+      "scores": [
+        4.3257505893707275,
+        3.932124614715576,
+        3.8426088094711304,
+        3.5276806354522705,
+        3.5085765222708387,
+        3.3746426105499268,
+        3.0832601015766463,
+        3.050000786781311,
+        2.904923339684804,
+        2.8847382068634033
+      ]
+    },
+    "lvbench_rp4NKWb7dXk_4131": {
+      "question": "What is the hairstyle of athlete 385?",
+      "choices": [
+        "Tie up a braid",
+        "Tie up two braids",
+        "Black short hair",
+        "Crew cut"
+      ],
+      "video_id": "rp4NKWb7dXk",
+      "file_bytes": 850377960,
+      "duration": 1996.28,
+      "centers": [
+        180.0,
+        200.0,
+        265.0,
+        795.0,
+        735.0,
+        160.0,
+        815.0,
+        140.0,
+        1825.0,
+        1175.0
+      ],
+      "scores": [
+        4.442551374435425,
+        4.242142717043559,
+        3.9356482823689776,
+        3.7813035249710083,
+        3.678700665632884,
+        3.603532512982686,
+        3.4500579933325453,
+        3.3199119567871094,
+        3.2715226014455157,
+        3.204591393470764
+      ]
+    },
+    "lvbench_rp4NKWb7dXk_4132": {
+      "question": "What does the man in red do after high-fiving athlete No.385 after her performance?",
+      "choices": [
+        "He hugs the athlete",
+        "He shakes hands with the athletes",
+        "He pats the athlete on the back",
+        "He quarrels with the athlete"
+      ],
+      "video_id": "rp4NKWb7dXk",
+      "file_bytes": 850377960,
+      "duration": 1996.28,
+      "centers": [
+        1305.0,
+        730.0,
+        330.0,
+        1225.0,
+        1745.0,
+        1720.0,
+        1650.0,
+        1325.0,
+        520.0,
+        1700.0
+      ],
+      "scores": [
+        4.438482681910196,
+        3.87168550491333,
+        3.7924522558848066,
+        3.72493580977122,
+        3.52811602751414,
+        3.5166625181833906,
+        3.501848538716634,
+        3.471897204717,
+        3.4551899035771685,
+        3.352763692537944
+      ]
+    },
+    "lvbench_rp4NKWb7dXk_4133": {
+      "question": "What happened to the British athlete when she landed?",
+      "choices": [
+        "There are some mistakes in her landing",
+        "She falls down when she lands",
+        "When she lands, she takes a step forward",
+        "Her landing moves are perfect"
+      ],
+      "video_id": "rp4NKWb7dXk",
+      "file_bytes": 850377960,
+      "duration": 1996.28,
+      "centers": [
+        775.0,
+        360.0,
+        795.0,
+        1130.0,
+        1090.0,
+        715.0,
+        1440.0,
+        570.0,
+        1150.0,
+        340.0
+      ],
+      "scores": [
+        3.038741707801819,
+        2.820273796717326,
+        2.8045064210891724,
+        2.642708897590637,
+        2.5064665873845415,
+        2.4049002726872764,
+        2.3768744866053266,
+        2.366041978200277,
+        2.3034720818201704,
+        2.293882429599762
+      ]
+    },
+    "lvbench_rp4NKWb7dXk_4134": {
+      "question": "What color is athlete 411 wearing?",
+      "choices": [
+        "Silver",
+        "Red",
+        "White",
+        "Black"
+      ],
+      "video_id": "rp4NKWb7dXk",
+      "file_bytes": 850377960,
+      "duration": 1996.28,
+      "centers": [
+        795.0,
+        1515.0,
+        1675.0,
+        1625.0,
+        1535.0,
+        660.0,
+        1490.0,
+        150.0,
+        1645.0,
+        130.0
+      ],
+      "scores": [
+        3.8370081583658857,
+        3.5081357955932617,
+        3.4053881764411926,
+        3.3298309842745466,
+        3.2161554892857867,
+        2.88327435652415,
+        2.7091832160949707,
+        2.4119943777720136,
+        2.3908743113279343,
+        2.3358624974886575
+      ]
+    },
+    "lvbench_rp4NKWb7dXk_4135": {
+      "question": "What does the last athlete on the field do after she comes off the field?",
+      "choices": [
+        "She communicates with the coach",
+        "She waves to the people around her",
+        "She wears clothes",
+        "She hugs the people around her"
+      ],
+      "video_id": "rp4NKWb7dXk",
+      "file_bytes": 850377960,
+      "duration": 1996.28,
+      "centers": [
+        1060.0,
+        1695.0,
+        205.0,
+        1040.0,
+        1675.0,
+        1225.0,
+        95.0,
+        520.0,
+        1305.0,
+        1900.0
+      ],
+      "scores": [
+        3.3465096553166704,
+        3.135730644067128,
+        3.125842610994975,
+        3.1205087900161743,
+        2.8334035873413086,
+        2.7995093663533526,
+        2.5965442061424255,
+        2.5742426315943403,
+        2.5230029424031573,
+        2.4815670251846313
+      ]
+    }
+  },
+  "shuffled": {
+    "lvbench_4LA_tH-VSnQ_4992": "lvbench_4LA_tH-VSnQ_4985",
+    "lvbench_4LA_tH-VSnQ_4985": "lvbench_4LA_tH-VSnQ_4992",
+    "lvbench_Mcggugol2ts_2819": "lvbench_Mcggugol2ts_2833",
+    "lvbench_Mcggugol2ts_2833": "lvbench_Mcggugol2ts_2828",
+    "lvbench_Mcggugol2ts_2828": "lvbench_Mcggugol2ts_2823",
+    "lvbench_Mcggugol2ts_2823": "lvbench_Mcggugol2ts_2817",
+    "lvbench_Mcggugol2ts_2817": "lvbench_Mcggugol2ts_2815",
+    "lvbench_Mcggugol2ts_2815": "lvbench_Mcggugol2ts_2832",
+    "lvbench_Mcggugol2ts_2832": "lvbench_Mcggugol2ts_2825",
+    "lvbench_Mcggugol2ts_2825": "lvbench_Mcggugol2ts_2834",
+    "lvbench_Mcggugol2ts_2834": "lvbench_Mcggugol2ts_2829",
+    "lvbench_Mcggugol2ts_2829": "lvbench_Mcggugol2ts_2819",
+    "lvbench_QWXlvx1GoTY_2459": "lvbench_QWXlvx1GoTY_2473",
+    "lvbench_QWXlvx1GoTY_2473": "lvbench_QWXlvx1GoTY_2475",
+    "lvbench_QWXlvx1GoTY_2475": "lvbench_QWXlvx1GoTY_2453",
+    "lvbench_QWXlvx1GoTY_2453": "lvbench_QWXlvx1GoTY_2469",
+    "lvbench_QWXlvx1GoTY_2469": "lvbench_QWXlvx1GoTY_2457",
+    "lvbench_QWXlvx1GoTY_2457": "lvbench_QWXlvx1GoTY_2456",
+    "lvbench_QWXlvx1GoTY_2456": "lvbench_QWXlvx1GoTY_2455",
+    "lvbench_QWXlvx1GoTY_2455": "lvbench_QWXlvx1GoTY_2474",
+    "lvbench_QWXlvx1GoTY_2474": "lvbench_QWXlvx1GoTY_2463",
+    "lvbench_QWXlvx1GoTY_2463": "lvbench_QWXlvx1GoTY_2459",
+    "lvbench_RbpKkvlHYTw_2805": "lvbench_RbpKkvlHYTw_2787",
+    "lvbench_RbpKkvlHYTw_2787": "lvbench_RbpKkvlHYTw_2807",
+    "lvbench_RbpKkvlHYTw_2807": "lvbench_RbpKkvlHYTw_2805",
+    "lvbench_S8vPx-u9p_A_596": "lvbench_S8vPx-u9p_A_612",
+    "lvbench_S8vPx-u9p_A_612": "lvbench_S8vPx-u9p_A_603",
+    "lvbench_S8vPx-u9p_A_603": "lvbench_S8vPx-u9p_A_617",
+    "lvbench_S8vPx-u9p_A_617": "lvbench_S8vPx-u9p_A_604",
+    "lvbench_S8vPx-u9p_A_604": "lvbench_S8vPx-u9p_A_616",
+    "lvbench_S8vPx-u9p_A_616": "lvbench_S8vPx-u9p_A_602",
+    "lvbench_S8vPx-u9p_A_602": "lvbench_S8vPx-u9p_A_609",
+    "lvbench_S8vPx-u9p_A_609": "lvbench_S8vPx-u9p_A_599",
+    "lvbench_S8vPx-u9p_A_599": "lvbench_S8vPx-u9p_A_611",
+    "lvbench_S8vPx-u9p_A_611": "lvbench_S8vPx-u9p_A_600",
+    "lvbench_S8vPx-u9p_A_600": "lvbench_S8vPx-u9p_A_598",
+    "lvbench_S8vPx-u9p_A_598": "lvbench_S8vPx-u9p_A_614",
+    "lvbench_S8vPx-u9p_A_614": "lvbench_S8vPx-u9p_A_608",
+    "lvbench_S8vPx-u9p_A_608": "lvbench_S8vPx-u9p_A_601",
+    "lvbench_S8vPx-u9p_A_601": "lvbench_S8vPx-u9p_A_596",
+    "lvbench_XNtNNplAwiI_786": "lvbench_XNtNNplAwiI_799",
+    "lvbench_XNtNNplAwiI_799": "lvbench_XNtNNplAwiI_797",
+    "lvbench_XNtNNplAwiI_797": "lvbench_XNtNNplAwiI_796",
+    "lvbench_XNtNNplAwiI_796": "lvbench_XNtNNplAwiI_813",
+    "lvbench_XNtNNplAwiI_813": "lvbench_XNtNNplAwiI_810",
+    "lvbench_XNtNNplAwiI_810": "lvbench_XNtNNplAwiI_800",
+    "lvbench_XNtNNplAwiI_800": "lvbench_XNtNNplAwiI_802",
+    "lvbench_XNtNNplAwiI_802": "lvbench_XNtNNplAwiI_786",
+    "lvbench__T2Avd3tFHc_2896": "lvbench__T2Avd3tFHc_2883",
+    "lvbench__T2Avd3tFHc_2883": "lvbench__T2Avd3tFHc_2894",
+    "lvbench__T2Avd3tFHc_2894": "lvbench__T2Avd3tFHc_2873",
+    "lvbench__T2Avd3tFHc_2873": "lvbench__T2Avd3tFHc_2893",
+    "lvbench__T2Avd3tFHc_2893": "lvbench__T2Avd3tFHc_2869",
+    "lvbench__T2Avd3tFHc_2869": "lvbench__T2Avd3tFHc_2884",
+    "lvbench__T2Avd3tFHc_2884": "lvbench__T2Avd3tFHc_2872",
+    "lvbench__T2Avd3tFHc_2872": "lvbench__T2Avd3tFHc_2876",
+    "lvbench__T2Avd3tFHc_2876": "lvbench__T2Avd3tFHc_2890",
+    "lvbench__T2Avd3tFHc_2890": "lvbench__T2Avd3tFHc_2888",
+    "lvbench__T2Avd3tFHc_2888": "lvbench__T2Avd3tFHc_2882",
+    "lvbench__T2Avd3tFHc_2882": "lvbench__T2Avd3tFHc_2886",
+    "lvbench__T2Avd3tFHc_2886": "lvbench__T2Avd3tFHc_2877",
+    "lvbench__T2Avd3tFHc_2877": "lvbench__T2Avd3tFHc_2896",
+    "lvbench_aJI8XTa_DII_1247": "lvbench_aJI8XTa_DII_1234",
+    "lvbench_aJI8XTa_DII_1234": "lvbench_aJI8XTa_DII_1237",
+    "lvbench_aJI8XTa_DII_1237": "lvbench_aJI8XTa_DII_1231",
+    "lvbench_aJI8XTa_DII_1231": "lvbench_aJI8XTa_DII_1241",
+    "lvbench_aJI8XTa_DII_1241": "lvbench_aJI8XTa_DII_1229",
+    "lvbench_aJI8XTa_DII_1229": "lvbench_aJI8XTa_DII_1225",
+    "lvbench_aJI8XTa_DII_1225": "lvbench_aJI8XTa_DII_1240",
+    "lvbench_aJI8XTa_DII_1240": "lvbench_aJI8XTa_DII_1243",
+    "lvbench_aJI8XTa_DII_1243": "lvbench_aJI8XTa_DII_1227",
+    "lvbench_aJI8XTa_DII_1227": "lvbench_aJI8XTa_DII_1235",
+    "lvbench_aJI8XTa_DII_1235": "lvbench_aJI8XTa_DII_1248",
+    "lvbench_aJI8XTa_DII_1248": "lvbench_aJI8XTa_DII_1232",
+    "lvbench_aJI8XTa_DII_1232": "lvbench_aJI8XTa_DII_1249",
+    "lvbench_aJI8XTa_DII_1249": "lvbench_aJI8XTa_DII_1233",
+    "lvbench_aJI8XTa_DII_1233": "lvbench_aJI8XTa_DII_1246",
+    "lvbench_aJI8XTa_DII_1246": "lvbench_aJI8XTa_DII_1247",
+    "lvbench_cWEnogdsW78_4062": "lvbench_cWEnogdsW78_4058",
+    "lvbench_cWEnogdsW78_4058": "lvbench_cWEnogdsW78_4062",
+    "lvbench_gXnhqF0TqqI_343": "lvbench_gXnhqF0TqqI_346",
+    "lvbench_gXnhqF0TqqI_346": "lvbench_gXnhqF0TqqI_344",
+    "lvbench_gXnhqF0TqqI_344": "lvbench_gXnhqF0TqqI_354",
+    "lvbench_gXnhqF0TqqI_354": "lvbench_gXnhqF0TqqI_353",
+    "lvbench_gXnhqF0TqqI_353": "lvbench_gXnhqF0TqqI_362",
+    "lvbench_gXnhqF0TqqI_362": "lvbench_gXnhqF0TqqI_343",
+    "lvbench_ihfjEFGdZdc_1598": "lvbench_ihfjEFGdZdc_1583",
+    "lvbench_ihfjEFGdZdc_1583": "lvbench_ihfjEFGdZdc_1596",
+    "lvbench_ihfjEFGdZdc_1596": "lvbench_ihfjEFGdZdc_1591",
+    "lvbench_ihfjEFGdZdc_1591": "lvbench_ihfjEFGdZdc_1593",
+    "lvbench_ihfjEFGdZdc_1593": "lvbench_ihfjEFGdZdc_1595",
+    "lvbench_ihfjEFGdZdc_1595": "lvbench_ihfjEFGdZdc_1589",
+    "lvbench_ihfjEFGdZdc_1589": "lvbench_ihfjEFGdZdc_1581",
+    "lvbench_ihfjEFGdZdc_1581": "lvbench_ihfjEFGdZdc_1598",
+    "lvbench_o-gLbgpzCc8_2408": "lvbench_o-gLbgpzCc8_2413",
+    "lvbench_o-gLbgpzCc8_2413": "lvbench_o-gLbgpzCc8_2395",
+    "lvbench_o-gLbgpzCc8_2395": "lvbench_o-gLbgpzCc8_2414",
+    "lvbench_o-gLbgpzCc8_2414": "lvbench_o-gLbgpzCc8_2417",
+    "lvbench_o-gLbgpzCc8_2417": "lvbench_o-gLbgpzCc8_2398",
+    "lvbench_o-gLbgpzCc8_2398": "lvbench_o-gLbgpzCc8_2394",
+    "lvbench_o-gLbgpzCc8_2394": "lvbench_o-gLbgpzCc8_2401",
+    "lvbench_o-gLbgpzCc8_2401": "lvbench_o-gLbgpzCc8_2407",
+    "lvbench_o-gLbgpzCc8_2407": "lvbench_o-gLbgpzCc8_2393",
+    "lvbench_o-gLbgpzCc8_2393": "lvbench_o-gLbgpzCc8_2411",
+    "lvbench_o-gLbgpzCc8_2411": "lvbench_o-gLbgpzCc8_2396",
+    "lvbench_o-gLbgpzCc8_2396": "lvbench_o-gLbgpzCc8_2400",
+    "lvbench_o-gLbgpzCc8_2400": "lvbench_o-gLbgpzCc8_2408",
+    "lvbench_rp4NKWb7dXk_4130": "lvbench_rp4NKWb7dXk_4134",
+    "lvbench_rp4NKWb7dXk_4134": "lvbench_rp4NKWb7dXk_4131",
+    "lvbench_rp4NKWb7dXk_4131": "lvbench_rp4NKWb7dXk_4132",
+    "lvbench_rp4NKWb7dXk_4132": "lvbench_rp4NKWb7dXk_4125",
+    "lvbench_rp4NKWb7dXk_4125": "lvbench_rp4NKWb7dXk_4128",
+    "lvbench_rp4NKWb7dXk_4128": "lvbench_rp4NKWb7dXk_4118",
+    "lvbench_rp4NKWb7dXk_4118": "lvbench_rp4NKWb7dXk_4129",
+    "lvbench_rp4NKWb7dXk_4129": "lvbench_rp4NKWb7dXk_4121",
+    "lvbench_rp4NKWb7dXk_4121": "lvbench_rp4NKWb7dXk_4120",
+    "lvbench_rp4NKWb7dXk_4120": "lvbench_rp4NKWb7dXk_4133",
+    "lvbench_rp4NKWb7dXk_4133": "lvbench_rp4NKWb7dXk_4110",
+    "lvbench_rp4NKWb7dXk_4110": "lvbench_rp4NKWb7dXk_4126",
+    "lvbench_rp4NKWb7dXk_4126": "lvbench_rp4NKWb7dXk_4135",
+    "lvbench_rp4NKWb7dXk_4135": "lvbench_rp4NKWb7dXk_4119",
+    "lvbench_rp4NKWb7dXk_4119": "lvbench_rp4NKWb7dXk_4114",
+    "lvbench_rp4NKWb7dXk_4114": "lvbench_rp4NKWb7dXk_4130"
+  },
+  "swaps": {
+    "lvbench_4LA_tH-VSnQ_4985": [],
+    "lvbench_4LA_tH-VSnQ_4992": [],
+    "lvbench_Mcggugol2ts_2815": [
+      "lvbench_Mcggugol2ts_2817",
+      "lvbench_Mcggugol2ts_2834"
+    ],
+    "lvbench_Mcggugol2ts_2817": [
+      "lvbench_Mcggugol2ts_2819"
+    ],
+    "lvbench_Mcggugol2ts_2819": [],
+    "lvbench_Mcggugol2ts_2823": [
+      "lvbench_Mcggugol2ts_2825"
+    ],
+    "lvbench_Mcggugol2ts_2825": [],
+    "lvbench_Mcggugol2ts_2828": [],
+    "lvbench_Mcggugol2ts_2829": [],
+    "lvbench_Mcggugol2ts_2832": [
+      "lvbench_Mcggugol2ts_2815"
+    ],
+    "lvbench_Mcggugol2ts_2833": [],
+    "lvbench_Mcggugol2ts_2834": [
+      "lvbench_Mcggugol2ts_2815"
+    ],
+    "lvbench_QWXlvx1GoTY_2453": [],
+    "lvbench_QWXlvx1GoTY_2455": [],
+    "lvbench_QWXlvx1GoTY_2456": [],
+    "lvbench_QWXlvx1GoTY_2457": [],
+    "lvbench_QWXlvx1GoTY_2459": [],
+    "lvbench_QWXlvx1GoTY_2463": [],
+    "lvbench_QWXlvx1GoTY_2469": [],
+    "lvbench_QWXlvx1GoTY_2473": [],
+    "lvbench_QWXlvx1GoTY_2474": [],
+    "lvbench_QWXlvx1GoTY_2475": [],
+    "lvbench_RbpKkvlHYTw_2787": [],
+    "lvbench_RbpKkvlHYTw_2805": [],
+    "lvbench_RbpKkvlHYTw_2807": [],
+    "lvbench_S8vPx-u9p_A_596": [
+      "lvbench_S8vPx-u9p_A_598"
+    ],
+    "lvbench_S8vPx-u9p_A_598": [],
+    "lvbench_S8vPx-u9p_A_599": [
+      "lvbench_S8vPx-u9p_A_609"
+    ],
+    "lvbench_S8vPx-u9p_A_600": [
+      "lvbench_S8vPx-u9p_A_598"
+    ],
+    "lvbench_S8vPx-u9p_A_601": [],
+    "lvbench_S8vPx-u9p_A_602": [],
+    "lvbench_S8vPx-u9p_A_603": [],
+    "lvbench_S8vPx-u9p_A_604": [],
+    "lvbench_S8vPx-u9p_A_608": [],
+    "lvbench_S8vPx-u9p_A_609": [],
+    "lvbench_S8vPx-u9p_A_611": [],
+    "lvbench_S8vPx-u9p_A_612": [],
+    "lvbench_S8vPx-u9p_A_614": [],
+    "lvbench_S8vPx-u9p_A_616": [],
+    "lvbench_S8vPx-u9p_A_617": [
+      "lvbench_S8vPx-u9p_A_611"
+    ],
+    "lvbench_XNtNNplAwiI_786": [],
+    "lvbench_XNtNNplAwiI_796": [],
+    "lvbench_XNtNNplAwiI_797": [],
+    "lvbench_XNtNNplAwiI_799": [],
+    "lvbench_XNtNNplAwiI_800": [],
+    "lvbench_XNtNNplAwiI_802": [],
+    "lvbench_XNtNNplAwiI_810": [],
+    "lvbench_XNtNNplAwiI_813": [],
+    "lvbench__T2Avd3tFHc_2869": [
+      "lvbench__T2Avd3tFHc_2872",
+      "lvbench__T2Avd3tFHc_2877"
+    ],
+    "lvbench__T2Avd3tFHc_2872": [],
+    "lvbench__T2Avd3tFHc_2873": [],
+    "lvbench__T2Avd3tFHc_2876": [
+      "lvbench__T2Avd3tFHc_2883",
+      "lvbench__T2Avd3tFHc_2886"
+    ],
+    "lvbench__T2Avd3tFHc_2877": [],
+    "lvbench__T2Avd3tFHc_2882": [],
+    "lvbench__T2Avd3tFHc_2883": [
+      "lvbench__T2Avd3tFHc_2886"
+    ],
+    "lvbench__T2Avd3tFHc_2884": [
+      "lvbench__T2Avd3tFHc_2877"
+    ],
+    "lvbench__T2Avd3tFHc_2886": [
+      "lvbench__T2Avd3tFHc_2890"
+    ],
+    "lvbench__T2Avd3tFHc_2888": [],
+    "lvbench__T2Avd3tFHc_2890": [],
+    "lvbench__T2Avd3tFHc_2893": [],
+    "lvbench__T2Avd3tFHc_2894": [],
+    "lvbench__T2Avd3tFHc_2896": [
+      "lvbench__T2Avd3tFHc_2869"
+    ],
+    "lvbench_aJI8XTa_DII_1225": [
+      "lvbench_aJI8XTa_DII_1241"
+    ],
+    "lvbench_aJI8XTa_DII_1227": [
+      "lvbench_aJI8XTa_DII_1243"
+    ],
+    "lvbench_aJI8XTa_DII_1229": [],
+    "lvbench_aJI8XTa_DII_1231": [
+      "lvbench_aJI8XTa_DII_1225",
+      "lvbench_aJI8XTa_DII_1227",
+      "lvbench_aJI8XTa_DII_1234"
+    ],
+    "lvbench_aJI8XTa_DII_1232": [
+      "lvbench_aJI8XTa_DII_1227"
+    ],
+    "lvbench_aJI8XTa_DII_1233": [],
+    "lvbench_aJI8XTa_DII_1234": [],
+    "lvbench_aJI8XTa_DII_1235": [],
+    "lvbench_aJI8XTa_DII_1237": [],
+    "lvbench_aJI8XTa_DII_1240": [
+      "lvbench_aJI8XTa_DII_1243"
+    ],
+    "lvbench_aJI8XTa_DII_1241": [
+      "lvbench_aJI8XTa_DII_1225",
+      "lvbench_aJI8XTa_DII_1227",
+      "lvbench_aJI8XTa_DII_1234",
+      "lvbench_aJI8XTa_DII_1243"
+    ],
+    "lvbench_aJI8XTa_DII_1243": [
+      "lvbench_aJI8XTa_DII_1225",
+      "lvbench_aJI8XTa_DII_1227",
+      "lvbench_aJI8XTa_DII_1234",
+      "lvbench_aJI8XTa_DII_1235"
+    ],
+    "lvbench_aJI8XTa_DII_1246": [],
+    "lvbench_aJI8XTa_DII_1247": [],
+    "lvbench_aJI8XTa_DII_1248": [
+      "lvbench_aJI8XTa_DII_1231"
+    ],
+    "lvbench_aJI8XTa_DII_1249": [
+      "lvbench_aJI8XTa_DII_1231"
+    ],
+    "lvbench_cWEnogdsW78_4058": [],
+    "lvbench_cWEnogdsW78_4062": [],
+    "lvbench_gXnhqF0TqqI_343": [],
+    "lvbench_gXnhqF0TqqI_344": [],
+    "lvbench_gXnhqF0TqqI_346": [],
+    "lvbench_gXnhqF0TqqI_353": [
+      "lvbench_gXnhqF0TqqI_354"
+    ],
+    "lvbench_gXnhqF0TqqI_354": [],
+    "lvbench_gXnhqF0TqqI_362": [],
+    "lvbench_ihfjEFGdZdc_1581": [],
+    "lvbench_ihfjEFGdZdc_1583": [],
+    "lvbench_ihfjEFGdZdc_1589": [],
+    "lvbench_ihfjEFGdZdc_1591": [
+      "lvbench_ihfjEFGdZdc_1593"
+    ],
+    "lvbench_ihfjEFGdZdc_1593": [
+      "lvbench_ihfjEFGdZdc_1591"
+    ],
+    "lvbench_ihfjEFGdZdc_1595": [],
+    "lvbench_ihfjEFGdZdc_1596": [],
+    "lvbench_ihfjEFGdZdc_1598": [],
+    "lvbench_o-gLbgpzCc8_2393": [],
+    "lvbench_o-gLbgpzCc8_2394": [],
+    "lvbench_o-gLbgpzCc8_2395": [
+      "lvbench_o-gLbgpzCc8_2407"
+    ],
+    "lvbench_o-gLbgpzCc8_2396": [],
+    "lvbench_o-gLbgpzCc8_2398": [],
+    "lvbench_o-gLbgpzCc8_2400": [],
+    "lvbench_o-gLbgpzCc8_2401": [],
+    "lvbench_o-gLbgpzCc8_2407": [],
+    "lvbench_o-gLbgpzCc8_2408": [],
+    "lvbench_o-gLbgpzCc8_2411": [],
+    "lvbench_o-gLbgpzCc8_2413": [],
+    "lvbench_o-gLbgpzCc8_2414": [],
+    "lvbench_o-gLbgpzCc8_2417": [],
+    "lvbench_rp4NKWb7dXk_4110": [
+      "lvbench_rp4NKWb7dXk_4114",
+      "lvbench_rp4NKWb7dXk_4135"
+    ],
+    "lvbench_rp4NKWb7dXk_4114": [
+      "lvbench_rp4NKWb7dXk_4125"
+    ],
+    "lvbench_rp4NKWb7dXk_4118": [],
+    "lvbench_rp4NKWb7dXk_4119": [],
+    "lvbench_rp4NKWb7dXk_4120": [],
+    "lvbench_rp4NKWb7dXk_4121": [],
+    "lvbench_rp4NKWb7dXk_4125": [
+      "lvbench_rp4NKWb7dXk_4114"
+    ],
+    "lvbench_rp4NKWb7dXk_4126": [],
+    "lvbench_rp4NKWb7dXk_4128": [],
+    "lvbench_rp4NKWb7dXk_4129": [],
+    "lvbench_rp4NKWb7dXk_4130": [],
+    "lvbench_rp4NKWb7dXk_4131": [],
+    "lvbench_rp4NKWb7dXk_4132": [],
+    "lvbench_rp4NKWb7dXk_4133": [],
+    "lvbench_rp4NKWb7dXk_4134": [],
+    "lvbench_rp4NKWb7dXk_4135": []
+  }
+}

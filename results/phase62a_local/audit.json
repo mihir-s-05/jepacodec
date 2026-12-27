@@ -1,0 +1,50 @@
+{
+  "sha256": "15cb352f3d683a648d4ba20fecc787f58c85cda8d2489495865e1d13672604e9",
+  "sizes": {
+    "all": 123,
+    "no_ocr": 89,
+    "recoverable": 37,
+    "existing": 30
+  },
+  "depths": [
+    1,
+    3,
+    5,
+    10
+  ],
+  "coverage": {
+    "all": [
+      39,
+      59,
+      66,
+      81
+    ],
+    "no_ocr": [
+      24,
+      40,
+      44,
+      57
+    ],
+    "recoverable": [
+      6,
+      11,
+      14,
+      20
+    ],
+    "existing": [
+      25,
+      30,
+      30,
+      30
+    ]
+  },
+  "preview_coverage": [
+    37,
+    58,
+    65,
+    80
+  ],
+  "directed_swaps": 43,
+  "swap_sources": 31,
+  "both_previews_covered": 39
+}
