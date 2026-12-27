@@ -116,12 +116,16 @@ def validate(plan, meta, rows):
 def replay_check(meta, rows):
     """Compare the baseline at both causal positions with both archived runs."""
     result = {}
+    # Token IDs are recorded on use. Only the old pointwise arm scored Y and N.
+    labels = {label for row in rows.values() for label in row["labels"]}
     for boundary, sub in (("direct", "out"), ("candidate", "format_check")):
         root = ARCHIVE / sub
         old = json.loads((root / "run.json").read_text(encoding="utf-8"))
-        for k in ("sha256", "model", "revision", "token_ids"):
+        for k in ("sha256", "model", "revision"):
             if meta[k] != old[k]:
                 raise ValueError(f"Reference run differs in {k}")
+        if meta["token_ids"] != {label: old["token_ids"][label] for label in labels}:
+            raise ValueError("Reference run differs in listwise token IDs")
         prev = {trial_key(r): r for r in p.read_lines(root / "scores.jsonl") if r["arm"] in ev.ARMS}
         if prev.keys() != rows.keys():
             raise ValueError("Different archived trial set")

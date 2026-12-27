@@ -140,6 +140,7 @@ def replay_fixture():
     meta = json.loads((root / "run.json").read_text(encoding="utf-8"))
     old = [row for row in p.read_lines(root / "scores.jsonl") if row["arm"] in ev.ARMS]
     meta.update(
+        token_ids={label: meta["token_ids"][label] for row in old for label in row["labels"]},
         views={key: list(pair) for key, pair in ev.VIEWS.items()},
         offsets={str(n): list(times) for n, times in ev.OFFSETS.items()},
         parity=[
@@ -211,6 +212,19 @@ def test_report_recovers_the_known_ceiling_and_keeps_both_readouts_separate(repl
         assert contrast["net"] == 81 - original["direct"]["metrics"][key]["hits"]
         assert summary["contrasts"]["candidate"][key]["8_low_vs_2_high"]["ci95_pp"] == [0, 0]
     assert "Response-format sensitivity" in er.render(summary)
+
+
+def test_replay_checks_every_used_token_id_but_does_not_require_pointwise_tokens(replay_fixture):
+    from phase62a import evidence_report as er
+
+    _, meta, rows = replay_fixture
+    baseline = {er.trial_key(row): row for row in rows if row["view"] == "2_low"}
+    ids = meta["token_ids"]
+    assert set(ids) == set("ABCDEFGHIJ")
+    assert er.replay_check(meta, baseline)["direct"]["exact"] == len(baseline)
+    for bad in ({**ids, "A": ids["B"]}, {k: v for k, v in ids.items() if k != "J"}):
+        with pytest.raises(ValueError, match="token IDs"):
+            er.replay_check({**meta, "token_ids": bad}, baseline)
 
 
 def test_report_refuses_an_incomplete_or_mismatched_comparison(replay_fixture):
