@@ -1,0 +1,26 @@
+Start 2026-12-27T06:00:10Z
+WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+ENV 2.8.0+cu128 18.1.1 4.57.6 NVIDIA RTX PRO 6000 Blackwell Server Edition
+Staging 2026-12-27T06:00:19Z
+chunk 8: {'extracted': 4, 'skipped_existing': 0, 'skipped_unwanted': 2, 'bytes': 3306598043}
+chunk 13: {'extracted': 9, 'skipped_existing': 0, 'skipped_unwanted': 13, 'bytes': 2253652370}
+Inference 2026-12-27T06:01:05Z
+Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]Loading checkpoint shards:  50%|█████     | 1/2 [00:00<00:00,  2.03it/s]Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  2.19it/s]Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00,  2.17it/s]
+Model loaded in 117.6s on NVIDIA RTX PRO 6000 Blackwell Server Edition
+Native HF parity {'arm': 'Qwen_pointwise', 'n': 2, 'max_abs_logp_diff': 0.0, 'argmax_agree': 2}
+Native HF parity {'arm': 'Qwen_listwise_5', 'n': 2, 'max_abs_logp_diff': 0.0, 'argmax_agree': 2}
+Native HF parity {'arm': 'Qwen_listwise_10', 'n': 2, 'max_abs_logp_diff': 0.0, 'argmax_agree': 2}
+[1/13] 4LA_tH-VSnQ: 2 questions, 40 frames, 26 prefills, audio=1, elapsed=123.0s
+[2/13] Mcggugol2ts: 10 questions, 160 frames, 142 prefills, audio=1, elapsed=131.5s
+[3/13] QWXlvx1GoTY: 10 questions, 166 frames, 130 prefills, audio=1, elapsed=143.2s
+[4/13] RbpKkvlHYTw: 3 questions, 58 frames, 39 prefills, audio=1, elapsed=145.7s
+[5/13] S8vPx-u9p_A: 15 questions, 240 frames, 203 prefills, audio=1, elapsed=158.2s
+[6/13] XNtNNplAwiI: 8 questions, 113 frames, 104 prefills, audio=1, elapsed=163.3s
+[7/13] _T2Avd3tFHc: 14 questions, 172 frames, 198 prefills, audio=1, elapsed=183.0s
+[8/13] aJI8XTa_DII: 16 questions, 212 frames, 242 prefills, audio=1, elapsed=198.1s
+[9/13] cWEnogdsW78: 2 questions, 32 frames, 26 prefills, audio=1, elapsed=200.3s
+[10/13] gXnhqF0TqqI: 6 questions, 88 frames, 80 prefills, audio=1, elapsed=204.3s
+[11/13] ihfjEFGdZdc: 8 questions, 132 frames, 108 prefills, audio=1, elapsed=215.7s
+[12/13] o-gLbgpzCc8: 13 questions, 208 frames, 171 prefills, audio=0, elapsed=266.3s
+[13/13] rp4NKWb7dXk: 16 questions, 189 frames, 216 prefills, audio=0, elapsed=320.3s
+Done 2026-12-27T06:06:27Z
