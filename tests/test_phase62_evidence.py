@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 import sys
 from collections import Counter, defaultdict
 from dataclasses import replace
@@ -10,8 +11,6 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import itertools
-
 from eval_phase62a_verifier import load_plan
 from phase62a import evidence as ev
 from phase62a import prompts, qwen, video
@@ -127,3 +126,112 @@ def test_score_view_batching_and_parity_guard(tmp_path):
         fake.parity = lambda *args: {"argmax_agree": 0}
         with pytest.raises(ValueError, match="parity"):
             ev.score_view(fake, plan, groups, frames, [], key, [], stream)
+
+
+@pytest.fixture(scope="module")
+def replay_fixture():
+    """Clone the archived two-frame scores for testing. Give only one fixture privileged labels."""
+    import json
+
+    from phase62a import evidence_report as er
+
+    plan = load_plan()
+    root = er.ARCHIVE / "format_check"
+    meta = json.loads((root / "run.json").read_text(encoding="utf-8"))
+    old = [row for row in p.read_lines(root / "scores.jsonl") if row["arm"] in ev.ARMS]
+    meta.update(
+        views={key: list(pair) for key, pair in ev.VIEWS.items()},
+        offsets={str(n): list(times) for n, times in ev.OFFSETS.items()},
+        parity=[
+            {"view": v, "arm": arm, "argmax_agree": 1, "n": 1, "max_abs_logp_diff": 0}
+            for v in ev.VIEWS
+            for arm in er.DEPTHS
+        ],
+    )
+    qs = plan["questions"]
+    _, truth = p.dev_rows()
+    for vid, ids in p.grouped(qs).items():
+        info = meta["videos"][vid]
+        actual = dict(zip(info["times"], info["stats"]["actual_timestamps_sec"], strict=True))
+        times = ev.requested_times(plan, ids)
+        info.update(
+            times=times,
+            actual=[actual.get(t, t) for t in times],
+            low_size=info["size"],
+            source_size=[info["stats"]["orig_w"], info["stats"]["orig_h"]],
+            rows=dict.fromkeys(ev.VIEWS, len(ev.evidence_trials(plan, ids))),
+            frames_decoded=1,
+            seeks=1,
+            decode_resize_s=1.0,
+            vision_s={"1": 1.0, "2": 2.0},
+        )
+    scores = []
+    for view, (n, scale) in ev.VIEWS.items():
+        for orig in old:
+            factor = n // 2 * scale**2
+            extra = orig["visual_tokens"] * (factor - 1)
+            row = {
+                **orig,
+                "view": view,
+                "visual_tokens": orig["visual_tokens"] + extra,
+                "tokens": orig["tokens"] + extra,
+                "padded_tokens": orig["padded_tokens"] + extra,
+            }
+            if view == "8_low":
+                valid = p.hit_indices(qs[row["source"]]["centers"], truth[row["query"]]["ref"])
+                row["direct_logp"] = [-3.0 if j in valid else -7.0 for j in row["order"]]
+                row["candidate_word_prob"] = 0.75
+            scores.append(row)
+    return plan, meta, scores
+
+
+def test_report_recovers_the_known_ceiling_and_keeps_both_readouts_separate(replay_fixture):
+    from phase62a import evidence_report as er
+
+    summary = er.compute(*replay_fixture)
+    assert summary["fusion"]["hits"] == 39
+    assert summary["n_large"] == 84
+    assert summary["run"]["visual_tokens"] == 17_168_000
+    assert summary["run"]["frames"] == 7558
+    for boundary in er.BOUNDARIES:
+        assert summary["replay"][boundary]["exact"] == 578
+    original = summary["views"]["2_low"]
+    assert original["direct"]["metrics"][er.name(p.TEN, 0)]["hits"] == 32
+    assert original["candidate"]["metrics"][er.name(p.TEN, 0)]["hits"] == 27
+    assert original["direct"]["swaps"]["orders"][0]["both"] == 4
+    perfect = summary["views"]["8_low"]["direct"]
+    assert len(perfect["swaps"]["stable"]) == 43
+    for j in (0, 1):
+        key = er.name(p.TEN, j)
+        assert perfect["metrics"][er.name(p.FIVE, j)]["hits"] == 66
+        assert perfect["metrics"][key]["hits"] == 81
+        assert perfect["metrics"][key]["retained"] == 39
+        contrast = summary["contrasts"]["direct"][key]["8_low_vs_2_high"]
+        assert contrast["broken"] == []
+        assert contrast["net"] == 81 - original["direct"]["metrics"][key]["hits"]
+        assert summary["contrasts"]["candidate"][key]["8_low_vs_2_high"]["ci95_pp"] == [0, 0]
+    assert "Response-format sensitivity" in er.render(summary)
+
+
+def test_report_refuses_an_incomplete_or_mismatched_comparison(replay_fixture):
+    from phase62a import evidence_report as er
+
+    plan, meta, rows = replay_fixture
+    for bad in (
+        rows[:-1],
+        rows + [rows[0]],
+        [{**rows[0], "view": "8_low"}, *rows[1:]],
+        [{**rows[0], "visual_tokens": 5}, *rows[1:]],
+        [{**rows[0], "direct_logp": [-5.0]}, *rows[1:]],
+        [{**rows[0], "logp": [float("nan")] * len(rows[0]["labels"])}, *rows[1:]],
+    ):
+        with pytest.raises(ValueError):
+            er.validate(plan, meta, bad)
+    for change in (
+        {"parity": meta["parity"][1:]},
+        {"videos": {}},
+        {"candidate_prefix": False},
+        {"offsets": {}},
+    ):
+        with pytest.raises(ValueError):
+            er.validate(plan, {**meta, **change}, rows)
