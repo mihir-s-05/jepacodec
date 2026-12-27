@@ -1,0 +1,2750 @@
+{
+  "questions": {
+    "lvbench_4LA_tH-VSnQ_4985": {
+      "video_id": "4LA_tH-VSnQ",
+      "file_bytes": 221856432,
+      "question": "How old is Katherine, according to the subtitles?",
+      "choices": [
+        "20",
+        "19",
+        "16",
+        "25"
+      ]
+    },
+    "lvbench_4LA_tH-VSnQ_4992": {
+      "video_id": "4LA_tH-VSnQ",
+      "file_bytes": 221856432,
+      "question": "Can you determine the location or context of the video when the woman refusing the man?",
+      "choices": [
+        "Backstage",
+        "Family counseling center",
+        "On stage",
+        "Courtroom"
+      ]
+    },
+    "lvbench_Mcggugol2ts_2815": {
+      "video_id": "Mcggugol2ts",
+      "file_bytes": 202306212,
+      "question": "Why does the vlogger not take the Narita express?",
+      "choices": [
+        "Because the vlogger is a foreigner",
+        "Because the vlogger comes too late and misses the train time",
+        "Because the train is suspended",
+        "Because the vlogger does not make a reservation"
+      ]
+    },
+    "lvbench_Mcggugol2ts_2817": {
+      "video_id": "Mcggugol2ts",
+      "file_bytes": 202306212,
+      "question": "What is the time when the vlogger gets out of the Shinjuku Station?",
+      "choices": [
+        "Afternoon",
+        "Midnight",
+        "Morning",
+        "Evening"
+      ]
+    },
+    "lvbench_Mcggugol2ts_2819": {
+      "video_id": "Mcggugol2ts",
+      "file_bytes": 202306212,
+      "question": "What is the best word that describes Tokyo's night view?",
+      "choices": [
+        "Dark",
+        "Colorful",
+        "Bright white",
+        "Sparkling"
+      ]
+    },
+    "lvbench_Mcggugol2ts_2823": {
+      "video_id": "Mcggugol2ts",
+      "file_bytes": 202306212,
+      "question": "What does the vlogger do first after finishing dinner at the restaurant?",
+      "choices": [
+        "Go to the vending machine to buy beer",
+        "Go to the 82 Ale House to buy beer",
+        "Go to the vending machine to buy water",
+        "Go to the 82 Ale House to buy water"
+      ]
+    },
+    "lvbench_Mcggugol2ts_2825": {
+      "video_id": "Mcggugol2ts",
+      "file_bytes": 202306212,
+      "question": "What is the most likely way the vlogger hold the phone?",
+      "choices": [
+        "By another friend",
+        "By a tripod",
+        "By a selfie stick",
+        "By hand"
+      ]
+    },
+    "lvbench_Mcggugol2ts_2828": {
+      "video_id": "Mcggugol2ts",
+      "file_bytes": 202306212,
+      "question": "What does the vlogger buy after coming out of the bookstore?",
+      "choices": [
+        "Beer",
+        "Coke",
+        "Juice",
+        "Sparkling water"
+      ]
+    },
+    "lvbench_Mcggugol2ts_2829": {
+      "video_id": "Mcggugol2ts",
+      "file_bytes": 202306212,
+      "question": "What vehicle passes on the right side of the vlogger when there is a SUBNADE sign above?",
+      "choices": [
+        "Bike",
+        "Train",
+        "Motobike",
+        "Car"
+      ]
+    },
+    "lvbench_Mcggugol2ts_2832": {
+      "video_id": "Mcggugol2ts",
+      "file_bytes": 202306212,
+      "question": "Which floor is the bookoff on?",
+      "choices": [
+        "4",
+        "5",
+        "3",
+        "6"
+      ]
+    },
+    "lvbench_Mcggugol2ts_2833": {
+      "video_id": "Mcggugol2ts",
+      "file_bytes": 202306212,
+      "question": "The vlogger spend ___  yen to buy water from the vending machine for the second time.",
+      "choices": [
+        "150",
+        "130",
+        "110",
+        "100"
+      ]
+    },
+    "lvbench_Mcggugol2ts_2834": {
+      "video_id": "Mcggugol2ts",
+      "file_bytes": 202306212,
+      "question": "What is the overall expression of the vlogger on the train?",
+      "choices": [
+        "Shocked",
+        "Happy",
+        "Tired",
+        "Upset"
+      ]
+    },
+    "lvbench_QWXlvx1GoTY_2453": {
+      "video_id": "QWXlvx1GoTY",
+      "file_bytes": 803863608,
+      "question": "Which moderator is the last to speak?",
+      "choices": [
+        "The hostess of the green skirt",
+        "The male host in a black suit",
+        "The male host in the blue jacket",
+        "The hostess in a green suit"
+      ]
+    },
+    "lvbench_QWXlvx1GoTY_2455": {
+      "video_id": "QWXlvx1GoTY",
+      "file_bytes": 803863608,
+      "question": "What color are the cups on the table of the two presenters?",
+      "choices": [
+        "Red",
+        "Write",
+        "Blue",
+        "Black"
+      ]
+    },
+    "lvbench_QWXlvx1GoTY_2456": {
+      "video_id": "QWXlvx1GoTY",
+      "file_bytes": 803863608,
+      "question": "What color is the hostess of the first set of live hosts they connected wearing?",
+      "choices": [
+        "Grey suit",
+        "Black suit",
+        "Red suit",
+        "Dark blue suit"
+      ]
+    },
+    "lvbench_QWXlvx1GoTY_2457": {
+      "video_id": "QWXlvx1GoTY",
+      "file_bytes": 803863608,
+      "question": "Who interviews Rodney Clark?",
+      "choices": [
+        "The male host in the green suit",
+        "The hostess in a black suit",
+        "The male host in the blue suit",
+        "The hostess in the red suit"
+      ]
+    },
+    "lvbench_QWXlvx1GoTY_2459": {
+      "video_id": "QWXlvx1GoTY",
+      "file_bytes": 803863608,
+      "question": "Who is interviewed before Nieves Navarro?",
+      "choices": [
+        "Britney Bartlett",
+        "Steve Multer",
+        "Rodney Clark",
+        "Carrie Palin"
+      ]
+    },
+    "lvbench_QWXlvx1GoTY_2463": {
+      "video_id": "QWXlvx1GoTY",
+      "file_bytes": 803863608,
+      "question": "Who is the second person to speak on stage?",
+      "choices": [
+        "Carrie Palin",
+        "Jonathan Davidson",
+        "Rodney Clark",
+        "Britney Bartlett"
+      ]
+    },
+    "lvbench_QWXlvx1GoTY_2469": {
+      "video_id": "QWXlvx1GoTY",
+      "file_bytes": 803863608,
+      "question": "Which guest does Ronak Desai invite on stage in the middle of his speech?",
+      "choices": [
+        "Steve Multer",
+        "Britney Bartlett",
+        "Carrie Palin",
+        "Petek Ergul"
+      ]
+    },
+    "lvbench_QWXlvx1GoTY_2473": {
+      "video_id": "QWXlvx1GoTY",
+      "file_bytes": 803863608,
+      "question": "What does Fletcher Previn do when he gets on stage?",
+      "choices": [
+        "He hugs the man on the stage",
+        "He high-fives the man on the stage",
+        "He bows to the man on the stage",
+        "He shakes hands with the man on the stage"
+      ]
+    },
+    "lvbench_QWXlvx1GoTY_2474": {
+      "video_id": "QWXlvx1GoTY",
+      "file_bytes": 803863608,
+      "question": "What is the video doing at the beginning?",
+      "choices": [
+        "The staff is helping the host make up at that time",
+        "The staff is explaining the process to the host at that time",
+        "The staff is repairing the microphone for the host at that time",
+        "The staff is helping the host with his hairstyle"
+      ]
+    },
+    "lvbench_QWXlvx1GoTY_2475": {
+      "video_id": "QWXlvx1GoTY",
+      "file_bytes": 803863608,
+      "question": "What's the name of the host in the green skirt?",
+      "choices": [
+        "Steve Multer",
+        "Petek Ergul",
+        "Nish Parkar",
+        "Carrie Palin"
+      ]
+    },
+    "lvbench_RbpKkvlHYTw_2787": {
+      "video_id": "RbpKkvlHYTw",
+      "file_bytes": 807282833,
+      "question": "How does the vlogger get to Hannam?",
+      "choices": [
+        "By plane",
+        "By subway",
+        "By train",
+        "By car"
+      ]
+    },
+    "lvbench_RbpKkvlHYTw_2805": {
+      "video_id": "RbpKkvlHYTw",
+      "file_bytes": 807282833,
+      "question": "Where is the vlogger at when there is gondola above him?",
+      "choices": [
+        "On a beach",
+        "By the sea",
+        "In a mountain",
+        "At an amusement park"
+      ]
+    },
+    "lvbench_RbpKkvlHYTw_2807": {
+      "video_id": "RbpKkvlHYTw",
+      "file_bytes": 807282833,
+      "question": "Why does the vlogger do push-ups in hotel?",
+      "choices": [
+        "He is in a push-up competition",
+        "Hotel asks all guests to do so",
+        "He eats too much food these days",
+        "He is engaged in a workout"
+      ]
+    },
+    "lvbench_S8vPx-u9p_A_596": {
+      "video_id": "S8vPx-u9p_A",
+      "file_bytes": 221991741,
+      "question": "What does the person want to pull out from the book?",
+      "choices": [
+        "A blue umbrella and a white umbrella",
+        "A white umbrella and a black umbrella",
+        "A red umbrella and a blue umbrella",
+        "A red umbrella and a black umbrella"
+      ]
+    },
+    "lvbench_S8vPx-u9p_A_598": {
+      "video_id": "S8vPx-u9p_A",
+      "file_bytes": 221991741,
+      "question": "Where does the rain come from when the man in black first open his umbrella?",
+      "choices": [
+        "A girl is watering the flowers",
+        "A boy is crying",
+        "A girl is crying",
+        "A boy is watering the flowers"
+      ]
+    },
+    "lvbench_S8vPx-u9p_A_599": {
+      "video_id": "S8vPx-u9p_A",
+      "file_bytes": 221991741,
+      "question": "How many swallows live in the birdhouse?",
+      "choices": [
+        "1",
+        "2",
+        "0",
+        "3"
+      ]
+    },
+    "lvbench_S8vPx-u9p_A_600": {
+      "video_id": "S8vPx-u9p_A",
+      "file_bytes": 221991741,
+      "question": "What color is the flower planted by the boy when he and the girl plant the flower?",
+      "choices": [
+        "Red",
+        "White",
+        "Yellow",
+        "Blue"
+      ]
+    },
+    "lvbench_S8vPx-u9p_A_601": {
+      "video_id": "S8vPx-u9p_A",
+      "file_bytes": 221991741,
+      "question": "What kind of weather follows the first rainy days?",
+      "choices": [
+        "Foggy days",
+        "Sunny days",
+        "Cloudy days",
+        "Snowy days"
+      ]
+    },
+    "lvbench_S8vPx-u9p_A_602": {
+      "video_id": "S8vPx-u9p_A",
+      "file_bytes": 221991741,
+      "question": "What is located in the sea?",
+      "choices": [
+        "A bird house",
+        "A flower house",
+        "A palace",
+        "A garden"
+      ]
+    },
+    "lvbench_S8vPx-u9p_A_603": {
+      "video_id": "S8vPx-u9p_A",
+      "file_bytes": 221991741,
+      "question": "What does the queen living in the palace have?",
+      "choices": [
+        "A big garden",
+        "A big bed",
+        "A big sculpture",
+        "A big mirror"
+      ]
+    },
+    "lvbench_S8vPx-u9p_A_604": {
+      "video_id": "S8vPx-u9p_A",
+      "file_bytes": 221991741,
+      "question": "What happens that makes the flowers in the pot die?",
+      "choices": [
+        "A heavy rain comes to the town so does the queen. The temperature decreases drastically",
+        "A storm comes to the town and so does the queen. The temperature decreases drastically",
+        "A heavy rain comes to the town. The temperature decreases drastically",
+        "A storm comes to the town. The temperature decreases drastically"
+      ]
+    },
+    "lvbench_S8vPx-u9p_A_608": {
+      "video_id": "S8vPx-u9p_A",
+      "file_bytes": 221991741,
+      "question": "What does the queen do to the little boy after bringing him to the wild?",
+      "choices": [
+        "She kills him",
+        "She freezes him",
+        "She hugs him",
+        "She beats him"
+      ]
+    },
+    "lvbench_S8vPx-u9p_A_609": {
+      "video_id": "S8vPx-u9p_A",
+      "file_bytes": 221991741,
+      "question": "What is on the other side of the river when the girl rides on a boat in spring?",
+      "choices": [
+        "The entry to another world",
+        "A larger river",
+        "A high mountain",
+        "A beautiful palace"
+      ]
+    },
+    "lvbench_S8vPx-u9p_A_611": {
+      "video_id": "S8vPx-u9p_A",
+      "file_bytes": 221991741,
+      "question": "What is the facial expression of the little girl when she wakes up in the garden and walks alone?",
+      "choices": [
+        "Excited",
+        "Angry",
+        "Depressed",
+        "Happy"
+      ]
+    },
+    "lvbench_S8vPx-u9p_A_612": {
+      "video_id": "S8vPx-u9p_A",
+      "file_bytes": 221991741,
+      "question": "Where does the black bird on the beach take the little girl to?",
+      "choices": [
+        "A river",
+        "A palace",
+        "A mountain",
+        "A garden"
+      ]
+    },
+    "lvbench_S8vPx-u9p_A_614": {
+      "video_id": "S8vPx-u9p_A",
+      "file_bytes": 221991741,
+      "question": "What are put into the  gold carriage?",
+      "choices": [
+        "Some bombs",
+        "Some toys",
+        "Hard to observe",
+        "Delicious food"
+      ]
+    },
+    "lvbench_S8vPx-u9p_A_616": {
+      "video_id": "S8vPx-u9p_A",
+      "file_bytes": 221991741,
+      "question": "Are there foxes in the place that has a cage with rabbits?",
+      "choices": [
+        "Hard to observe",
+        "No",
+        "Yes",
+        "I don't know"
+      ]
+    },
+    "lvbench_S8vPx-u9p_A_617": {
+      "video_id": "S8vPx-u9p_A",
+      "file_bytes": 221991741,
+      "question": "What does the old witch take from the little girl's arm while she is sleeping?",
+      "choices": [
+        "A fish",
+        "A flower",
+        "A book",
+        "A snowball"
+      ]
+    },
+    "lvbench_XNtNNplAwiI_786": {
+      "video_id": "XNtNNplAwiI",
+      "file_bytes": 285161357,
+      "question": "Why is this old man shaking when he appears?",
+      "choices": [
+        "He feels excited",
+        "He feels cold",
+        "He feels shocked",
+        "He feels scared"
+      ]
+    },
+    "lvbench_XNtNNplAwiI_796": {
+      "video_id": "XNtNNplAwiI",
+      "file_bytes": 285161357,
+      "question": "When does the second calabash boy come out of the calabash?",
+      "choices": [
+        "19:39",
+        "18:39",
+        "20:39",
+        "21:39"
+      ]
+    },
+    "lvbench_XNtNNplAwiI_797": {
+      "video_id": "XNtNNplAwiI",
+      "file_bytes": 285161357,
+      "question": "How does the snake find out that the orange calabash boy had arrived?",
+      "choices": [
+        "The leaves",
+        "The bloodstain",
+        "The markers",
+        "The footprints"
+      ]
+    },
+    "lvbench_XNtNNplAwiI_799": {
+      "video_id": "XNtNNplAwiI",
+      "file_bytes": 285161357,
+      "question": "What happens after the orange calabash boy come to save grandpa?",
+      "choices": [
+        "He gets deaf",
+        "He gets unconscious",
+        "He gets drunk",
+        "He gets blind"
+      ]
+    },
+    "lvbench_XNtNNplAwiI_800": {
+      "video_id": "XNtNNplAwiI",
+      "file_bytes": 285161357,
+      "question": "Who does the orange calabash boy meet after he drops into the cliff?",
+      "choices": [
+        "The red calabash boy",
+        "The yellow calabash boy",
+        "The grandpa",
+        "The snake"
+      ]
+    },
+    "lvbench_XNtNNplAwiI_802": {
+      "video_id": "XNtNNplAwiI",
+      "file_bytes": 285161357,
+      "question": "Who rescues the orange calabash boy and the grandfather",
+      "choices": [
+        "The green calabash boy",
+        "The red calabash boy",
+        "The blue calabash boy",
+        "The pangolin"
+      ]
+    },
+    "lvbench_XNtNNplAwiI_810": {
+      "video_id": "XNtNNplAwiI",
+      "file_bytes": 285161357,
+      "question": "Who saves the grandfather who fell on the cliff?",
+      "choices": [
+        "The pangolin",
+        "A deer",
+        "A eagle",
+        "A little bird"
+      ]
+    },
+    "lvbench_XNtNNplAwiI_813": {
+      "video_id": "XNtNNplAwiI",
+      "file_bytes": 285161357,
+      "question": "What is the first animal to be frozen?",
+      "choices": [
+        "A squirrel",
+        "A bird",
+        "A deer",
+        "A pangolin"
+      ]
+    },
+    "lvbench__T2Avd3tFHc_2869": {
+      "video_id": "_T2Avd3tFHc",
+      "file_bytes": 271615396,
+      "question": "What is the destination of the trip?",
+      "choices": [
+        "Romania",
+        "Croatia",
+        "Albania",
+        "Moldova"
+      ]
+    },
+    "lvbench__T2Avd3tFHc_2872": {
+      "video_id": "_T2Avd3tFHc",
+      "file_bytes": 271615396,
+      "question": "After exiting the airport, what does the vlogger team do before seeking directions from an elder?",
+      "choices": [
+        "They visit different places, including a theater, the national museum, and a restaurant",
+        "They eat at different places, including a restaurant, a local shop, and a gelato shop",
+        "They eat at different places, including a restaurant, a local shop, and a coffee shop",
+        "They visit different places, including a theater, the national museum, and an abandoned amusement park"
+      ]
+    },
+    "lvbench__T2Avd3tFHc_2873": {
+      "video_id": "_T2Avd3tFHc",
+      "file_bytes": 271615396,
+      "question": "What is the name of the elder who joins the vlogger on their travel?",
+      "choices": [
+        "Mikhail",
+        "Staffan",
+        "Eric",
+        "Nathan"
+      ]
+    },
+    "lvbench__T2Avd3tFHc_2876": {
+      "video_id": "_T2Avd3tFHc",
+      "file_bytes": 271615396,
+      "question": "What is the first place the elder goes with the vlogger team?",
+      "choices": [
+        "His home",
+        "A bar",
+        "An amusement park",
+        "A church"
+      ]
+    },
+    "lvbench__T2Avd3tFHc_2877": {
+      "video_id": "_T2Avd3tFHc",
+      "file_bytes": 271615396,
+      "question": "What color of clothes does Mikhail wear on the first day?",
+      "choices": [
+        "Black",
+        "Pink",
+        "Yellow",
+        "Green"
+      ]
+    },
+    "lvbench__T2Avd3tFHc_2882": {
+      "video_id": "_T2Avd3tFHc",
+      "file_bytes": 271615396,
+      "question": "How many people, including the vlogger himself, have lunch together on the first day?",
+      "choices": [
+        "Six",
+        "Three",
+        "Five",
+        "Eight"
+      ]
+    },
+    "lvbench__T2Avd3tFHc_2883": {
+      "video_id": "_T2Avd3tFHc",
+      "file_bytes": 271615396,
+      "question": "Who have quarrel with a grey T-shirt elder in the Monastery?",
+      "choices": [
+        "Eric",
+        "Mikhail",
+        "Matt, Eric, and Mikhail",
+        "Matt"
+      ]
+    },
+    "lvbench__T2Avd3tFHc_2884": {
+      "video_id": "_T2Avd3tFHc",
+      "file_bytes": 271615396,
+      "question": "Compared to most other amusement parks, the one the vlogger team visits in the afternoon on the first day is ___.",
+      "choices": [
+        "Not well maintained",
+        "Not as well functioning",
+        "Smaller",
+        "More modern"
+      ]
+    },
+    "lvbench__T2Avd3tFHc_2886": {
+      "video_id": "_T2Avd3tFHc",
+      "file_bytes": 271615396,
+      "question": "On which day does one of the vlogger team members ring a bell?",
+      "choices": [
+        "First",
+        "Fourth",
+        "Third",
+        "Second"
+      ]
+    },
+    "lvbench__T2Avd3tFHc_2888": {
+      "video_id": "_T2Avd3tFHc",
+      "file_bytes": 271615396,
+      "question": "How many kinds of desserts do the vlogger team and Mikhail have on the third day?",
+      "choices": [
+        "0",
+        "2",
+        "1",
+        "3"
+      ]
+    },
+    "lvbench__T2Avd3tFHc_2890": {
+      "video_id": "_T2Avd3tFHc",
+      "file_bytes": 271615396,
+      "question": "Where do the vlogger team members invite Mikhail on the first night?",
+      "choices": [
+        "They invite Mikhail to the pub",
+        "They invite Mikhail to the park",
+        "They invite Mikhail to the swimming pool",
+        "They invite Mikhail to the hotel"
+      ]
+    },
+    "lvbench__T2Avd3tFHc_2893": {
+      "video_id": "_T2Avd3tFHc",
+      "file_bytes": 271615396,
+      "question": "What does the vlogger team do before going to a tailer store?",
+      "choices": [
+        "They go for fishing",
+        "They go for shopping",
+        "They go for swimming",
+        "They go for finding food"
+      ]
+    },
+    "lvbench__T2Avd3tFHc_2894": {
+      "video_id": "_T2Avd3tFHc",
+      "file_bytes": 271615396,
+      "question": "What color of shirts does the vlogger team wear on the second day evening event?",
+      "choices": [
+        "Pink",
+        "Black",
+        "Brown",
+        "White"
+      ]
+    },
+    "lvbench__T2Avd3tFHc_2896": {
+      "video_id": "_T2Avd3tFHc",
+      "file_bytes": 271615396,
+      "question": "At what timestamp in the video does the third morning occur?",
+      "choices": [
+        "27:35",
+        "25:00",
+        "02:00",
+        "16:59"
+      ]
+    },
+    "lvbench_aJI8XTa_DII_1225": {
+      "video_id": "aJI8XTa_DII",
+      "file_bytes": 220116657,
+      "question": "Who first comes out of the golden door?",
+      "choices": [
+        "Joe Biden",
+        "Vladimir Putin",
+        "Two soldiers",
+        "Donald John Trump"
+      ]
+    },
+    "lvbench_aJI8XTa_DII_1227": {
+      "video_id": "aJI8XTa_DII",
+      "file_bytes": 220116657,
+      "question": "How many flags of the Russian Federation are there on the stage when Putin delivers the first speech?",
+      "choices": [
+        "5",
+        "1",
+        "9",
+        "4"
+      ]
+    },
+    "lvbench_aJI8XTa_DII_1229": {
+      "video_id": "aJI8XTa_DII",
+      "file_bytes": 220116657,
+      "question": "What color is Putin's tie between the interview with Antony Blinkoen and interview with Marie Yovanovitch?",
+      "choices": [
+        "Blue",
+        "Black",
+        "Wine red",
+        "White"
+      ]
+    },
+    "lvbench_aJI8XTa_DII_1231": {
+      "video_id": "aJI8XTa_DII",
+      "file_bytes": 220116657,
+      "question": "What did the audience do first after the soldiers wearing red hats shouted?",
+      "choices": [
+        "They didn't do anything",
+        "They applauded",
+        "They squatted down",
+        "They stood up"
+      ]
+    },
+    "lvbench_aJI8XTa_DII_1232": {
+      "video_id": "aJI8XTa_DII",
+      "file_bytes": 220116657,
+      "question": "Who is the lady in green who is being interviewed?",
+      "choices": [
+        "Marie Yovanovitch",
+        "John Bolton",
+        "Fiona Hill",
+        "Heather Conley"
+      ]
+    },
+    "lvbench_aJI8XTa_DII_1233": {
+      "video_id": "aJI8XTa_DII",
+      "file_bytes": 220116657,
+      "question": "What did the man use to cover the sculpture's face?",
+      "choices": [
+        "Flag of the Russian Federation",
+        "Flag of the United States of America",
+        "A piece of white cloth",
+        "A piece of black cloth"
+      ]
+    },
+    "lvbench_aJI8XTa_DII_1234": {
+      "video_id": "aJI8XTa_DII",
+      "file_bytes": 220116657,
+      "question": "When Putin spoke for the first time in the video, how many microphones were on the stage?",
+      "choices": [
+        "4",
+        "3",
+        "2",
+        "1"
+      ]
+    },
+    "lvbench_aJI8XTa_DII_1235": {
+      "video_id": "aJI8XTa_DII",
+      "file_bytes": 220116657,
+      "question": "During Putin's first speech on stage in the video, how many women appeared when the camera panned offstage?",
+      "choices": [
+        "2",
+        "4",
+        "1",
+        "0"
+      ]
+    },
+    "lvbench_aJI8XTa_DII_1237": {
+      "video_id": "aJI8XTa_DII",
+      "file_bytes": 220116657,
+      "question": "Who are the two people who appear in the next frame after Evan Osnos finishes speaking?",
+      "choices": [
+        "Trump and Biden",
+        "Obama and Putin",
+        "Obama and Trump",
+        "Obama and Biden"
+      ]
+    },
+    "lvbench_aJI8XTa_DII_1240": {
+      "video_id": "aJI8XTa_DII",
+      "file_bytes": 220116657,
+      "question": "How many microphones are on stage during Donald Trump's speech?",
+      "choices": [
+        "3",
+        "2",
+        "0",
+        "1"
+      ]
+    },
+    "lvbench_aJI8XTa_DII_1241": {
+      "video_id": "aJI8XTa_DII",
+      "file_bytes": 220116657,
+      "question": "What color of coat does Melania Trump wear for the meeting that is hosted at Helsinki, Finland?",
+      "choices": [
+        "Green",
+        "Dark blue",
+        "Bright red",
+        "Yellow"
+      ]
+    },
+    "lvbench_aJI8XTa_DII_1243": {
+      "video_id": "aJI8XTa_DII",
+      "file_bytes": 220116657,
+      "question": "What was Putin's expression when he heard the speech Trump made?",
+      "choices": [
+        "Angry and expressionless",
+        "Without any expression",
+        "Laugh with excitement",
+        "Sneaking and smiling"
+      ]
+    },
+    "lvbench_aJI8XTa_DII_1246": {
+      "video_id": "aJI8XTa_DII",
+      "file_bytes": 220116657,
+      "question": "How many trucks are there in the garage with soldiers in white direct the way in the next scene after the Russian plane takes off?",
+      "choices": [
+        "12",
+        "9",
+        "8",
+        "10"
+      ]
+    },
+    "lvbench_aJI8XTa_DII_1247": {
+      "video_id": "aJI8XTa_DII",
+      "file_bytes": 220116657,
+      "question": "What is the number on the tank can be seen, with two tanks appear in front of it, in the snow?",
+      "choices": [
+        "321",
+        "123",
+        "132",
+        "312"
+      ]
+    },
+    "lvbench_aJI8XTa_DII_1248": {
+      "video_id": "aJI8XTa_DII",
+      "file_bytes": 220116657,
+      "question": "After Yevgenia Albats spoke, how did Putin and Biden communicate in the next scene?",
+      "choices": [
+        "Communicate by letter",
+        "Face-to-face communication",
+        "Online video communication",
+        "Communicate by telephone"
+      ]
+    },
+    "lvbench_aJI8XTa_DII_1249": {
+      "video_id": "aJI8XTa_DII",
+      "file_bytes": 220116657,
+      "question": "Which country's flag is on the flagpole on the top of the building with gold clock?",
+      "choices": [
+        "Russian Federation",
+        "The Republic of Belarus",
+        "Ukraine",
+        "France"
+      ]
+    },
+    "lvbench_cWEnogdsW78_4058": {
+      "video_id": "cWEnogdsW78",
+      "file_bytes": 276078415,
+      "question": "Who's going to go first?",
+      "choices": [
+        "Fire Hulk",
+        "Acid Skeleton",
+        "Old Bruce Lee",
+        "At the same time"
+      ]
+    },
+    "lvbench_cWEnogdsW78_4062": {
+      "video_id": "cWEnogdsW78",
+      "file_bytes": 276078415,
+      "question": "What is the hair color of Old Bruce Lee?",
+      "choices": [
+        "Brown",
+        "All white",
+        "White with some black",
+        "All black"
+      ]
+    },
+    "lvbench_gXnhqF0TqqI_343": {
+      "video_id": "gXnhqF0TqqI",
+      "file_bytes": 276007868,
+      "question": "What does the first animal appear in the cartoon do when it just appears?",
+      "choices": [
+        "He cleans the sofa",
+        "He paints the ceiling",
+        "He makes the boat",
+        "He paints the floor"
+      ]
+    },
+    "lvbench_gXnhqF0TqqI_344": {
+      "video_id": "gXnhqF0TqqI",
+      "file_bytes": 276007868,
+      "question": "Why does the first animal appear in the cartoon rub his eyes?",
+      "choices": [
+        "The river water is shiny",
+        "The sun is shiny",
+        "The star is shiny",
+        "The river water is risky"
+      ]
+    },
+    "lvbench_gXnhqF0TqqI_346": {
+      "video_id": "gXnhqF0TqqI",
+      "file_bytes": 276007868,
+      "question": "What color of clothes does the water vole wear when it first appears?",
+      "choices": [
+        "Blue",
+        "White",
+        "Red",
+        "Green"
+      ]
+    },
+    "lvbench_gXnhqF0TqqI_353": {
+      "video_id": "gXnhqF0TqqI",
+      "file_bytes": 276007868,
+      "question": "What happens after the frog first picks up the whip?",
+      "choices": [
+        "The toad drives a man's car",
+        "The toad chases the horse",
+        "The toad chases the car",
+        "The mole chases the horse"
+      ]
+    },
+    "lvbench_gXnhqF0TqqI_354": {
+      "video_id": "gXnhqF0TqqI",
+      "file_bytes": 276007868,
+      "question": "What happens first in the second day in the cartoon?",
+      "choices": [
+        "A horse passes and the carriage overturns",
+        "A car overturns and the carriage passes",
+        "A horse passes and the car overturns",
+        "A car passes and the carriage overturns"
+      ]
+    },
+    "lvbench_gXnhqF0TqqI_362": {
+      "video_id": "gXnhqF0TqqI",
+      "file_bytes": 276007868,
+      "question": "What happens to the toad after a man stops his blue car?",
+      "choices": [
+        "The toad drives a man's car",
+        "The toad chases the horse",
+        "The toad chases the car",
+        "The toad drives the car into the river"
+      ]
+    },
+    "lvbench_ihfjEFGdZdc_1581": {
+      "video_id": "ihfjEFGdZdc",
+      "file_bytes": 278518292,
+      "question": "Who is the president of Bugatti?",
+      "choices": [
+        "Stephen Winklemann",
+        "Chris Piochon",
+        "Christophe Piochon",
+        "Stephan Winklemann"
+      ]
+    },
+    "lvbench_ihfjEFGdZdc_1583": {
+      "video_id": "ihfjEFGdZdc",
+      "file_bytes": 278518292,
+      "question": "What color are the staff uniforms of Bugatti workers?",
+      "choices": [
+        "Blue",
+        "White",
+        "Grey",
+        "Black"
+      ]
+    },
+    "lvbench_ihfjEFGdZdc_1589": {
+      "video_id": "ihfjEFGdZdc",
+      "file_bytes": 278518292,
+      "question": "What does the test driver do before he enters the car with license plate \"W392DB\"?",
+      "choices": [
+        "He puts on his coat",
+        "He checks his car",
+        "He takes off his coat",
+        "He finds his car key"
+      ]
+    },
+    "lvbench_ihfjEFGdZdc_1591": {
+      "video_id": "ihfjEFGdZdc",
+      "file_bytes": 278518292,
+      "question": "What colour is the car Andy test?",
+      "choices": [
+        "Black with three orange stripes on the top",
+        "Orange with two black stripes on the top",
+        "Orange with three black stripes on the top",
+        "Black with two orange stripes on the top"
+      ]
+    },
+    "lvbench_ihfjEFGdZdc_1593": {
+      "video_id": "ihfjEFGdZdc",
+      "file_bytes": 278518292,
+      "question": "Why is everyone celebrating after the test drive is over?",
+      "choices": [
+        "Because they really like the car",
+        "Because Andy shows off his skills during the test drive",
+        "Because Andy drives to a very fast speed",
+        "Because there is no accident during the test drive"
+      ]
+    },
+    "lvbench_ihfjEFGdZdc_1595": {
+      "video_id": "ihfjEFGdZdc",
+      "file_bytes": 278518292,
+      "question": "How are the two parts, one for the front seats and one for the back seats, put together and then assembled?",
+      "choices": [
+        "Controlled by computer",
+        "Rely on manpower",
+        "Rely on a forklift",
+        "Rely on gravity"
+      ]
+    },
+    "lvbench_ihfjEFGdZdc_1596": {
+      "video_id": "ihfjEFGdZdc",
+      "file_bytes": 278518292,
+      "question": "Which tire is put on first during assembly?",
+      "choices": [
+        "Left rear wheel",
+        "Left front wheel",
+        "Right rear wheel",
+        "Right front wheel"
+      ]
+    },
+    "lvbench_ihfjEFGdZdc_1598": {
+      "video_id": "ihfjEFGdZdc",
+      "file_bytes": 278518292,
+      "question": "What is the installation process after installing the tires?",
+      "choices": [
+        "Add various fluids to the car, including engine oil and gasoline",
+        "Install other casings on the car",
+        "Test drive",
+        "Power up the car"
+      ]
+    },
+    "lvbench_o-gLbgpzCc8_2393": {
+      "video_id": "o-gLbgpzCc8",
+      "file_bytes": 845073642,
+      "question": "What is the first animal to appear on the stage?",
+      "choices": [
+        "Horse",
+        "Camel",
+        "Sheep",
+        "Dog"
+      ]
+    },
+    "lvbench_o-gLbgpzCc8_2394": {
+      "video_id": "o-gLbgpzCc8",
+      "file_bytes": 845073642,
+      "question": "What crutch is the man in the cloak holding?",
+      "choices": [
+        "Tiger head walking stick",
+        "Dragon head crutch",
+        "Sheep head walking stick",
+        "Cobra crutch"
+      ]
+    },
+    "lvbench_o-gLbgpzCc8_2395": {
+      "video_id": "o-gLbgpzCc8",
+      "file_bytes": 845073642,
+      "question": "What is the first kind of bird to appear on the stage?",
+      "choices": [
+        "Bat",
+        "Parrot",
+        "Lark",
+        "Sparrow"
+      ]
+    },
+    "lvbench_o-gLbgpzCc8_2396": {
+      "video_id": "o-gLbgpzCc8",
+      "file_bytes": 845073642,
+      "question": "What color is the belt which worn by the character appear on stage first?",
+      "choices": [
+        "Red",
+        "White",
+        "Black",
+        "Blue"
+      ]
+    },
+    "lvbench_o-gLbgpzCc8_2398": {
+      "video_id": "o-gLbgpzCc8",
+      "file_bytes": 845073642,
+      "question": "What color pants are the first woman dancing on stage wearing?",
+      "choices": [
+        "Blue",
+        "Purple",
+        "Green",
+        "Black"
+      ]
+    },
+    "lvbench_o-gLbgpzCc8_2400": {
+      "video_id": "o-gLbgpzCc8",
+      "file_bytes": 845073642,
+      "question": "What color is the background of the stage when Aladdin is arrested by three men with knives?",
+      "choices": [
+        "Blue and white",
+        "Red and blue",
+        "White and red",
+        "Orange and red"
+      ]
+    },
+    "lvbench_o-gLbgpzCc8_2401": {
+      "video_id": "o-gLbgpzCc8",
+      "file_bytes": 845073642,
+      "question": "When the black screen appears on the stage for the first time, from the perspective of the audience, from which direction does Aladdin appear?",
+      "choices": [
+        "Upper left corner",
+        "Lower left corner",
+        "Upper right corner",
+        "Lower right corner"
+      ]
+    },
+    "lvbench_o-gLbgpzCc8_2407": {
+      "video_id": "o-gLbgpzCc8",
+      "file_bytes": 845073642,
+      "question": "What kind of clothes does the genie wear when he appears for the second time?",
+      "choices": [
+        "Black suit",
+        "Golden suit",
+        "Blue suit",
+        "White suit"
+      ]
+    },
+    "lvbench_o-gLbgpzCc8_2408": {
+      "video_id": "o-gLbgpzCc8",
+      "file_bytes": 845073642,
+      "question": "What are the actors not doing among the audience?",
+      "choices": [
+        "Hug the audience",
+        "Toss and catch",
+        "Riding an elephant",
+        "Riding horses"
+      ]
+    },
+    "lvbench_o-gLbgpzCc8_2411": {
+      "video_id": "o-gLbgpzCc8",
+      "file_bytes": 845073642,
+      "question": "When the Buddha statue appears, how many people are next to it?",
+      "choices": [
+        "2",
+        "3",
+        "1",
+        "4"
+      ]
+    },
+    "lvbench_o-gLbgpzCc8_2413": {
+      "video_id": "o-gLbgpzCc8",
+      "file_bytes": 845073642,
+      "question": "When the actors take their final call, how many people in white and purple clothes are the first to appear on the stage?",
+      "choices": [
+        "14",
+        "12",
+        "11",
+        "13"
+      ]
+    },
+    "lvbench_o-gLbgpzCc8_2414": {
+      "video_id": "o-gLbgpzCc8",
+      "file_bytes": 845073642,
+      "question": "When the genie of the magic lamp comes on stage for the curtain call, what is he holding in his hand?",
+      "choices": [
+        "A plastic bag",
+        "A suitcase",
+        "A basket",
+        "A leather bag"
+      ]
+    },
+    "lvbench_o-gLbgpzCc8_2417": {
+      "video_id": "o-gLbgpzCc8",
+      "file_bytes": 845073642,
+      "question": "Where does the red fruit that Aladdin give to the princess come from?",
+      "choices": [
+        "He picked it from the tree",
+        "He bought it from the fruit merchant",
+        "He stole it from the fruit cart",
+        "He stole it from the basket behind someone else's back"
+      ]
+    },
+    "lvbench_rp4NKWb7dXk_4110": {
+      "video_id": "rp4NKWb7dXk",
+      "file_bytes": 850377960,
+      "question": "What is the main color of the venue?",
+      "choices": [
+        "Black",
+        "Red",
+        "Pink",
+        "Blue"
+      ]
+    },
+    "lvbench_rp4NKWb7dXk_4114": {
+      "video_id": "rp4NKWb7dXk",
+      "file_bytes": 850377960,
+      "question": "Who starts the game first?",
+      "choices": [
+        "ELISABETH SEITZ",
+        "YAO JINNAN",
+        "HE KEXIN",
+        "VICTORIA KOMOVA"
+      ]
+    },
+    "lvbench_rp4NKWb7dXk_4118": {
+      "video_id": "rp4NKWb7dXk",
+      "file_bytes": 850377960,
+      "question": "What action did she take?",
+      "choices": [
+        "She lies down",
+        "She sticks out her tongue",
+        "She squats down",
+        "She sits down"
+      ]
+    },
+    "lvbench_rp4NKWb7dXk_4119": {
+      "video_id": "rp4NKWb7dXk",
+      "file_bytes": 850377960,
+      "question": "What does the first thing the second athlete do when she comes to playing field?",
+      "choices": [
+        "She bows to the audience",
+        "She puts on magnesium powder",
+        "She sprays disinfectant on the parallel bars",
+        "She talks to the coach"
+      ]
+    },
+    "lvbench_rp4NKWb7dXk_4120": {
+      "video_id": "rp4NKWb7dXk",
+      "file_bytes": 850377960,
+      "question": "What is the second athlete's number?",
+      "choices": [
+        "403",
+        "205",
+        "120",
+        "304"
+      ]
+    },
+    "lvbench_rp4NKWb7dXk_4121": {
+      "video_id": "rp4NKWb7dXk",
+      "file_bytes": 850377960,
+      "question": "How does Athlete No. 403 feel after completing her movements?",
+      "choices": [
+        "She is very excited",
+        "She's a little upset",
+        "She is angry",
+        "She is very satisfied"
+      ]
+    },
+    "lvbench_rp4NKWb7dXk_4125": {
+      "video_id": "rp4NKWb7dXk",
+      "file_bytes": 850377960,
+      "question": "Which country does Athlete No. 365 come from?",
+      "choices": [
+        "China",
+        "Russia",
+        "Germany",
+        "US"
+      ]
+    },
+    "lvbench_rp4NKWb7dXk_4126": {
+      "video_id": "rp4NKWb7dXk",
+      "file_bytes": 850377960,
+      "question": "What is this athlete's number?",
+      "choices": [
+        "332",
+        "365",
+        "23",
+        "335"
+      ]
+    },
+    "lvbench_rp4NKWb7dXk_4128": {
+      "video_id": "rp4NKWb7dXk",
+      "file_bytes": 850377960,
+      "question": "What color-based gymnastics clothes do the athletes with number 354 wear?",
+      "choices": [
+        "Baby blue",
+        "Light red",
+        "Yellow",
+        "Bark blue"
+      ]
+    },
+    "lvbench_rp4NKWb7dXk_4129": {
+      "video_id": "rp4NKWb7dXk",
+      "file_bytes": 850377960,
+      "question": "What color gloves does athlete 404 have on his hand?",
+      "choices": [
+        "Yellow",
+        "Black",
+        "Write",
+        "Red"
+      ]
+    },
+    "lvbench_rp4NKWb7dXk_4130": {
+      "video_id": "rp4NKWb7dXk",
+      "file_bytes": 850377960,
+      "question": "How many countries send two athletes?",
+      "choices": [
+        "2",
+        "1",
+        "4",
+        "3"
+      ]
+    },
+    "lvbench_rp4NKWb7dXk_4131": {
+      "video_id": "rp4NKWb7dXk",
+      "file_bytes": 850377960,
+      "question": "What is the hairstyle of athlete 385?",
+      "choices": [
+        "Tie up a braid",
+        "Tie up two braids",
+        "Black short hair",
+        "Crew cut"
+      ]
+    },
+    "lvbench_rp4NKWb7dXk_4132": {
+      "video_id": "rp4NKWb7dXk",
+      "file_bytes": 850377960,
+      "question": "What does the man in red do after high-fiving athlete No.385 after her performance?",
+      "choices": [
+        "He hugs the athlete",
+        "He shakes hands with the athletes",
+        "He pats the athlete on the back",
+        "He quarrels with the athlete"
+      ]
+    },
+    "lvbench_rp4NKWb7dXk_4133": {
+      "video_id": "rp4NKWb7dXk",
+      "file_bytes": 850377960,
+      "question": "What happened to the British athlete when she landed?",
+      "choices": [
+        "There are some mistakes in her landing",
+        "She falls down when she lands",
+        "When she lands, she takes a step forward",
+        "Her landing moves are perfect"
+      ]
+    },
+    "lvbench_rp4NKWb7dXk_4134": {
+      "video_id": "rp4NKWb7dXk",
+      "file_bytes": 850377960,
+      "question": "What color is athlete 411 wearing?",
+      "choices": [
+        "Silver",
+        "Red",
+        "White",
+        "Black"
+      ]
+    },
+    "lvbench_rp4NKWb7dXk_4135": {
+      "video_id": "rp4NKWb7dXk",
+      "file_bytes": 850377960,
+      "question": "What does the last athlete on the field do after she comes off the field?",
+      "choices": [
+        "She communicates with the coach",
+        "She waves to the people around her",
+        "She wears clothes",
+        "She hugs the people around her"
+      ]
+    }
+  },
+  "pairs": {
+    "02521568218ca8539a38": {
+      "question": "lvbench_Mcggugol2ts_2819",
+      "centers": [
+        590.0233566900233,
+        2630.03003003003
+      ],
+      "swaps": []
+    },
+    "0332806050db9b287838": {
+      "question": "lvbench_XNtNNplAwiI_802",
+      "centers": [
+        510.0,
+        700.0
+      ],
+      "swaps": []
+    },
+    "051756dfed310a0740ac": {
+      "question": "lvbench_aJI8XTa_DII_1240",
+      "centers": [
+        2280.0110666666665,
+        2445.009233333333
+      ],
+      "swaps": []
+    },
+    "07be7305768ccc87642e": {
+      "question": "lvbench_rp4NKWb7dXk_4129",
+      "centers": [
+        640.0,
+        1240.0
+      ],
+      "swaps": []
+    },
+    "0a17ec42549b348c9abb": {
+      "question": "lvbench__T2Avd3tFHc_2883",
+      "centers": [
+        465.00620833333335,
+        725.0159583333333
+      ],
+      "swaps": []
+    },
+    "0a87d380c53099b2484c": {
+      "question": "lvbench_rp4NKWb7dXk_4121",
+      "centers": [
+        645.0,
+        965.0
+      ],
+      "swaps": []
+    },
+    "0e2adfc70c849e5a6f1d": {
+      "question": "lvbench__T2Avd3tFHc_2896",
+      "centers": [
+        1025.024,
+        1495.0352083333332
+      ],
+      "swaps": []
+    },
+    "0e5c48a1d3521427fb94": {
+      "question": "lvbench_aJI8XTa_DII_1243",
+      "centers": [
+        320.0197,
+        705.0043
+      ],
+      "swaps": []
+    },
+    "103f61bda02440bf9aa8": {
+      "question": "lvbench_gXnhqF0TqqI_354",
+      "centers": [
+        1025.0,
+        3640.0
+      ],
+      "swaps": []
+    },
+    "104d0b334ec8ac2415c3": {
+      "question": "lvbench_XNtNNplAwiI_810",
+      "centers": [
+        260.0,
+        1795.0
+      ],
+      "swaps": []
+    },
+    "10b4fbf407a315571bcd": {
+      "question": "lvbench_ihfjEFGdZdc_1589",
+      "centers": [
+        1245.0,
+        2660.0
+      ],
+      "swaps": []
+    },
+    "12b1d32f838b663919c0": {
+      "question": "lvbench__T2Avd3tFHc_2894",
+      "centers": [
+        925.0074166666667,
+        1385.008625
+      ],
+      "swaps": []
+    },
+    "12e3078855d81ee40b3f": {
+      "question": "lvbench_aJI8XTa_DII_1248",
+      "centers": [
+        465.0312333333333,
+        2765.0289333333335
+      ],
+      "swaps": [
+        "lvbench_aJI8XTa_DII_1231"
+      ]
+    },
+    "13c555a1cc7239090e0c": {
+      "question": "lvbench_gXnhqF0TqqI_346",
+      "centers": [
+        460.0,
+        3025.0
+      ],
+      "swaps": []
+    },
+    "14018e4bb42d8ef8c935": {
+      "question": "lvbench_S8vPx-u9p_A_600",
+      "centers": [
+        390.0,
+        410.0
+      ],
+      "swaps": []
+    },
+    "14fc08d49294cc56bb77": {
+      "question": "lvbench_aJI8XTa_DII_1241",
+      "centers": [
+        2145.0095333333334,
+        2165.0295333333333
+      ],
+      "swaps": []
+    },
+    "154afd70114326f170f4": {
+      "question": "lvbench_rp4NKWb7dXk_4126",
+      "centers": [
+        315.0,
+        335.0
+      ],
+      "swaps": []
+    },
+    "1a40666dff5cb8a525fe": {
+      "question": "lvbench_aJI8XTa_DII_1235",
+      "centers": [
+        55.02163333333334,
+        1540.0051333333333
+      ],
+      "swaps": []
+    },
+    "1a50631bd9df79e56d58": {
+      "question": "lvbench_S8vPx-u9p_A_603",
+      "centers": [
+        1320.0,
+        1930.0
+      ],
+      "swaps": []
+    },
+    "1c35217187450e95a712": {
+      "question": "lvbench_QWXlvx1GoTY_2463",
+      "centers": [
+        6260.0,
+        6280.0
+      ],
+      "swaps": []
+    },
+    "1e6c51412c1d1fdfb391": {
+      "question": "lvbench__T2Avd3tFHc_2877",
+      "centers": [
+        285.03475,
+        390.014625
+      ],
+      "swaps": []
+    },
+    "22414a39af9e4d10a5e6": {
+      "question": "lvbench_rp4NKWb7dXk_4130",
+      "centers": [
+        80.0,
+        1980.0
+      ],
+      "swaps": []
+    },
+    "224279d6d1b800527025": {
+      "question": "lvbench_ihfjEFGdZdc_1581",
+      "centers": [
+        200.0,
+        975.0
+      ],
+      "swaps": []
+    },
+    "225bd64a303da984837a": {
+      "question": "lvbench_ihfjEFGdZdc_1596",
+      "centers": [
+        2085.0,
+        2105.0
+      ],
+      "swaps": []
+    },
+    "24e81b6dbea80b4b9ef2": {
+      "question": "lvbench_XNtNNplAwiI_799",
+      "centers": [
+        510.0,
+        3145.0
+      ],
+      "swaps": []
+    },
+    "254870e5d1c0c70fa01d": {
+      "question": "lvbench_o-gLbgpzCc8_2408",
+      "centers": [
+        1260.0254333333332,
+        1285.0170666666668
+      ],
+      "swaps": []
+    },
+    "28d1a0ac0be6805e95e4": {
+      "question": "lvbench_rp4NKWb7dXk_4114",
+      "centers": [
+        80.0,
+        230.0
+      ],
+      "swaps": []
+    },
+    "290bfca78adada785820": {
+      "question": "lvbench__T2Avd3tFHc_2876",
+      "centers": [
+        340.0063333333333,
+        465.00620833333335
+      ],
+      "swaps": [
+        "lvbench__T2Avd3tFHc_2883"
+      ]
+    },
+    "2a3f0e08db4a2d3e5a9f": {
+      "question": "lvbench_o-gLbgpzCc8_2394",
+      "centers": [
+        150.01653333333334,
+        2295.026066666667
+      ],
+      "swaps": []
+    },
+    "2c8152c9e8114776df16": {
+      "question": "lvbench_Mcggugol2ts_2815",
+      "centers": [
+        175.00834167500835,
+        205.00500500500502
+      ],
+      "swaps": [
+        "lvbench_Mcggugol2ts_2834"
+      ]
+    },
+    "2d4150c7b416c713377e": {
+      "question": "lvbench__T2Avd3tFHc_2869",
+      "centers": [
+        60.01829166666667,
+        445.02791666666667
+      ],
+      "swaps": []
+    },
+    "2e10295ac7b6aa898399": {
+      "question": "lvbench_aJI8XTa_DII_1247",
+      "centers": [
+        2625.0224,
+        2650.0140333333334
+      ],
+      "swaps": []
+    },
+    "2fc3a79e2e3047c57520": {
+      "question": "lvbench_QWXlvx1GoTY_2456",
+      "centers": [
+        1410.0,
+        7610.0
+      ],
+      "swaps": []
+    },
+    "3036cb1ae30dc82e8f19": {
+      "question": "lvbench_rp4NKWb7dXk_4119",
+      "centers": [
+        240.0,
+        455.0
+      ],
+      "swaps": []
+    },
+    "30d53f2160f40a50a990": {
+      "question": "lvbench_RbpKkvlHYTw_2805",
+      "centers": [
+        2145.0095333333334,
+        3810.0062
+      ],
+      "swaps": []
+    },
+    "35e9ee059fb57163bd52": {
+      "question": "lvbench_RbpKkvlHYTw_2787",
+      "centers": [
+        3030.027,
+        4465.027233333333
+      ],
+      "swaps": []
+    },
+    "3710949cbe07bd567bc9": {
+      "question": "lvbench_QWXlvx1GoTY_2459",
+      "centers": [
+        410.0,
+        1225.0
+      ],
+      "swaps": []
+    },
+    "3850e3a6799877ddcf81": {
+      "question": "lvbench_gXnhqF0TqqI_343",
+      "centers": [
+        170.0,
+        190.0
+      ],
+      "swaps": []
+    },
+    "3856ab43dfe543486a5a": {
+      "question": "lvbench_rp4NKWb7dXk_4135",
+      "centers": [
+        1060.0,
+        1900.0
+      ],
+      "swaps": []
+    },
+    "3a034ccd04ff73adeb3a": {
+      "question": "lvbench_aJI8XTa_DII_1225",
+      "centers": [
+        45.011633333333336,
+        290.0230666666667
+      ],
+      "swaps": []
+    },
+    "3bbf453ebec365b19dac": {
+      "question": "lvbench_XNtNNplAwiI_797",
+      "centers": [
+        695.0,
+        765.0
+      ],
+      "swaps": []
+    },
+    "41a1986ff2e4371b8135": {
+      "question": "lvbench_Mcggugol2ts_2823",
+      "centers": [
+        1125.0250250250251,
+        1155.0216883550218
+      ],
+      "swaps": []
+    },
+    "41b9a4d7e049cb873eb8": {
+      "question": "lvbench_o-gLbgpzCc8_2417",
+      "centers": [
+        250.01643333333334,
+        390.02296666666666
+      ],
+      "swaps": []
+    },
+    "476a9811a3610689742a": {
+      "question": "lvbench_RbpKkvlHYTw_2807",
+      "centers": [
+        1775.0065666666667,
+        4795.023566666667
+      ],
+      "swaps": []
+    },
+    "48a6ac44ad1158ed5396": {
+      "question": "lvbench_aJI8XTa_DII_1243",
+      "centers": [
+        705.0043,
+        2300.0310666666664
+      ],
+      "swaps": []
+    },
+    "49f6e78497230bfedc6f": {
+      "question": "lvbench_QWXlvx1GoTY_2469",
+      "centers": [
+        845.0,
+        865.0
+      ],
+      "swaps": []
+    },
+    "4ad250dd6f28e05a576e": {
+      "question": "lvbench_QWXlvx1GoTY_2474",
+      "centers": [
+        95.0,
+        8355.0
+      ],
+      "swaps": []
+    },
+    "4b598883b02deb3eae55": {
+      "question": "lvbench__T2Avd3tFHc_2888",
+      "centers": [
+        505.0045,
+        1035.034
+      ],
+      "swaps": []
+    },
+    "4c8be7ed92259df9d3fb": {
+      "question": "lvbench_o-gLbgpzCc8_2393",
+      "centers": [
+        50.01663333333333,
+        75.00826666666667
+      ],
+      "swaps": []
+    },
+    "4ec008e9ca26633a3157": {
+      "question": "lvbench_Mcggugol2ts_2817",
+      "centers": [
+        440.00667334000667,
+        480.01334668001334
+      ],
+      "swaps": []
+    },
+    "4f29127f0f0a62b8ee2a": {
+      "question": "lvbench_o-gLbgpzCc8_2395",
+      "centers": [
+        175.00816666666665,
+        1580.0117666666667
+      ],
+      "swaps": []
+    },
+    "52d4125de8c8a159717d": {
+      "question": "lvbench_ihfjEFGdZdc_1591",
+      "centers": [
+        1295.0,
+        1415.0
+      ],
+      "swaps": [
+        "lvbench_ihfjEFGdZdc_1593"
+      ]
+    },
+    "55341df5decc715fa7fb": {
+      "question": "lvbench_XNtNNplAwiI_799",
+      "centers": [
+        510.0,
+        1590.0
+      ],
+      "swaps": []
+    },
+    "56b1de34d8415bec1ba1": {
+      "question": "lvbench__T2Avd3tFHc_2872",
+      "centers": [
+        365.03133333333335,
+        1695.0266666666666
+      ],
+      "swaps": []
+    },
+    "5798a29b18d4cf495f55": {
+      "question": "lvbench_S8vPx-u9p_A_609",
+      "centers": [
+        1185.0,
+        1225.0
+      ],
+      "swaps": []
+    },
+    "579a053d73a54687a10d": {
+      "question": "lvbench_ihfjEFGdZdc_1595",
+      "centers": [
+        300.0,
+        1980.0
+      ],
+      "swaps": []
+    },
+    "58d4759d5f1799da6a35": {
+      "question": "lvbench_o-gLbgpzCc8_2401",
+      "centers": [
+        360.02633333333335,
+        1260.0254333333332
+      ],
+      "swaps": []
+    },
+    "59b212ca1ccde2dccb02": {
+      "question": "lvbench_Mcggugol2ts_2833",
+      "centers": [
+        1105.005005005005,
+        2165.031698365032
+      ],
+      "swaps": []
+    },
+    "5ec537d3c734e3edd1ce": {
+      "question": "lvbench_ihfjEFGdZdc_1596",
+      "centers": [
+        2085.0,
+        2180.0
+      ],
+      "swaps": []
+    },
+    "5f3e5410b8560b0e74c0": {
+      "question": "lvbench_o-gLbgpzCc8_2414",
+      "centers": [
+        1995.0263666666667,
+        2140.0045333333333
+      ],
+      "swaps": []
+    },
+    "60b0773490a944da78cb": {
+      "question": "lvbench_ihfjEFGdZdc_1593",
+      "centers": [
+        1415.0,
+        2725.0
+      ],
+      "swaps": []
+    },
+    "62f28d1d58aeb052c27c": {
+      "question": "lvbench_o-gLbgpzCc8_2394",
+      "centers": [
+        545.0111333333333,
+        2295.026066666667
+      ],
+      "swaps": []
+    },
+    "635f92ee3872ccb522f5": {
+      "question": "lvbench_aJI8XTa_DII_1227",
+      "centers": [
+        55.02163333333334,
+        1540.0051333333333
+      ],
+      "swaps": []
+    },
+    "66389d9701576e08f9c4": {
+      "question": "lvbench_Mcggugol2ts_2828",
+      "centers": [
+        2030.03003003003,
+        2065.031698365032
+      ],
+      "swaps": []
+    },
+    "679d86ee98946594f980": {
+      "question": "lvbench_QWXlvx1GoTY_2473",
+      "centers": [
+        8185.0,
+        8360.0
+      ],
+      "swaps": []
+    },
+    "69c85799d79bf60a6d6d": {
+      "question": "lvbench_Mcggugol2ts_2815",
+      "centers": [
+        205.00500500500502,
+        225.02502502502503
+      ],
+      "swaps": []
+    },
+    "6b2f4248196ac9b7e783": {
+      "question": "lvbench_cWEnogdsW78_4062",
+      "centers": [
+        90.02326666666667,
+        205.0048
+      ],
+      "swaps": []
+    },
+    "6c8b3016d5f100d7caa7": {
+      "question": "lvbench_Mcggugol2ts_2834",
+      "centers": [
+        205.00500500500502,
+        225.02502502502503
+      ],
+      "swaps": []
+    },
+    "6d4288b8379601183ca7": {
+      "question": "lvbench_S8vPx-u9p_A_598",
+      "centers": [
+        335.0,
+        355.0
+      ],
+      "swaps": []
+    },
+    "6d99e62a07afa1c8ebb9": {
+      "question": "lvbench_cWEnogdsW78_4058",
+      "centers": [
+        90.02326666666667,
+        1850.0148333333334
+      ],
+      "swaps": []
+    },
+    "6e0a9787fcc136b8374b": {
+      "question": "lvbench__T2Avd3tFHc_2886",
+      "centers": [
+        730.0209583333333,
+        1600.0150833333332
+      ],
+      "swaps": []
+    },
+    "6ed6eb22b3e8e2085d41": {
+      "question": "lvbench_S8vPx-u9p_A_612",
+      "centers": [
+        1550.0,
+        1585.0
+      ],
+      "swaps": []
+    },
+    "6f9e0f08b82f41c3c30d": {
+      "question": "lvbench_aJI8XTa_DII_1246",
+      "centers": [
+        2620.0174,
+        2925.0221
+      ],
+      "swaps": []
+    },
+    "71c2916994928163b50d": {
+      "question": "lvbench__T2Avd3tFHc_2884",
+      "centers": [
+        575.0327916666666,
+        685.0176666666666
+      ],
+      "swaps": []
+    },
+    "728c76296c29970b4667": {
+      "question": "lvbench_ihfjEFGdZdc_1595",
+      "centers": [
+        300.0,
+        1885.0
+      ],
+      "swaps": []
+    },
+    "749c0735ad6277de0d06": {
+      "question": "lvbench_ihfjEFGdZdc_1598",
+      "centers": [
+        1820.0,
+        2090.0
+      ],
+      "swaps": []
+    },
+    "784bc08b2901d514db1a": {
+      "question": "lvbench_gXnhqF0TqqI_343",
+      "centers": [
+        170.0,
+        2265.0
+      ],
+      "swaps": []
+    },
+    "789c20896a8ad7effc4a": {
+      "question": "lvbench_gXnhqF0TqqI_353",
+      "centers": [
+        875.0,
+        1085.0
+      ],
+      "swaps": []
+    },
+    "7a2ff2ee5c77911a9c44": {
+      "question": "lvbench_Mcggugol2ts_2817",
+      "centers": [
+        440.00667334000667,
+        585.0183516850184
+      ],
+      "swaps": []
+    },
+    "7b5001cd35d1f5dc0596": {
+      "question": "lvbench__T2Avd3tFHc_2873",
+      "centers": [
+        10.0,
+        910.034125
+      ],
+      "swaps": []
+    },
+    "7f1f2da58fb00b2c8150": {
+      "question": "lvbench_gXnhqF0TqqI_362",
+      "centers": [
+        2510.0,
+        2530.0
+      ],
+      "swaps": []
+    },
+    "81dfa7fd7d6ffef72a52": {
+      "question": "lvbench_S8vPx-u9p_A_604",
+      "centers": [
+        380.0,
+        400.0
+      ],
+      "swaps": []
+    },
+    "81e44288c14b1e1fe9ef": {
+      "question": "lvbench_o-gLbgpzCc8_2400",
+      "centers": [
+        205.0048,
+        2385.015966666667
+      ],
+      "swaps": []
+    },
+    "838eca07b9e85c9f3f27": {
+      "question": "lvbench_S8vPx-u9p_A_611",
+      "centers": [
+        1400.0,
+        1745.0
+      ],
+      "swaps": []
+    },
+    "83fb0b1b64e3a746ae3c": {
+      "question": "lvbench_QWXlvx1GoTY_2475",
+      "centers": [
+        7515.0,
+        7535.0
+      ],
+      "swaps": []
+    },
+    "850ab2cfdf7bc70ba82c": {
+      "question": "lvbench_gXnhqF0TqqI_346",
+      "centers": [
+        285.0,
+        460.0
+      ],
+      "swaps": []
+    },
+    "87b42207e36197bfaa2a": {
+      "question": "lvbench_4LA_tH-VSnQ_4985",
+      "centers": [
+        95.01158333333333,
+        160.034875
+      ],
+      "swaps": []
+    },
+    "88377db2c33b4a6ca458": {
+      "question": "lvbench_o-gLbgpzCc8_2398",
+      "centers": [
+        675.0076666666666,
+        1610.0084
+      ],
+      "swaps": []
+    },
+    "8894cdf9aa29123b63c8": {
+      "question": "lvbench_Mcggugol2ts_2834",
+      "centers": [
+        175.00834167500835,
+        205.00500500500502
+      ],
+      "swaps": [
+        "lvbench_Mcggugol2ts_2815"
+      ]
+    },
+    "88d16816bcb0e6daabbd": {
+      "question": "lvbench_S8vPx-u9p_A_617",
+      "centers": [
+        1320.0,
+        3090.0
+      ],
+      "swaps": []
+    },
+    "8cb10ab35c07d93bd4c7": {
+      "question": "lvbench_4LA_tH-VSnQ_4992",
+      "centers": [
+        1095.0105833333334,
+        2125.039583333333
+      ],
+      "swaps": []
+    },
+    "8d9ebed71ac45fbc07a0": {
+      "question": "lvbench_rp4NKWb7dXk_4134",
+      "centers": [
+        795.0,
+        1490.0
+      ],
+      "swaps": [
+        "lvbench_rp4NKWb7dXk_4125"
+      ]
+    },
+    "8ffdf605d4d1a43aad2d": {
+      "question": "lvbench_rp4NKWb7dXk_4133",
+      "centers": [
+        360.0,
+        775.0
+      ],
+      "swaps": []
+    },
+    "90a065dc12b148c99393": {
+      "question": "lvbench_QWXlvx1GoTY_2455",
+      "centers": [
+        190.0,
+        525.0
+      ],
+      "swaps": []
+    },
+    "90ad99e7f4b1fa03eadd": {
+      "question": "lvbench_aJI8XTa_DII_1232",
+      "centers": [
+        90.02326666666667,
+        560.0261333333333
+      ],
+      "swaps": [
+        "lvbench_aJI8XTa_DII_1227"
+      ]
+    },
+    "929e3486ccfb09abb288": {
+      "question": "lvbench_S8vPx-u9p_A_599",
+      "centers": [
+        345.0,
+        1200.0
+      ],
+      "swaps": [
+        "lvbench_S8vPx-u9p_A_609"
+      ]
+    },
+    "92c4ac543aa633d776e3": {
+      "question": "lvbench_o-gLbgpzCc8_2407",
+      "centers": [
+        1465.0302333333334,
+        1510.0085
+      ],
+      "swaps": []
+    },
+    "95ac01b64c03c539c3a7": {
+      "question": "lvbench_gXnhqF0TqqI_354",
+      "centers": [
+        2540.0,
+        3640.0
+      ],
+      "swaps": []
+    },
+    "96dd828c7a9aaede2b7b": {
+      "question": "lvbench_XNtNNplAwiI_786",
+      "centers": [
+        4170.0,
+        4445.0
+      ],
+      "swaps": []
+    },
+    "9a57298ce0c8f721dbd8": {
+      "question": "lvbench_cWEnogdsW78_4058",
+      "centers": [
+        30.03,
+        1850.0148333333334
+      ],
+      "swaps": []
+    },
+    "9b1a2086f08335cda80d": {
+      "question": "lvbench_S8vPx-u9p_A_601",
+      "centers": [
+        3255.0,
+        3275.0
+      ],
+      "swaps": []
+    },
+    "9db7a332783e6b7a5991": {
+      "question": "lvbench_aJI8XTa_DII_1240",
+      "centers": [
+        2095.0262666666667,
+        2280.0110666666665
+      ],
+      "swaps": []
+    },
+    "9eb78719575721f27e15": {
+      "question": "lvbench_gXnhqF0TqqI_344",
+      "centers": [
+        375.0,
+        2265.0
+      ],
+      "swaps": []
+    },
+    "a1c248952e2691e35942": {
+      "question": "lvbench_S8vPx-u9p_A_602",
+      "centers": [
+        1045.0,
+        2105.0
+      ],
+      "swaps": []
+    },
+    "a54e1e16850782c22412": {
+      "question": "lvbench_aJI8XTa_DII_1229",
+      "centers": [
+        115.0149,
+        705.0043
+      ],
+      "swaps": []
+    },
+    "a6d265b4e4c27cdf16d8": {
+      "question": "lvbench_S8vPx-u9p_A_608",
+      "centers": [
+        2615.0,
+        2740.0
+      ],
+      "swaps": []
+    },
+    "a7363572face5445e5a9": {
+      "question": "lvbench_rp4NKWb7dXk_4131",
+      "centers": [
+        180.0,
+        200.0
+      ],
+      "swaps": []
+    },
+    "a88c4519b3591cc5ec02": {
+      "question": "lvbench__T2Avd3tFHc_2888",
+      "centers": [
+        1035.034,
+        1645.018375
+      ],
+      "swaps": []
+    },
+    "aa84429c17f4bb028c76": {
+      "question": "lvbench_rp4NKWb7dXk_4125",
+      "centers": [
+        80.0,
+        1975.0
+      ],
+      "swaps": []
+    },
+    "acd3495ac19c080b4457": {
+      "question": "lvbench_XNtNNplAwiI_796",
+      "centers": [
+        500.0,
+        1240.0
+      ],
+      "swaps": []
+    },
+    "b07a73edd39549928497": {
+      "question": "lvbench_XNtNNplAwiI_800",
+      "centers": [
+        500.0,
+        1325.0
+      ],
+      "swaps": []
+    },
+    "b2f01665f4ae961a2548": {
+      "question": "lvbench_Mcggugol2ts_2832",
+      "centers": [
+        2025.0250250250251,
+        2065.031698365032
+      ],
+      "swaps": []
+    },
+    "b47c69fd1a0b87d39b4a": {
+      "question": "lvbench_gXnhqF0TqqI_362",
+      "centers": [
+        2530.0,
+        2550.0
+      ],
+      "swaps": []
+    },
+    "b651b67d3d2ff06735b0": {
+      "question": "lvbench_ihfjEFGdZdc_1583",
+      "centers": [
+        890.0,
+        910.0
+      ],
+      "swaps": []
+    },
+    "b654ea4c2828226e5983": {
+      "question": "lvbench_QWXlvx1GoTY_2457",
+      "centers": [
+        845.0,
+        1035.0
+      ],
+      "swaps": []
+    },
+    "b7aba1d9bae117623fa1": {
+      "question": "lvbench_rp4NKWb7dXk_4125",
+      "centers": [
+        790.0,
+        1975.0
+      ],
+      "swaps": []
+    },
+    "b86f2654898fdf3b4c40": {
+      "question": "lvbench_aJI8XTa_DII_1234",
+      "centers": [
+        55.02163333333334,
+        320.0197
+      ],
+      "swaps": []
+    },
+    "b969800406b41f6d49e9": {
+      "question": "lvbench_XNtNNplAwiI_813",
+      "centers": [
+        595.0,
+        615.0
+      ],
+      "swaps": []
+    },
+    "b9b9defffe5bf4ce055c": {
+      "question": "lvbench__T2Avd3tFHc_2893",
+      "centers": [
+        1080.0372916666668,
+        1370.0353333333333
+      ],
+      "swaps": []
+    },
+    "ba9505ee6f28eb7cbbcc": {
+      "question": "lvbench_rp4NKWb7dXk_4128",
+      "centers": [
+        260.0,
+        990.0
+      ],
+      "swaps": []
+    },
+    "bc8e5192abe4778ce234": {
+      "question": "lvbench_o-gLbgpzCc8_2411",
+      "centers": [
+        1850.0148333333334,
+        2720.0173
+      ],
+      "swaps": []
+    },
+    "bd39d70b348c9bf48336": {
+      "question": "lvbench_S8vPx-u9p_A_612",
+      "centers": [
+        1550.0,
+        1625.0
+      ],
+      "swaps": []
+    },
+    "be00898cdea51e84bebd": {
+      "question": "lvbench_S8vPx-u9p_A_596",
+      "centers": [
+        90.0,
+        3440.0
+      ],
+      "swaps": []
+    },
+    "be1343719f4eed4b8cf1": {
+      "question": "lvbench_o-gLbgpzCc8_2413",
+      "centers": [
+        2610.0074,
+        2695.025666666667
+      ],
+      "swaps": []
+    },
+    "bf914e03d363844554ce": {
+      "question": "lvbench_S8vPx-u9p_A_616",
+      "centers": [
+        2600.0,
+        2885.0
+      ],
+      "swaps": []
+    },
+    "c1653fcbe52748aef13e": {
+      "question": "lvbench_o-gLbgpzCc8_2396",
+      "centers": [
+        1510.0085,
+        2625.0224
+      ],
+      "swaps": []
+    },
+    "c20bdf31a4637f4ebdf2": {
+      "question": "lvbench_S8vPx-u9p_A_614",
+      "centers": [
+        2290.0,
+        3575.0
+      ],
+      "swaps": []
+    },
+    "c2f0fe13ba2c827da90e": {
+      "question": "lvbench_QWXlvx1GoTY_2473",
+      "centers": [
+        7985.0,
+        8360.0
+      ],
+      "swaps": []
+    },
+    "c46112c67415d612760f": {
+      "question": "lvbench_aJI8XTa_DII_1233",
+      "centers": [
+        280.01306666666665,
+        755.0209333333333
+      ],
+      "swaps": []
+    },
+    "c5cf0f12629c518bfdd3": {
+      "question": "lvbench_aJI8XTa_DII_1231",
+      "centers": [
+        475.00786666666664,
+        495.0278666666667
+      ],
+      "swaps": []
+    },
+    "c7180bf0e912e9693cf3": {
+      "question": "lvbench_Mcggugol2ts_2823",
+      "centers": [
+        1050.0166833500166,
+        1125.0250250250251
+      ],
+      "swaps": []
+    },
+    "c8084e88d61f7ff9d6da": {
+      "question": "lvbench_Mcggugol2ts_2825",
+      "centers": [
+        505.00500500500493,
+        1175.0083416750083
+      ],
+      "swaps": []
+    },
+    "c8e2d2798703d8ad6f21": {
+      "question": "lvbench_S8vPx-u9p_A_602",
+      "centers": [
+        495.0,
+        2105.0
+      ],
+      "swaps": []
+    },
+    "cfef5c567e21fa8fe037": {
+      "question": "lvbench_Mcggugol2ts_2829",
+      "centers": [
+        2325.025025025025,
+        2657.801134467801
+      ],
+      "swaps": []
+    },
+    "d19eafca3ea851633f21": {
+      "question": "lvbench__T2Avd3tFHc_2890",
+      "centers": [
+        955.0374166666667,
+        1430.0119166666666
+      ],
+      "swaps": []
+    },
+    "d4678cac39f8f01255f4": {
+      "question": "lvbench_S8vPx-u9p_A_599",
+      "centers": [
+        345.0,
+        365.0
+      ],
+      "swaps": []
+    },
+    "d607481b62a58c202654": {
+      "question": "lvbench_rp4NKWb7dXk_4126",
+      "centers": [
+        335.0,
+        810.0
+      ],
+      "swaps": []
+    },
+    "d753e6e7b8e96338dd2d": {
+      "question": "lvbench_rp4NKWb7dXk_4110",
+      "centers": [
+        15.0,
+        85.0
+      ],
+      "swaps": [
+        "lvbench_rp4NKWb7dXk_4114"
+      ]
+    },
+    "db92ca36e2b9166d1b5c": {
+      "question": "lvbench_S8vPx-u9p_A_596",
+      "centers": [
+        90.0,
+        110.0
+      ],
+      "swaps": []
+    },
+    "de191876282fb1bd1807": {
+      "question": "lvbench_rp4NKWb7dXk_4118",
+      "centers": [
+        605.0,
+        625.0
+      ],
+      "swaps": []
+    },
+    "dec1803078b2d75a2400": {
+      "question": "lvbench_cWEnogdsW78_4062",
+      "centers": [
+        90.02326666666667,
+        115.0149
+      ],
+      "swaps": []
+    },
+    "def467a320dc9a779aed": {
+      "question": "lvbench_aJI8XTa_DII_1249",
+      "centers": [
+        10.0,
+        2960.0237333333334
+      ],
+      "swaps": []
+    },
+    "e380f67f8e7fadcee66b": {
+      "question": "lvbench_aJI8XTa_DII_1237",
+      "centers": [
+        1380.0119666666667,
+        1875.0064666666667
+      ],
+      "swaps": []
+    },
+    "e7e99796cc66e6fe5c44": {
+      "question": "lvbench_rp4NKWb7dXk_4120",
+      "centers": [
+        80.0,
+        1970.0
+      ],
+      "swaps": []
+    },
+    "eb7f82c2822866147ebf": {
+      "question": "lvbench_S8vPx-u9p_A_608",
+      "centers": [
+        995.0,
+        2740.0
+      ],
+      "swaps": []
+    },
+    "ecb4c133a9c20aee30fa": {
+      "question": "lvbench_rp4NKWb7dXk_4134",
+      "centers": [
+        795.0,
+        1515.0
+      ],
+      "swaps": []
+    },
+    "effd30be82a6b699dc32": {
+      "question": "lvbench__T2Avd3tFHc_2894",
+      "centers": [
+        885.009125,
+        925.0074166666667
+      ],
+      "swaps": []
+    },
+    "f129664bb1707f483595": {
+      "question": "lvbench_aJI8XTa_DII_1229",
+      "centers": [
+        320.0197,
+        705.0043
+      ],
+      "swaps": []
+    },
+    "f49b68e9e55dd9d3e0fe": {
+      "question": "lvbench_QWXlvx1GoTY_2453",
+      "centers": [
+        1020.0,
+        2030.0
+      ],
+      "swaps": []
+    },
+    "f52999dd0f23e12889bf": {
+      "question": "lvbench__T2Avd3tFHc_2882",
+      "centers": [
+        540.0395,
+        1035.034
+      ],
+      "swaps": []
+    },
+    "f699c53e0ad164d023cb": {
+      "question": "lvbench_Mcggugol2ts_2825",
+      "centers": [
+        505.00500500500493,
+        525.025025025025
+      ],
+      "swaps": []
+    },
+    "f6f0f4e6b8ec56657289": {
+      "question": "lvbench_S8vPx-u9p_A_600",
+      "centers": [
+        370.0,
+        390.0
+      ],
+      "swaps": []
+    },
+    "f8c44415e026937a8275": {
+      "question": "lvbench_rp4NKWb7dXk_4135",
+      "centers": [
+        1060.0,
+        1695.0
+      ],
+      "swaps": []
+    },
+    "fb146c58370f34b435f1": {
+      "question": "lvbench_gXnhqF0TqqI_344",
+      "centers": [
+        265.0,
+        2265.0
+      ],
+      "swaps": []
+    },
+    "fb62e9ad7d8041553812": {
+      "question": "lvbench_rp4NKWb7dXk_4132",
+      "centers": [
+        730.0,
+        1305.0
+      ],
+      "swaps": []
+    },
+    "fdad2fda40da12ff5785": {
+      "question": "lvbench_XNtNNplAwiI_786",
+      "centers": [
+        140.0,
+        4445.0
+      ],
+      "swaps": []
+    }
+  },
+  "shuffled": {
+    "lvbench_4LA_tH-VSnQ_4992": "lvbench_4LA_tH-VSnQ_4985",
+    "lvbench_4LA_tH-VSnQ_4985": "lvbench_4LA_tH-VSnQ_4992",
+    "lvbench_Mcggugol2ts_2819": "lvbench_Mcggugol2ts_2833",
+    "lvbench_Mcggugol2ts_2833": "lvbench_Mcggugol2ts_2828",
+    "lvbench_Mcggugol2ts_2828": "lvbench_Mcggugol2ts_2823",
+    "lvbench_Mcggugol2ts_2823": "lvbench_Mcggugol2ts_2817",
+    "lvbench_Mcggugol2ts_2817": "lvbench_Mcggugol2ts_2815",
+    "lvbench_Mcggugol2ts_2815": "lvbench_Mcggugol2ts_2832",
+    "lvbench_Mcggugol2ts_2832": "lvbench_Mcggugol2ts_2825",
+    "lvbench_Mcggugol2ts_2825": "lvbench_Mcggugol2ts_2834",
+    "lvbench_Mcggugol2ts_2834": "lvbench_Mcggugol2ts_2829",
+    "lvbench_Mcggugol2ts_2829": "lvbench_Mcggugol2ts_2819",
+    "lvbench_QWXlvx1GoTY_2459": "lvbench_QWXlvx1GoTY_2473",
+    "lvbench_QWXlvx1GoTY_2473": "lvbench_QWXlvx1GoTY_2475",
+    "lvbench_QWXlvx1GoTY_2475": "lvbench_QWXlvx1GoTY_2453",
+    "lvbench_QWXlvx1GoTY_2453": "lvbench_QWXlvx1GoTY_2469",
+    "lvbench_QWXlvx1GoTY_2469": "lvbench_QWXlvx1GoTY_2457",
+    "lvbench_QWXlvx1GoTY_2457": "lvbench_QWXlvx1GoTY_2456",
+    "lvbench_QWXlvx1GoTY_2456": "lvbench_QWXlvx1GoTY_2455",
+    "lvbench_QWXlvx1GoTY_2455": "lvbench_QWXlvx1GoTY_2474",
+    "lvbench_QWXlvx1GoTY_2474": "lvbench_QWXlvx1GoTY_2463",
+    "lvbench_QWXlvx1GoTY_2463": "lvbench_QWXlvx1GoTY_2459",
+    "lvbench_RbpKkvlHYTw_2805": "lvbench_RbpKkvlHYTw_2787",
+    "lvbench_RbpKkvlHYTw_2787": "lvbench_RbpKkvlHYTw_2807",
+    "lvbench_RbpKkvlHYTw_2807": "lvbench_RbpKkvlHYTw_2805",
+    "lvbench_S8vPx-u9p_A_596": "lvbench_S8vPx-u9p_A_612",
+    "lvbench_S8vPx-u9p_A_612": "lvbench_S8vPx-u9p_A_603",
+    "lvbench_S8vPx-u9p_A_603": "lvbench_S8vPx-u9p_A_617",
+    "lvbench_S8vPx-u9p_A_617": "lvbench_S8vPx-u9p_A_604",
+    "lvbench_S8vPx-u9p_A_604": "lvbench_S8vPx-u9p_A_616",
+    "lvbench_S8vPx-u9p_A_616": "lvbench_S8vPx-u9p_A_602",
+    "lvbench_S8vPx-u9p_A_602": "lvbench_S8vPx-u9p_A_609",
+    "lvbench_S8vPx-u9p_A_609": "lvbench_S8vPx-u9p_A_599",
+    "lvbench_S8vPx-u9p_A_599": "lvbench_S8vPx-u9p_A_611",
+    "lvbench_S8vPx-u9p_A_611": "lvbench_S8vPx-u9p_A_600",
+    "lvbench_S8vPx-u9p_A_600": "lvbench_S8vPx-u9p_A_598",
+    "lvbench_S8vPx-u9p_A_598": "lvbench_S8vPx-u9p_A_614",
+    "lvbench_S8vPx-u9p_A_614": "lvbench_S8vPx-u9p_A_608",
+    "lvbench_S8vPx-u9p_A_608": "lvbench_S8vPx-u9p_A_601",
+    "lvbench_S8vPx-u9p_A_601": "lvbench_S8vPx-u9p_A_596",
+    "lvbench_XNtNNplAwiI_786": "lvbench_XNtNNplAwiI_799",
+    "lvbench_XNtNNplAwiI_799": "lvbench_XNtNNplAwiI_797",
+    "lvbench_XNtNNplAwiI_797": "lvbench_XNtNNplAwiI_796",
+    "lvbench_XNtNNplAwiI_796": "lvbench_XNtNNplAwiI_813",
+    "lvbench_XNtNNplAwiI_813": "lvbench_XNtNNplAwiI_810",
+    "lvbench_XNtNNplAwiI_810": "lvbench_XNtNNplAwiI_800",
+    "lvbench_XNtNNplAwiI_800": "lvbench_XNtNNplAwiI_802",
+    "lvbench_XNtNNplAwiI_802": "lvbench_XNtNNplAwiI_786",
+    "lvbench__T2Avd3tFHc_2896": "lvbench__T2Avd3tFHc_2883",
+    "lvbench__T2Avd3tFHc_2883": "lvbench__T2Avd3tFHc_2894",
+    "lvbench__T2Avd3tFHc_2894": "lvbench__T2Avd3tFHc_2873",
+    "lvbench__T2Avd3tFHc_2873": "lvbench__T2Avd3tFHc_2893",
+    "lvbench__T2Avd3tFHc_2893": "lvbench__T2Avd3tFHc_2869",
+    "lvbench__T2Avd3tFHc_2869": "lvbench__T2Avd3tFHc_2884",
+    "lvbench__T2Avd3tFHc_2884": "lvbench__T2Avd3tFHc_2872",
+    "lvbench__T2Avd3tFHc_2872": "lvbench__T2Avd3tFHc_2876",
+    "lvbench__T2Avd3tFHc_2876": "lvbench__T2Avd3tFHc_2890",
+    "lvbench__T2Avd3tFHc_2890": "lvbench__T2Avd3tFHc_2888",
+    "lvbench__T2Avd3tFHc_2888": "lvbench__T2Avd3tFHc_2882",
+    "lvbench__T2Avd3tFHc_2882": "lvbench__T2Avd3tFHc_2886",
+    "lvbench__T2Avd3tFHc_2886": "lvbench__T2Avd3tFHc_2877",
+    "lvbench__T2Avd3tFHc_2877": "lvbench__T2Avd3tFHc_2896",
+    "lvbench_aJI8XTa_DII_1247": "lvbench_aJI8XTa_DII_1234",
+    "lvbench_aJI8XTa_DII_1234": "lvbench_aJI8XTa_DII_1237",
+    "lvbench_aJI8XTa_DII_1237": "lvbench_aJI8XTa_DII_1231",
+    "lvbench_aJI8XTa_DII_1231": "lvbench_aJI8XTa_DII_1241",
+    "lvbench_aJI8XTa_DII_1241": "lvbench_aJI8XTa_DII_1229",
+    "lvbench_aJI8XTa_DII_1229": "lvbench_aJI8XTa_DII_1225",
+    "lvbench_aJI8XTa_DII_1225": "lvbench_aJI8XTa_DII_1240",
+    "lvbench_aJI8XTa_DII_1240": "lvbench_aJI8XTa_DII_1243",
+    "lvbench_aJI8XTa_DII_1243": "lvbench_aJI8XTa_DII_1227",
+    "lvbench_aJI8XTa_DII_1227": "lvbench_aJI8XTa_DII_1235",
+    "lvbench_aJI8XTa_DII_1235": "lvbench_aJI8XTa_DII_1248",
+    "lvbench_aJI8XTa_DII_1248": "lvbench_aJI8XTa_DII_1232",
+    "lvbench_aJI8XTa_DII_1232": "lvbench_aJI8XTa_DII_1249",
+    "lvbench_aJI8XTa_DII_1249": "lvbench_aJI8XTa_DII_1233",
+    "lvbench_aJI8XTa_DII_1233": "lvbench_aJI8XTa_DII_1246",
+    "lvbench_aJI8XTa_DII_1246": "lvbench_aJI8XTa_DII_1247",
+    "lvbench_cWEnogdsW78_4062": "lvbench_cWEnogdsW78_4058",
+    "lvbench_cWEnogdsW78_4058": "lvbench_cWEnogdsW78_4062",
+    "lvbench_gXnhqF0TqqI_343": "lvbench_gXnhqF0TqqI_346",
+    "lvbench_gXnhqF0TqqI_346": "lvbench_gXnhqF0TqqI_344",
+    "lvbench_gXnhqF0TqqI_344": "lvbench_gXnhqF0TqqI_354",
+    "lvbench_gXnhqF0TqqI_354": "lvbench_gXnhqF0TqqI_353",
+    "lvbench_gXnhqF0TqqI_353": "lvbench_gXnhqF0TqqI_362",
+    "lvbench_gXnhqF0TqqI_362": "lvbench_gXnhqF0TqqI_343",
+    "lvbench_ihfjEFGdZdc_1598": "lvbench_ihfjEFGdZdc_1583",
+    "lvbench_ihfjEFGdZdc_1583": "lvbench_ihfjEFGdZdc_1596",
+    "lvbench_ihfjEFGdZdc_1596": "lvbench_ihfjEFGdZdc_1591",
+    "lvbench_ihfjEFGdZdc_1591": "lvbench_ihfjEFGdZdc_1593",
+    "lvbench_ihfjEFGdZdc_1593": "lvbench_ihfjEFGdZdc_1595",
+    "lvbench_ihfjEFGdZdc_1595": "lvbench_ihfjEFGdZdc_1589",
+    "lvbench_ihfjEFGdZdc_1589": "lvbench_ihfjEFGdZdc_1581",
+    "lvbench_ihfjEFGdZdc_1581": "lvbench_ihfjEFGdZdc_1598",
+    "lvbench_o-gLbgpzCc8_2408": "lvbench_o-gLbgpzCc8_2413",
+    "lvbench_o-gLbgpzCc8_2413": "lvbench_o-gLbgpzCc8_2395",
+    "lvbench_o-gLbgpzCc8_2395": "lvbench_o-gLbgpzCc8_2414",
+    "lvbench_o-gLbgpzCc8_2414": "lvbench_o-gLbgpzCc8_2417",
+    "lvbench_o-gLbgpzCc8_2417": "lvbench_o-gLbgpzCc8_2398",
+    "lvbench_o-gLbgpzCc8_2398": "lvbench_o-gLbgpzCc8_2394",
+    "lvbench_o-gLbgpzCc8_2394": "lvbench_o-gLbgpzCc8_2401",
+    "lvbench_o-gLbgpzCc8_2401": "lvbench_o-gLbgpzCc8_2407",
+    "lvbench_o-gLbgpzCc8_2407": "lvbench_o-gLbgpzCc8_2393",
+    "lvbench_o-gLbgpzCc8_2393": "lvbench_o-gLbgpzCc8_2411",
+    "lvbench_o-gLbgpzCc8_2411": "lvbench_o-gLbgpzCc8_2396",
+    "lvbench_o-gLbgpzCc8_2396": "lvbench_o-gLbgpzCc8_2400",
+    "lvbench_o-gLbgpzCc8_2400": "lvbench_o-gLbgpzCc8_2408",
+    "lvbench_rp4NKWb7dXk_4130": "lvbench_rp4NKWb7dXk_4134",
+    "lvbench_rp4NKWb7dXk_4134": "lvbench_rp4NKWb7dXk_4131",
+    "lvbench_rp4NKWb7dXk_4131": "lvbench_rp4NKWb7dXk_4132",
+    "lvbench_rp4NKWb7dXk_4132": "lvbench_rp4NKWb7dXk_4125",
+    "lvbench_rp4NKWb7dXk_4125": "lvbench_rp4NKWb7dXk_4128",
+    "lvbench_rp4NKWb7dXk_4128": "lvbench_rp4NKWb7dXk_4118",
+    "lvbench_rp4NKWb7dXk_4118": "lvbench_rp4NKWb7dXk_4129",
+    "lvbench_rp4NKWb7dXk_4129": "lvbench_rp4NKWb7dXk_4121",
+    "lvbench_rp4NKWb7dXk_4121": "lvbench_rp4NKWb7dXk_4120",
+    "lvbench_rp4NKWb7dXk_4120": "lvbench_rp4NKWb7dXk_4133",
+    "lvbench_rp4NKWb7dXk_4133": "lvbench_rp4NKWb7dXk_4110",
+    "lvbench_rp4NKWb7dXk_4110": "lvbench_rp4NKWb7dXk_4126",
+    "lvbench_rp4NKWb7dXk_4126": "lvbench_rp4NKWb7dXk_4135",
+    "lvbench_rp4NKWb7dXk_4135": "lvbench_rp4NKWb7dXk_4119",
+    "lvbench_rp4NKWb7dXk_4119": "lvbench_rp4NKWb7dXk_4114",
+    "lvbench_rp4NKWb7dXk_4114": "lvbench_rp4NKWb7dXk_4130"
+  }
+}

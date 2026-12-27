@@ -27,7 +27,7 @@ def requested_times(plan, ids):
     return sorted({c + dt for eid in ids for c in plan["questions"][eid]["centers"] for dt in OFFSETS[8]})
 
 
-def decode_views(path, times):
+def decode_views(path, times, *, include_high=True):
     """Render both resolutions from each selected source frame, without staging full-resolution tensors."""
     import av
     from PIL import Image, ImageOps
@@ -37,7 +37,8 @@ def decode_views(path, times):
     if not times or times != sorted(set(times)) or times[0] < 0:
         raise ValueError("Expected sorted unique nonnegative timestamps")
     started = time.perf_counter()
-    images = {1: [], 2: []}
+    scales = ((1, 640), (2, 1024)) if include_high else ((1, 640),)
+    images = {scale: [] for scale, _ in scales}
     info = {"times": times, "actual": [], "seeks": 0, "frames_decoded": 0, "packet_bytes": 0}
     with av.open(str(path)) as container:
         stream = container.streams.video[0]
@@ -71,7 +72,7 @@ def decode_views(path, times):
             if abs(actual - target) > 0.15:
                 raise ValueError(f"Frame timestamp mismatch {target} vs {actual}")
             info["actual"].append(actual)
-            for scale, max_side in ((1, 640), (2, 1024)):
+            for scale, max_side in scales:
                 rgb = Image.fromarray(_frame_to_rgb_ndarray(frame, max_side))
                 image = ImageOps.pad(
                     rgb, (w * scale, h * scale), method=Image.Resampling.LANCZOS, color="black"
