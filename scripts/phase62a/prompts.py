@@ -84,9 +84,13 @@ def trials(plan, ids):
                         yield Trial(eid, other, SWAP, p, order, labels)
 
 
-def prompt(processor, trial, questions):
+def prompt(processor, trial, questions, *, candidate_prefix=False):
     chat = processor.apply_chat_template(trial.content(questions), tokenize=False, add_generation_prompt=True)
     prefix, candidates = scoring_prefix_and_candidates(trial.labels, PROTOCOL)
+    if candidate_prefix and trial.arm != POINT:
+        # Preserve the original response boundary so its distribution is observable one position earlier.
+        label_ids(processor.tokenizer, chat + prefix, [" Candidate"])
+        prefix += " Candidate"
     return chat + prefix, candidates
 
 

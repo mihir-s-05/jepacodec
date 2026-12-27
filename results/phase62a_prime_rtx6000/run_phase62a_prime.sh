@@ -13,5 +13,5 @@ python -c "from transformers import Qwen3VLForConditionalGeneration; import av, 
 date -u +"Staging %FT%TZ"
 python scripts/eval_phase62a_verifier.py stage --videos /workspace/videos
 date -u +"Inference %FT%TZ"
-python scripts/eval_phase62a_verifier.py run --videos /workspace/videos --output /workspace/out
+python scripts/eval_phase62a_verifier.py run --videos /workspace/videos --output /workspace/out "$@"
 date -u +"Done %FT%TZ"

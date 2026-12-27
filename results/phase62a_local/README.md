@@ -49,3 +49,10 @@ bash results/phase62a_prime_rtx6000/run_phase62a_prime.sh
 # Locally after copying scores.jsonl and run.json into results/phase62a_prime_rtx6000/out
 python scripts/eval_phase62a_verifier.py report
 ```
+
+
+## Response-format check after the primary run
+
+The first run (`c9f7f0c`) put only 3.82% and 1.71% median vocabulary probability on the allowed listwise letters at five and ten candidates. Its primary result stands. A single follow-up within the original budget checks whether Qwen expects a word before the letter.
+
+Pass `--candidate-prefix` to the Prime shell script. For listwise trials, supply `Answer: Candidate` in place of `Answer:` and score the same leading-space letter tokens. Read the previous position's distribution to count how often the word Candidate would have been first. All slots, labels, frame sampling, questions, prompts, and decision thresholds stay fixed. Repeat pointwise unchanged as a reproducibility check. Save the follow-up separately in `results/phase62a_prime_rtx6000/format_check` and regenerate its report with `python scripts/eval_phase62a_verifier.py report --output results/phase62a_prime_rtx6000/format_check`. Do not select between runs by ground-truth performance.

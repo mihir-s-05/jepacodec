@@ -210,12 +210,20 @@ def render(summary):
     costs = summary["costs"]
     run = summary["run"]
     decision = "GO" if summary["decision"]["advance"] else "NO-GO"
+    sensitivity = summary.get("format_check")
+    title = "Post hoc response-format sensitivity" if sensitivity else "Natural occurrence verification"
+    headline = (
+        f"**{decision} under the same criteria.** This sensitivity check uses `Answer: Candidate` "
+        "for listwise scoring. The primary result remains the original run."
+        if sensitivity
+        else f"**{decision} for QA replay.**"
+    )
     lines = [
-        "# Phase 6.2A · Natural occurrence verification",
+        f"# Phase 6.2A · {title}",
         "",
         (
-            f"**{decision} for QA replay.** The frozen development set contains 123 questions from 13 videos. "
-            "Hits measure reference localization, not answer accuracy."
+            f"{headline} The frozen development set contains 123 questions from 13 videos. "
+            "A hit measures whether the selected window covers the reference. This run does not score answers."
         ),
         "",
         "## Selection on all questions",
@@ -286,6 +294,25 @@ def render(summary):
             f"{c['visual_tokens']:.1f} | {c['prepare_ms']:.2f} | {c['prefill_ms']:.2f} | "
             f"{c['mass_median']:.4f} | {c['mass_below_01']} |"
         )
+    if sensitivity:
+        lines += [
+            "",
+            "## Original response boundary",
+            "",
+            (
+                "At the original assistant prefix, read the next-token distribution before forcing the word "
+                "Candidate. This diagnostic never changes selection. Its extra head projection is outside the "
+                "prefill timer."
+            ),
+            "",
+            "| Arm | Candidate is most likely | Median P(Candidate) | Median direct label mass |",
+            "|---|---:|---:|---:|",
+        ]
+        for key, row in sensitivity.items():
+            lines.append(
+                f"| {key} | {row['word_top']}/{row['n']} | {row['median_word_prob']:.4f} | "
+                f"{row['median_direct_mass']:.4f} |"
+            )
     lines += [
         "",
         (
@@ -346,6 +373,18 @@ def report(plan, directory):
         "audit": audit,
         "selections_zero_based": picks,
     }
+    if meta.get("candidate_prefix"):
+        summary["format_check"] = {}
+        for arm in p.LISTS:
+            for j in (0, 1):
+                rows = [r for r in scores if r["arm"] == arm and r["perm"] == j]
+                summary["format_check"][name(arm, j)] = {
+                    "n": len(rows),
+                    "word_top": sum(r["direct_top"] == " Candidate" for r in rows),
+                    "median_word_prob": median(r["candidate_word_prob"] for r in rows),
+                    "median_direct_mass": median(candidate_mass(r["direct_logp"]) for r in rows),
+                    "most_common_tokens": Counter(r["direct_top"] for r in rows).most_common(5),
+                }
     p.write_json(directory / "phase62a_summary.json", summary)
     md = render(summary)
     (directory / "phase62a_summary.md").write_text(md, encoding="utf-8")

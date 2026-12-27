@@ -9,7 +9,7 @@ import torch
 from torch.nn import functional as F
 
 from .prompts import candidate_mass, label_ids, prompt
-from .protocol import preview_times
+from .protocol import POINT, preview_times
 
 MODEL = "Qwen/Qwen3-VL-4B-Instruct"
 REVISION = "ebb281ec70b05090aa6165b016eac8ec08e71b17"
@@ -28,7 +28,7 @@ class Frames:
 
 
 class Verifier:
-    def __init__(self, model, processor):
+    def __init__(self, model, processor, *, candidate_prefix=False):
         self.core = model.model
         self.core.eval()
         self.device = model.device
@@ -37,9 +37,10 @@ class Verifier:
         self.tok.padding_side = "left"
         self.head = model.lm_head.weight.detach().float()
         self.token_ids = {}
+        self.candidate_prefix = candidate_prefix
 
     @classmethod
-    def load(cls):
+    def load(cls, *, candidate_prefix=False):
         from transformers import AutoProcessor, Qwen3VLForConditionalGeneration
 
         if not torch.cuda.is_available():
@@ -52,7 +53,7 @@ class Verifier:
             attn_implementation="sdpa",
             device_map={"": 0},
         )
-        return cls(model, processor)
+        return cls(model, processor, candidate_prefix=candidate_prefix)
 
     def clock(self):
         if self.device.type == "cuda":
@@ -82,7 +83,7 @@ class Verifier:
         count = frames.visual.shape[1]
         pad = self.processor.image_token
         for trial in trials:
-            text, candidates = prompt(self.processor, trial, questions)
+            text, candidates = prompt(self.processor, trial, questions, candidate_prefix=self.candidate_prefix)
             selection = frames.select(trial, questions)
             if text.count(pad) != len(selection):
                 raise ValueError("Image count disagrees with template")
@@ -116,7 +117,7 @@ class Verifier:
             use_cache=False,
             return_dict=True,
         )
-        return out.last_hidden_state[:, -1]
+        return out.last_hidden_state[:, -2:]
 
     def _score(self, hidden, tokens):
         # Normalize over the entire vocabulary before gathering the single-token continuations.
@@ -138,7 +139,7 @@ class Verifier:
             raise ValueError("Native token, mask, or visual grid mismatch")
         native_out = self.core(**native.to(self.device), use_cache=False, return_dict=True)
         ref = self._score(native_out.last_hidden_state[:, -1], tokens)
-        cached = self._score(self._cached(frames, ix, batch), tokens)
+        cached = self._score(self._cached(frames, ix, batch)[:, -1], tokens)
         delta = float((ref - cached).abs().max())
         if not torch.isfinite(cached).all() or not torch.isfinite(ref).all() or delta > 0.25:
             raise ValueError(f"Native candidate log-probability mismatch: {delta}")
@@ -154,7 +155,8 @@ class Verifier:
         start = self.clock()
         _, ix, batch, tokens = self._prepare(trials, questions, frames)
         prepared = self.clock()
-        scores = self._score(self._cached(frames, ix, batch), tokens)
+        hidden = self._cached(frames, ix, batch)
+        scores = self._score(hidden[:, -1], tokens)
         stop = self.clock()
         ms = 1000 * (stop - prepared) / len(trials)
         preparation_ms = 1000 * (prepared - start) / len(trials)
@@ -172,4 +174,15 @@ class Verifier:
                     prepare_ms=preparation_ms,
                 )
             )
+        if self.candidate_prefix and trials[0].arm != POINT:
+            # Diagnostic readout only. The preceding token is causal and cannot see the forced word.
+            word = self.tok(" Candidate", add_special_tokens=False).input_ids[0]
+            if not (batch.input_ids[:, -1] == word).all():
+                raise ValueError("Expected a single Candidate token after the original prefix")
+            direct = F.linear(hidden[:, -2].float(), self.head).log_softmax(-1)
+            label_lp = direct.gather(1, torch.tensor(tokens, device=self.device)).cpu().tolist()
+            tops = direct.argmax(-1).tolist()
+            prob = direct[:, word].exp().tolist()
+            for row, logp, top, mass in zip(rows, label_lp, tops, prob):
+                row.update(direct_logp=logp, direct_top=self.tok.decode([top]), candidate_word_prob=mass)
         return rows

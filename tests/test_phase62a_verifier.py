@@ -273,3 +273,32 @@ def test_thresholds_and_retention():
         metrics[report.name(p.FIVE, 0)][field] += 1
     metrics[report.name(p.TEN, 1)]["hits"] = 39
     assert not report.gates(metrics, costs)["advance"]
+
+
+def test_suffix_diagnostic_only_changes_listwise_prefix(plan):
+    def tokenize(s, **_):
+        return {"input_ids": {"dialogAnswer:": [1], " Candidate": [2], "dialogAnswer: Candidate": [1, 2]}[s]}
+
+    processor = SimpleNamespace(apply_chat_template=lambda *_, **kw: "dialog", tokenizer=tokenize)
+    qs = plan["questions"]
+    for task in prompts.trials(plan, [next(iter(qs))]):
+        initial, labels = prompts.prompt(processor, task, qs)
+        alt, alt_labels = prompts.prompt(processor, task, qs, candidate_prefix=True)
+        assert initial == "dialogAnswer:"
+        assert alt == initial + ("" if task.arm == p.POINT else " Candidate")
+        assert labels == alt_labels == [" " + label for label in task.labels]
+
+
+def test_separate_format_report(plan, tmp_path):
+    scores, meta = synthetic_run(plan)
+    meta["candidate_prefix"] = True
+    for r in scores:
+        if r["arm"] != p.POINT:
+            r.update(direct_top=" Candidate", candidate_word_prob=0.75, direct_logp=[-5.0] * len(r["labels"]))
+    p.write_json(tmp_path / "run.json", meta)
+    (tmp_path / "scores.jsonl").write_text("".join(p.canonical(r) + "\n" for r in scores), encoding="utf-8")
+    report.report(plan, tmp_path)
+    result = json.loads((tmp_path / "phase62a_summary.json").read_text(encoding="utf-8"))
+    assert result["format_check"][report.name(p.TEN, 1)]["word_top"] == 123
+    assert result["format_check"][report.name(p.FIVE, 0)]["median_word_prob"] == 0.75
+    assert "Post hoc" in (tmp_path / "phase62a_summary.md").read_text(encoding="utf-8")

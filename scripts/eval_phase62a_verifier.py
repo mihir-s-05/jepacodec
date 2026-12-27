@@ -24,7 +24,7 @@ def load_plan():
     return plan
 
 
-def run(plan, directory, output):
+def run(plan, directory, output, *, candidate_prefix=False):
     from phase62a.video import check_files, decode_video
 
     check_files(plan, directory)
@@ -47,6 +47,7 @@ def run(plan, directory, output):
         "transformers": transformers.__version__,
         "videos": {},
         "parity": [],
+        "candidate_prefix": candidate_prefix,
     }
     # Decode ahead by one video. Only requested frames from the 13 development MP4s are materialized.
     with (
@@ -54,7 +55,7 @@ def run(plan, directory, output):
         (output / "scores.jsonl").open("x", encoding="utf-8", newline="\n") as log,
     ):
         pending = pool.submit(decode_video, plan, groups[0][1], directory)
-        verifier = Verifier.load()
+        verifier = Verifier.load(candidate_prefix=candidate_prefix)
         metadata.update(gpu=torch.cuda.get_device_name(), model_load_s=verifier.clock() - start)
         print(f"Model loaded in {metadata['model_load_s']:.1f}s on {metadata['gpu']}", flush=True)
         for n, (vid, ids) in enumerate(groups):
@@ -102,6 +103,7 @@ def main(argv=None):
     parser.add_argument("action", choices=("freeze", "audit", "stage", "run", "report"))
     parser.add_argument("--embeddings-dir", type=Path, default=p.EMBEDDINGS)
     parser.add_argument("--videos", type=Path)
+    parser.add_argument("--candidate-prefix", action="store_true", help="Post hoc listwise format check")
     parser.add_argument("--output", type=Path, default=p.RESULTS / "phase62a_prime_rtx6000/out")
     args = parser.parse_args(argv)
     if args.action == "freeze":
@@ -117,7 +119,7 @@ def main(argv=None):
 
         stage(plan, args.videos)
     elif args.action == "run":
-        run(plan, args.videos, args.output)
+        run(plan, args.videos, args.output, candidate_prefix=args.candidate_prefix)
     else:
         from phase62a.report import report
 
