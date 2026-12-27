@@ -1,4 +1,4 @@
-"""Create and score blinded trials. Each slot contains two chronological images."""
+"""Create and score blinded trials with chronological images in each slot."""
 
 from __future__ import annotations
 
@@ -36,9 +36,10 @@ class Trial:
     def key(self):
         return self.source, self.query, self.arm, self.perm, self.order
 
-    def content(self, questions):
+    def content(self, questions, *, n_frames=2):
         # Only the question and options pass into the text. No IDs, ranks, scores, or timestamps.
-        pieces = [{"type": "text", "text": GOAL}]
+        count = {2: "Two", 8: "Eight"}[n_frames]
+        pieces = [{"type": "text", "text": GOAL.replace("Two frames", f"{count} frames")}]
         if self.query is not None:
             q = questions[self.query]
             options = "\n".join(f"- {text}" for text in q["choices"])
@@ -46,16 +47,15 @@ class Trial:
                 {"type": "text", "text": f"\nQuestion: {q['question']}\nPossible answers:\n{options}\n"}
             )
         if self.arm == POINT:
-            pieces.extend([{"type": "image"}, {"type": "image"}])
+            pieces.extend({"type": "image"} for _ in range(n_frames))
             instruction = (
                 "Does this interval contain strong direct evidence for answering the question? "
                 "Return Y for yes or N for no."
             )
         else:
             for label in self.labels:
-                pieces.extend(
-                    [{"type": "text", "text": f"\nCandidate {label}:\n"}, {"type": "image"}, {"type": "image"}]
-                )
+                pieces.append({"type": "text", "text": f"\nCandidate {label}:\n"})
+                pieces.extend({"type": "image"} for _ in range(n_frames))
             instruction = (
                 "Several candidates may share a setting or people. Choose the single strongest "
                 "evidence interval. Return only its candidate label."
@@ -84,8 +84,10 @@ def trials(plan, ids):
                         yield Trial(eid, other, SWAP, p, order, labels)
 
 
-def prompt(processor, trial, questions, *, candidate_prefix=False):
-    chat = processor.apply_chat_template(trial.content(questions), tokenize=False, add_generation_prompt=True)
+def prompt(processor, trial, questions, *, candidate_prefix=False, n_frames=2):
+    chat = processor.apply_chat_template(
+        trial.content(questions, n_frames=n_frames), tokenize=False, add_generation_prompt=True
+    )
     prefix, candidates = scoring_prefix_and_candidates(trial.labels, PROTOCOL)
     if candidate_prefix and trial.arm != POINT:
         # Preserve the original response boundary so its distribution is observable one position earlier.

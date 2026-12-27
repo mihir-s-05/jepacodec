@@ -9,7 +9,7 @@ import torch
 from torch.nn import functional as F
 
 from .prompts import candidate_mass, label_ids, prompt
-from .protocol import POINT, preview_times
+from .protocol import POINT
 
 MODEL = "Qwen/Qwen3-VL-4B-Instruct"
 REVISION = "ebb281ec70b05090aa6165b016eac8ec08e71b17"
@@ -21,10 +21,11 @@ class Frames:
     visual: torch.Tensor
     deepstack: list[torch.Tensor]
     index: dict[float, int]
+    offsets: tuple[float, ...] = (-5.0, 5.0)
 
     def select(self, trial, questions):
         centers = questions[trial.source]["centers"]
-        return [self.index[t] for t in preview_times([centers[i] for i in trial.order])]
+        return [self.index[centers[i] + dt] for i in trial.order for dt in self.offsets]
 
 
 class Verifier:
@@ -83,7 +84,13 @@ class Verifier:
         count = frames.visual.shape[1]
         pad = self.processor.image_token
         for trial in trials:
-            text, candidates = prompt(self.processor, trial, questions, candidate_prefix=self.candidate_prefix)
+            text, candidates = prompt(
+                self.processor,
+                trial,
+                questions,
+                candidate_prefix=self.candidate_prefix,
+                n_frames=len(frames.offsets),
+            )
             selection = frames.select(trial, questions)
             if text.count(pad) != len(selection):
                 raise ValueError("Image count disagrees with template")
@@ -169,7 +176,7 @@ class Verifier:
                     mass=candidate_mass(logp),
                     tokens=length,
                     padded_tokens=batch.input_ids.shape[1],
-                    visual_tokens=2 * len(trial.order) * frames.visual.shape[1],
+                    visual_tokens=len(frames.offsets) * len(trial.order) * frames.visual.shape[1],
                     prefill_ms=ms,
                     prepare_ms=preparation_ms,
                 )
