@@ -426,7 +426,8 @@ def test_mrope_positions_match_hf_get_rope_index():
 
     cfg = Qwen3VLConfig(
         text_config=dict(vocab_size=64, hidden_size=16, intermediate_size=32, num_hidden_layers=1,
-                         num_attention_heads=2, num_key_value_heads=1, head_dim=8),
+                         num_attention_heads=2, num_key_value_heads=1, head_dim=8,
+                         rope_scaling={"rope_type": "default", "mrope_section": [2, 1, 1]}),
         vision_config=dict(depth=1, hidden_size=16, num_heads=2, intermediate_size=32, out_hidden_size=16,
                            patch_size=4, deepstack_visual_indexes=[0]),
     )
@@ -439,6 +440,9 @@ def test_mrope_positions_match_hf_get_rope_index():
     ids = torch.ones(1, L, dtype=torch.long)
     mask = torch.zeros(1, L, dtype=torch.bool)
     mask[0, 3 : 3 + n_vis] = True
+    ids[0, 2] = cfg.vision_start_token_id
+    ids[mask] = cfg.image_token_id
+    ids[0, 3 + n_vis] = cfg.vision_end_token_id
     kw = {"image_grid_thw": torch.tensor([[T, 2 * Hm, 2 * Wm]]), "attention_mask": torch.ones_like(ids)}
     if "mm_token_type_ids" in inspect.signature(model.get_rope_index).parameters:
         kw["mm_token_type_ids"] = mask.to(torch.int32)

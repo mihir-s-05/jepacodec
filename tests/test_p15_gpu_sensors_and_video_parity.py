@@ -257,7 +257,15 @@ def test_qwen_rectangular_dense_matches_direct_visual(native_video_mode):
     with torch.no_grad():
         out = vit.forward_rectangular_dense(frames)
         pv, grid = _hf_style_pixel_values(frames, video=native_video_mode)
-        ref = visual(pv, grid_thw=grid)
+        # Transformers 4.x returns only merged and DeepStack states. Observe its pre-merger patches too.
+        patches = []
+        handle = visual.merger.register_forward_pre_hook(lambda _, args: patches.append(args[0]))
+        try:
+            ref = visual(pv, grid_thw=grid)
+        finally:
+            handle.remove()
+        if isinstance(ref, tuple):
+            ref = SimpleNamespace(pooler_output=ref[0], deepstack_features=ref[1], last_hidden_state=patches[0])
     assert out.region_tokens.shape == (B, N, 1, 24)
     assert out.patch_tokens.shape == (B, N, 4, 32)
     assert out.coords_tyx.shape == (B, N, 3) and torch.equal(out.coords_tyx[0], _expected_coords(S, 2, 4))
@@ -361,7 +369,8 @@ def _tiny_qwen3vl_model(vocab_size: int = 64, patch_size: int = 4):
     torch.manual_seed(0)
     cfg = Qwen3VLConfig(
         text_config=dict(vocab_size=vocab_size, hidden_size=16, intermediate_size=32, num_hidden_layers=2,
-                         num_attention_heads=2, num_key_value_heads=1, head_dim=8),
+                         num_attention_heads=2, num_key_value_heads=1, head_dim=8,
+                         rope_scaling={"rope_type": "default", "mrope_section": [2, 1, 1]}),
         vision_config=dict(depth=2, hidden_size=16, num_heads=2, intermediate_size=32, out_hidden_size=16,
                            patch_size=patch_size, deepstack_visual_indexes=[0], num_position_embeddings=64),
     )
@@ -386,6 +395,9 @@ def test_mrope_tpr1_rectangular_matches_hf_get_rope_index(T):
     ids = torch.ones(1, L, dtype=torch.long)
     mask = torch.zeros(1, L, dtype=torch.bool)
     mask[0, 3 : 3 + n_vis] = True
+    ids[0, 2] = cfg.vision_start_token_id
+    ids[mask] = cfg.image_token_id
+    ids[0, 3 + n_vis] = cfg.vision_end_token_id
     kw = {"image_grid_thw": torch.tensor([[T, 2 * Hm, 2 * Wm]]), "attention_mask": torch.ones_like(ids)}
     if "mm_token_type_ids" in inspect.signature(model.get_rope_index).parameters:
         kw["mm_token_type_ids"] = mask.to(torch.int32)
