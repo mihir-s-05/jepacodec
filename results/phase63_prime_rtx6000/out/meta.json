@@ -1,0 +1,66 @@
+{
+  "plan_digest": "2c81a0cb6477a374aee984d68c7c6f7a1d58dfbad5b337253f282abe4415171a",
+  "dry_run_stub": false,
+  "model": "Qwen/Qwen3-VL-4B-Instruct",
+  "scoring_protocol": "answer_colon_space",
+  "torch": "2.8.0+cu128",
+  "transformers": "4.57.6",
+  "av": "18.1.1",
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+  "videos": {
+    "4LA_tH-VSnQ": {
+      "rows": 121,
+      "seconds": 62.65844173799999
+    },
+    "Mcggugol2ts": {
+      "rows": 176,
+      "seconds": 66.07388698400001
+    },
+    "QWXlvx1GoTY": {
+      "rows": 176,
+      "seconds": 93.38949101100002
+    },
+    "RbpKkvlHYTw": {
+      "rows": 132,
+      "seconds": 73.11438509100003
+    },
+    "S8vPx-u9p_A": {
+      "rows": 187,
+      "seconds": 56.08443036800003
+    },
+    "XNtNNplAwiI": {
+      "rows": 187,
+      "seconds": 56.474873929999944
+    },
+    "_T2Avd3tFHc": {
+      "rows": 187,
+      "seconds": 102.82740254500004
+    },
+    "aJI8XTa_DII": {
+      "rows": 176,
+      "seconds": 84.32974692899995
+    },
+    "cWEnogdsW78": {
+      "rows": 77,
+      "seconds": 47.50545029299997
+    },
+    "gXnhqF0TqqI": {
+      "rows": 132,
+      "seconds": 40.99763498699997
+    },
+    "ihfjEFGdZdc": {
+      "rows": 176,
+      "seconds": 84.46847708899998
+    },
+    "o-gLbgpzCc8": {
+      "rows": 154,
+      "seconds": 146.21252124199998
+    },
+    "rp4NKWb7dXk": {
+      "rows": 209,
+      "seconds": 243.75033719500004
+    }
+  },
+  "load_s": 38.58509244,
+  "revision": "ebb281ec70b05090aa6165b016eac8ec08e71b17"
+}

@@ -1,0 +1,76 @@
+Start 2026-12-27T09:13:10Z
+WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+ENV 2.8.0+cu128 18.1.1 4.57.6 NVIDIA RTX PRO 6000 Blackwell Server Edition
+Staging 2026-12-27T09:13:21Z
+chunk 8: {'extracted': 4, 'skipped_existing': 0, 'skipped_unwanted': 2, 'bytes': 3306598043}
+chunk 13: {'extracted': 9, 'skipped_existing': 0, 'skipped_unwanted': 13, 'bytes': 2253652370}
+QA 2026-12-27T09:14:07Z
+Loading {'plan_digest': '2c81a0cb6477a374aee984d68c7c6f7a1d58dfbad5b337253f282abe4415171a', 'dry_run_stub': False, 'model': 'Qwen/Qwen3-VL-4B-Instruct', 'scoring_protocol': 'answer_colon_space', 'torch': '2.8.0+cu128', 'transformers': '4.57.6', 'av': '18.1.1', 'gpu': 'NVIDIA RTX PRO 6000 Blackwell Server Edition', 'videos': {}}
+`torch_dtype` is deprecated! Use `dtype` instead!
+Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00, 86.27it/s]
+Starting 1/13 4LA_tH-VSnQ (11 questions)
+  4LA_tH-VSnQ 50/121 in 24.0s
+  4LA_tH-VSnQ 100/121 in 50.9s
+Completed 1/13 4LA_tH-VSnQ 121 scores in 62.7s
+Starting 2/13 Mcggugol2ts (16 questions)
+  Mcggugol2ts 50/176 in 14.6s
+  Mcggugol2ts 100/176 in 34.8s
+  Mcggugol2ts 150/176 in 55.7s
+Completed 2/13 Mcggugol2ts 176 scores in 66.1s
+Starting 3/13 QWXlvx1GoTY (16 questions)
+  QWXlvx1GoTY 50/176 in 19.6s
+  QWXlvx1GoTY 100/176 in 50.3s
+  QWXlvx1GoTY 150/176 in 78.5s
+Completed 3/13 QWXlvx1GoTY 176 scores in 93.4s
+Starting 4/13 RbpKkvlHYTw (12 questions)
+  RbpKkvlHYTw 50/132 in 23.7s
+  RbpKkvlHYTw 100/132 in 53.4s
+Completed 4/13 RbpKkvlHYTw 132 scores in 73.1s
+Starting 5/13 S8vPx-u9p_A (17 questions)
+  S8vPx-u9p_A 50/187 in 12.4s
+  S8vPx-u9p_A 100/187 in 28.6s
+  S8vPx-u9p_A 150/187 in 44.5s
+Completed 5/13 S8vPx-u9p_A 187 scores in 56.1s
+Starting 6/13 XNtNNplAwiI (17 questions)
+  XNtNNplAwiI 50/187 in 12.3s
+  XNtNNplAwiI 100/187 in 28.3s
+  XNtNNplAwiI 150/187 in 44.8s
+Completed 6/13 XNtNNplAwiI 187 scores in 56.5s
+Starting 7/13 _T2Avd3tFHc (17 questions)
+  _T2Avd3tFHc 50/187 in 17.2s
+  _T2Avd3tFHc 100/187 in 48.4s
+  _T2Avd3tFHc 150/187 in 80.5s
+Completed 7/13 _T2Avd3tFHc 187 scores in 102.8s
+Starting 8/13 aJI8XTa_DII (16 questions)
+  aJI8XTa_DII 50/176 in 17.7s
+  aJI8XTa_DII 100/176 in 43.0s
+  aJI8XTa_DII 150/176 in 69.9s
+Completed 8/13 aJI8XTa_DII 176 scores in 84.3s
+Starting 9/13 cWEnogdsW78 (7 questions)
+  cWEnogdsW78 50/77 in 28.8s
+Completed 9/13 cWEnogdsW78 77 scores in 47.5s
+Starting 10/13 gXnhqF0TqqI (12 questions)
+  gXnhqF0TqqI 50/132 in 14.1s
+  gXnhqF0TqqI 100/132 in 30.8s
+Completed 10/13 gXnhqF0TqqI 132 scores in 41.0s
+Starting 11/13 ihfjEFGdZdc (16 questions)
+  ihfjEFGdZdc 50/176 in 17.4s
+  ihfjEFGdZdc 100/176 in 44.5s
+  ihfjEFGdZdc 150/176 in 70.7s
+Completed 11/13 ihfjEFGdZdc 176 scores in 84.5s
+Starting 12/13 o-gLbgpzCc8 (14 questions)
+  o-gLbgpzCc8 50/154 in 31.2s
+  o-gLbgpzCc8 100/154 in 85.4s
+  o-gLbgpzCc8 150/154 in 141.6s
+Completed 12/13 o-gLbgpzCc8 154 scores in 146.2s
+Starting 13/13 rp4NKWb7dXk (19 questions)
+  rp4NKWb7dXk 50/209 in 30.1s
+  rp4NKWb7dXk 100/209 in 97.9s
+  rp4NKWb7dXk 150/209 in 164.7s
+  rp4NKWb7dXk 200/209 in 232.4s
+Completed 13/13 rp4NKWb7dXk 209 scores in 243.8s
+Text query timing 2026-12-27T09:34:05Z
+Using a slow image processor as `use_fast` is unset and a slow processor was saved with this model. `use_fast=True` will be the default behavior in v4.52, even if the model was saved with a slow processor. This will result in minor differences in outputs. You'll still be able to use a slow processor with `use_fast=False`.
+Text encoder google/siglip-base-patch16-224 190 sets of question and choices
+Text encoder google/siglip2-so400m-patch14-384 190 sets of question and choices
+Done 2026-12-27T09:34:42Z
